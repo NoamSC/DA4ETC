@@ -1,0 +1,93 @@
+# Repair improvement bake-off — results & honest conclusion
+
+Goal: find a **better few-shot repair** for degraded classes (retraining off the table).
+We ran a diagnostic, a shared plug-in bake-off of 8 retraining-free repair variants,
+joint-repair validation of the winners, and an independent validity critic.
+
+## TL;DR
+The easy wins (normalization, multi-prototype) look huge on a **per-class** recall metric
+but **do not survive joint validation** — their recall gains are *poaching* artifacts
+(stolen from neighbour classes). **Plain NCM is a stronger baseline than it looked; no cheap
+variant meaningfully beats it.** The principled direction (a *discriminative, anti-poaching*
+boundary, per the diagnostic) is the only promising untested lever — `logreg` is the one
+clean-but-modest signal — and a proper discriminative joint repair is the concrete next
+experiment.
+
+## 1. Diagnostic — why NCM fails the worst classes
+(`scripts/analysis/repair_variants/` diagnostic; mirrored repair, Week-16)
+Of the lost recall on the worst-degraded classes:
+- **(b) confuser overlap — DOMINANT (~51–62%)**: the teleported class lands on top of one
+  specific other class; a generative nearest-mean can't carve the boundary (and *poaches*
+  the confuser).
+- (c) multimodality — strong second (~25–38%): bimodal teleportations a single mean blends.
+- (a) too-few-shots — minor (~10%); support size is uncorrelated with success (r=0.035).
+→ the data says: **discriminative one-vs-confuser** (LR / shared-cov Mahalanobis / pairwise),
+with **multi-prototype/transductive** for the multimodal tail. (Caveat: "worst-20 by frozen
+F1" includes clean teleportations that repair trivially — it oversells the worst case.)
+
+## 2. Per-class bake-off — mean repaired recall over flagged-degraded class-weeks
+Shared harness (`scripts/analysis/repair_variants/harness.py`), K=10, seeds {1,42}; every
+variant measured identically; `hybrid_compare.py --repair` for the full metrics.
+
+| variant | Wk-16 recall (Δ vs NCM) | Wk-1 recall (Δ) |
+|---|---|---|
+| **SimpleShot** (L2-norm + center, NCM) | 0.809 (**+0.179**) | 0.846 (**+0.186**) |
+| **multiproto** (k=2) | 0.786 (+0.156) | 0.827 (+0.166) |
+| **logreg** (one-vs-background) | 0.704 (+0.075) | 0.740 (+0.080) |
+| NCM (baseline) | 0.630 | 0.661 |
+| mahalanobis (whitened) | 0.627 (−0.003) | 0.655 (−0.006) |
+| cosine | 0.625 (−0.004) | 0.618 (−0.043) |
+| transductive | 0.615 (−0.015) | 0.619 (−0.041) |
+| logreg_confuser | 0.615 (−0.015) | 0.653 (−0.007) |
+
+Full metric (Week-16, via hybrid_compare) exposes a **precision cost** in the recall winners:
+
+| variant | acc | deg-recall | top-20 | year-F1 | classes-kept |
+|---|---|---|---|---|---|
+| NCM | 0.816 | 0.573 | 0.359 | 0.647 | 139 |
+| **logreg** | 0.819 | 0.604 | 0.382 | **0.649** | **139** |
+| multiproto | 0.827 | 0.644 | 0.399 | 0.639 | 137 |
+| SimpleShot | 0.832 | 0.656 | 0.403 | **0.623** | **135** |
+
+logreg is the only one that lifts recall **without** dropping year-F1/classes-kept (no
+precision cost) — the discriminative signature the diagnostic predicted.
+
+## 3. The catch — JOINT validation (the decisive test)
+The per-class harness repairs one class at a time, so it is **blind to poaching** (the
+critic's BLOCKER, independently confirmed). Re-running the winners inside the *full* joint
+repair (`joint_repair_allflagged`, all flagged classes compete, global macro-F1 over 180
+classes — this *sees* collateral):
+
+| joint repair | global macro-F1 before → after | Δ | stable Δ |
+|---|---|---|---|
+| **NCM (baseline)** | 0.5603 → **0.6008** | +0.0405 | +0.0112 |
+| SimpleShot (`joint_repair_simpleshot.py`) | 0.5589 → 0.5979 | +0.0390 | +0.0119 |
+| multiproto k-NN (`joint_repair_knnall.py`) | 0.5603 → 0.6022 | +0.0419 | +0.0046 |
+
+**SimpleShot's +0.18 per-class recall → −0.003 global F1 in joint** (marginally worse than
+NCM). multiproto is +0.0014 (negligible) and poaches stable classes more (stable Δ 0.0046 vs
+NCM 0.0112). The per-class recall gains are **collateral, not real improvement.**
+
+## 4. Critic verdict
+The per-class harness over-credits recall-greedy methods (a "say-yes" classifier raises
+recall and tanks precision); trustworthy only for the recall objective, and **joint
+validation is mandatory** — which we then did, and it overturned the headline. The critic
+also flagged the worst-20-includes-easy-teleportations caveat (handled).
+
+## 5. Honest conclusion & next step
+- **No cheap retraining-free variant tested here beats NCM's joint repair** (+0.0405 global
+  macro-F1). Normalization/structure tricks trade precision for recall and net to ~0.
+- The **discriminative anti-poaching** direction is the right one (diagnostic + critic
+  agree; `logreg` shows a clean per-class gain with no precision cost) but was **not yet
+  realized in the joint decision** — my `logreg_confuser` was too conservative (AND-gate
+  killed recall), and a proper version needs LR/Mahalanobis boundaries vs the identified
+  confuser, calibrated against the stable prototypes, integrated into the global arg-min.
+- **Concrete next experiment:** a discriminative joint repair (per-flagged-class one-vs-
+  confuser boundary in the joint decision), validated by global *and stable* macro-F1 — the
+  only configuration that can show a real, non-poaching gain.
+
+## Reusable artifacts (committed)
+`scripts/analysis/repair_variants/{harness,util,leaderboard}.py` + 9 `variant_*.py`;
+`scripts/analysis/hybrid_compare.py --repair`; `scripts/analysis/joint_repair_{simpleshot,knnall}.py`;
+SLURM: `slurm_files/run_repair_variants*.slurm`. Outputs under `results/repair/var_*`,
+`results/repair/joint_repair_{simpleshot,knnall}_v01`.
