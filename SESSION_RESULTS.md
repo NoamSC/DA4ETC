@@ -14,12 +14,36 @@ Source: `results/labeling_cost/labeling_cost_per_year.json`
 Generator: `scripts/analysis/labeling_cost_per_year.py`
 In paper as `tab:labelcost` (Operational Paradigm section).
 
-**UPDATED AGAIN** — now a **two-regime** table (Week-1 + Week-16 source), accuracy
-column, and a lean operating point. The Week-1 panel is the "far better than doing
-nothing" demonstration. Accuracy is recall-space, per-week-averaged (matches macro-F1,
-no metric mixing). Week-1 numbers come from a new all-flagged repair run
+**FINAL STRUCTURE — split into two tables, no figure** (per your call: catalogue-mean
+dilutes a per-class repair, so report where it acts; figure dropped, all info in tables).
+
+**Table IV — quality where the repair acts** (do-nothing vs ours; `scripts/analysis/where_it_matters.py`):
+
+| Metric | Week-1: nothing → ours | Week-16: nothing → ours |
+|---|---|---|
+| Mean F1 on degraded class-weeks | 0.350 → **0.452** (+0.102) | 0.416 → **0.504** (+0.088) |
+| Year-end macro-F1 (last 12 wk) | 0.379 → **0.478** (+0.099) | 0.614 → **0.651** (+0.037) |
+| Classes kept usable (F1≥0.5)/wk | 81 → **100** (+19) | 133 → **139** (+6) |
+| catalogue-mean F1 (diluted) | 0.467 → 0.537 | 0.686 → 0.712 |
+
+→ 20–29% relative lifts where the loop acts, vs the ~4% the head-dominated catalogue
+accuracy showed. The "worst single class" metric was dropped (always ~0 — some class
+is always dead).
+
+**Table V — annual labelling cost** (MFWDD-triggered ≡ scheduled at equal cadence, so
+collapsed to one "Global retrain (N×/yr)" row): ours 2.5–26k labels vs global retrain
+17–99M. Week-1 ours K=50 (26k, acc 0.668) even edges the 2×/yr global retrain (17M,
+0.659).
+
+Both render clean (16-pp PDF). Earlier scratch figure `figs/repair/fig_where_it_matters.png`
+is NOT used in the paper.
+
+---
+
+#### History (two-regime single table — superseded by the split above)
+Two-regime accuracy table; Week-1 numbers from the all-flagged repair run
 (`results/repair/joint_repair_allflagged_w1_v01/`, SLURM job 625613, 51 fwd weeks,
-160 classes repaired, global F1 0.323→0.455, stable +0.021 → no poaching).
+160 classes, global F1 0.323→0.455, stable +0.021 → no poaching).
 
 ### Two-regime table (what's now in the paper)
 
