@@ -57,6 +57,11 @@ WEEKS_YEAR  = 52
 # NCM-180-space +0.0405 lift, which lives on a different (lower) base than the panel.
 ALLFLAGGED_METRICS = 'results/repair/joint_repair_allflagged_v01/metrics.json'
 DATASET_ROOT = '/home/anatbr/dataset/CESNET-TLS-Year22_v2'
+# Frozen Week-16 source inference (per-class predictions) -> overall-accuracy panel.
+# Accuracy is computed in RECALL space (per-class TP/support), the SAME space as the
+# repair's measured `after_ncm_recall`, so the ours-accuracy substitution never mixes
+# metric spaces. Averaged per-week (macro over weeks) to match the macro-F1 column.
+INFERENCE_DIR = 'results/inference_auditfix/week_16_vanilla_bs64'
 # Fallback (if the all-flagged run is absent): the 3 measured teleporters.
 REPAIRED_F1_FALLBACK = {49: 0.86, 57: 0.88, 140: 0.43}
 # Full-catalogue retrain label budget (Week-16 train.parquet, ~46k/class x 180).
@@ -163,6 +168,122 @@ def ours_panel_meanf1(F1_true, drop, present, week_nums_fwd, deploy_if_helps=Tru
     return _panel_mean(F, present), '3-teleporter-fallback'
 
 
+def load_repaired_recall():
+    """{(class_idx, week): post-repair NCM recall} for flagged, non-false-alarm classes.
+    Recall (not F1) so the ours-accuracy substitution stays in accuracy space."""
+    if not Path(ALLFLAGGED_METRICS).exists():
+        return {}
+    try:
+        from data_utils.cesnet_labels import load_label_mapping
+        name2idx, _ = load_label_mapping(Path(DATASET_ROOT))
+    except Exception:
+        return {}
+    H = json.load(open(ALLFLAGGED_METRICS)).get('repaired_class_history', {})
+    rep = {}
+    for name, entries in H.items():
+        idx = name2idx.get(name)
+        if idx is None:
+            continue
+        for e in entries:
+            if e.get('is_false_alarm'):
+                continue
+            r = e['after_ncm_recall']
+            rep[(int(idx), int(e['week']))] = r['mean'] if isinstance(r, dict) else r
+    return rep
+
+
+def _per_class_tp_n(inference_dir, week, n_classes):
+    """(TP, N) over n_classes from a frozen-inference week file; (None, None) if absent."""
+    f = Path(inference_dir) / f'WEEK-2022-{int(week):02d}.npz'
+    if not f.exists():
+        return None, None
+    d = np.load(f)
+    t, p = d['true_labels'], d['pred_labels']
+    TP = np.zeros(n_classes); N = np.zeros(n_classes)
+    for c in range(n_classes):
+        m = t == c
+        N[c] = m.sum()
+        if N[c] > 0:
+            TP[c] = (p[m] == c).sum()
+    return TP, N
+
+
+def accuracy_panel(inference_dir, week_nums_fwd, present, f1_ref, n_classes):
+    """Frozen overall-accuracy panel from per-class predictions. Returns
+    (TP[t,c], N[t,c], acc_ref, acc_week[t]) where acc_ref is the in-distribution
+    Week-16 accuracy (decay age 0) and acc_week is per-forward-week present-masked
+    overall accuracy. None if the inference dir is unavailable."""
+    if not Path(inference_dir).exists():
+        return None
+    TPr, Nr = _per_class_tp_n(inference_dir, 16, n_classes)
+    if TPr is None:
+        return None
+    presR = (Nr >= N_MIN) & np.isfinite(f1_ref) & (f1_ref > 0)
+    acc_ref = float(TPr[presR].sum() / max(Nr[presR].sum(), 1))
+    n_fwd = len(week_nums_fwd)
+    TP = np.zeros((n_fwd, n_classes)); N = np.zeros((n_fwd, n_classes))
+    acc_week = np.full(n_fwd, np.nan)
+    for t, w in enumerate(week_nums_fwd):
+        a, b = _per_class_tp_n(inference_dir, w, n_classes)
+        if a is None:
+            continue
+        TP[t], N[t] = a, b
+        m = present[t]
+        if N[t][m].sum() > 0:
+            acc_week[t] = TP[t][m].sum() / N[t][m].sum()
+    return TP, N, acc_ref, acc_week
+
+
+def ours_panel_acc(TP, N, drop, present, week_nums_fwd, R_corr, thr):
+    """ours' mean overall accuracy (per-week-averaged): the deployed hybrid serves every
+    flagged-and-degraded class (detector score R_corr>thr) with its MEASURED post-repair
+    recall, all others with the frozen head. deploy-if-helps (max). Same panel as F1."""
+    rep = load_repaired_recall()
+    TPm = TP.copy()
+    for t, w in enumerate(week_nums_fwd):
+        for c in range(TPm.shape[1]):
+            if present[t, c] and np.isfinite(drop[t, c]) and drop[t, c] > DELTA_DEG \
+               and R_corr[t, c] > thr and (c, int(w)) in rep:
+                TPm[t, c] = max(TPm[t, c], rep[(c, int(w))] * N[t, c])
+    aw = [TPm[t][present[t]].sum() / N[t][present[t]].sum()
+          for t in range(TPm.shape[0]) if N[t][present[t]].sum() > 0]
+    return float(np.mean(aw))
+
+
+def mean_acc_at_cadence(acc_ref, acc_week, period_wk):
+    """Idealised retrain mean accuracy: same age=(w%period)+1 interpolation as macro-F1,
+    over the accuracy decay curve (age 0 = acc_ref = in-distribution Week-16 peak)."""
+    ages = np.array([0] + [t + 1 for t in range(len(acc_week))])
+    curve = np.array([acc_ref] + [a if np.isfinite(a) else acc_ref for a in acc_week])
+    amax = ages.max()
+    return float(np.mean([np.interp(min((w % period_wk) + 1, amax), ages, curve)
+                          for w in range(len(acc_week))]))
+
+
+def ours_operating_point(R_corr, deg, healthy, present, thr):
+    """(recall over degraded cells, natural bleed over healthy cells) at threshold thr."""
+    flagged = (R_corr > thr) & present
+    rec = float((flagged & deg).sum() / max(deg.sum(), 1))
+    bleed = float((flagged & healthy).sum() / max(healthy.sum(), 1))
+    return rec, bleed
+
+
+def thr_for_recall(R_corr, deg, present, target_recall):
+    """Highest threshold whose recall over degraded cells is >= target (precision side)."""
+    pos = R_corr[deg & present]
+    pos = pos[np.isfinite(pos)]
+    n_pos = int(deg.sum())
+    if len(pos) == 0 or n_pos == 0:
+        return np.inf
+    best_thr, best_err = np.inf, 1e9
+    for thr in np.unique(pos):
+        rec = (pos > thr).sum() / n_pos
+        err = abs(rec - target_recall)
+        if err < best_err:
+            best_err, best_thr = err, float(thr)
+    return best_thr
+
+
 def mfwdd_retrain_cadence(S_mfwdd, present, yr, n_sigmas=(0.5, 1.0, 1.5, 2.0)):
     """MFWDD as a GLOBAL weekly drift detector: per-week mean drift over evaluable
     classes; a retrain is triggered on each rising crossing of a healthy baseline
@@ -216,6 +337,14 @@ def main():
                     help="few-shot labels per flagged class")
     ap.add_argument('--periodic', type=int, nargs='+', default=[1, 4, 12],
                     help="reference periodic-retrain schedules per year")
+    ap.add_argument('--inference_dir', default=INFERENCE_DIR,
+                    help="frozen Week-16 per-class predictions, for the accuracy column")
+    ap.add_argument('--lean_recall', type=float, default=0.55,
+                    help="target degradation recall for the LEAN (higher-threshold, "
+                         "fewer-false-alarms) operating point; its labels/F1/acc are "
+                         "computed from the panel at the matching threshold")
+    ap.add_argument('--lean_K', type=int, default=10,
+                    help="few-shot labels per class for the lean operating point")
     ap.add_argument('--output_dir', default='results/labeling_cost')
     args = ap.parse_args()
 
@@ -278,6 +407,42 @@ def main():
     f1_periodic = {r: mean_f1_at_cadence(ages, macro, max(1, round(WEEKS_YEAR / r)), n_fwd)
                    for r in args.periodic}
 
+    # ── LEAN operating point: a higher detector threshold (lower recall, far fewer
+    # false alarms) -> a cheaper place to run the SAME algorithm. (The opposite, a
+    # *lower* threshold, is strictly dominated here: the canonical point already
+    # repairs every repairable degraded class, so dropping the threshold only adds
+    # false-alarm labels at no F1 gain. The informative knob is the precision side.)
+    thr_canon = float(op['ours']['thr'])
+    thr_lean  = thr_for_recall(R_corr, deg, present, args.lean_recall)
+    rec_lean, bleed_lean = ours_operating_point(R_corr, deg, healthy, present, thr_lean)
+    det_lean = rec_lean * n_episodes
+    fa_lean  = bleed_lean * heal_cw
+    f1_lean, _ = ours_panel_meanf1(F1t, drop, present, wnf, deploy_if_helps=True)  # same panel
+    # F1 at the lean threshold (gate substitution on detection at thr_lean):
+    F_lean = F1t.copy(); rep_f1 = load_allflagged_repair()
+    if rep_f1 is not None:
+        for t, w in enumerate(wnf):
+            for c in range(F_lean.shape[1]):
+                if present[t, c] and np.isfinite(drop[t, c]) and drop[t, c] > DELTA_DEG \
+                   and R_corr[t, c] > thr_lean and (c, int(w)) in rep_f1:
+                    F_lean[t, c] = max(F_lean[t, c], rep_f1[(c, int(w))])
+    f1_lean = _panel_mean(F_lean, present)
+
+    # ── accuracy column (overall accuracy, per-week-averaged; recall-space repair) ──
+    acc = accuracy_panel(args.inference_dir, wnf, present, f1ref, N_CLASSES)
+    if acc is not None:
+        TP_acc, N_acc, acc_ref, acc_week = acc
+        acc_frozen = float(np.nanmean(acc_week))
+        acc_ours   = ours_panel_acc(TP_acc, N_acc, drop, present, wnf, R_corr, thr_canon)
+        acc_lean   = ours_panel_acc(TP_acc, N_acc, drop, present, wnf, R_corr, thr_lean)
+        acc_mfwdd  = mean_acc_at_cadence(acc_ref, acc_week, mf_period_wk)
+        acc_periodic = {r: mean_acc_at_cadence(acc_ref, acc_week, max(1, round(WEEKS_YEAR / r)))
+                        for r in args.periodic}
+        acc_ceiling = acc_ref
+    else:
+        acc_frozen = acc_ours = acc_lean = acc_mfwdd = acc_ceiling = None
+        acc_periodic = {r: None for r in args.periodic}
+
     out = {
         'config': dict(reference_week=args.reference_week, forward_weeks=int(n_fwd),
                        weeks=[int(w) for w in wnf], year_scale=yr,
@@ -299,9 +464,16 @@ def main():
                       retrain_period_wk=mf_period_wk, global_threshold=mf_thr,
                       note='global drift detector: cannot isolate -> full retrain per alarm; '
                            'cadence is threshold-dependent (order 5-10x/yr)'),
+        'ours_lean': dict(target_recall=args.lean_recall, threshold=round(thr_lean, 4),
+                          recall=round(rec_lean, 3), bleed_natural=round(bleed_lean, 4),
+                          detected_episodes_per_year=round(det_lean * yr, 1),
+                          false_alarms_per_year=round(fa_lean * yr, 1), K=args.lean_K,
+                          note='higher-threshold precision operating point; a LOWER '
+                               'threshold is dominated (adds false-alarm labels, no F1 gain)'),
         'mean_macro_f1_year': dict(
             uda_tta=round(f1_frozen, 3),          # <=0 gain; TENT/CoTTA lower
             ours=round(f1_ours, 3),               # all-flagged repair, deploy-if-helps
+            ours_lean=round(f1_lean, 3),          # higher-threshold precision point
             ours_floor=round(f1_ours_floor, 3),   # deploy every repair (conservative)
             ours_source=ours_src,
             ours_lift=round(f1_ours - f1_frozen, 4),
@@ -310,6 +482,16 @@ def main():
             frozen=round(f1_frozen, 3), retrain_ceiling=round(float(macro[0]), 3),
             note='frozen/ours measured on the softmax isolation panel; retrain rows are '
                  'IDEALISED (recover to ~peak each retrain, week-16 decay shape)'),
+        'mean_accuracy_year': (None if acc is None else dict(
+            uda_tta=round(acc_frozen, 3), ours=round(acc_ours, 3),
+            ours_lean=round(acc_lean, 3),
+            ours_lift=round(acc_ours - acc_frozen, 4),
+            mfwdd_retrain_idealised=round(acc_mfwdd, 3),
+            periodic_idealised={r: round(v, 3) for r, v in acc_periodic.items()},
+            frozen=round(acc_frozen, 3), retrain_ceiling=round(acc_ceiling, 3),
+            note='overall accuracy, present-masked, per-week-averaged (matches the macro-F1 '
+                 'column); ours substitutes measured post-repair recall, same panel; retrain '
+                 'rows IDEALISED as for macro-F1')),
         'labels_per_year': {},
     }
 
@@ -328,6 +510,8 @@ def main():
         L[f'ours_K{K}_upperbound_per_classweek'] = int(round((ub * yr) * K))
         L[f'ours_K{K}_repairs_only'] = int(round((detected_episodes * yr) * K))
         L[f'ours_K{K}_fa_only'] = int(round((fa_classweeks_ours * yr) * K))
+    # lean (precision) operating point labels: panel-derived recall/bleed at thr_lean
+    L[f'ours_lean_K{args.lean_K}'] = int(round((det_lean + fa_lean) * yr * args.lean_K))
 
     Path(args.output_dir).mkdir(parents=True, exist_ok=True)
     with open(Path(args.output_dir) / 'labeling_cost_per_year.json', 'w') as f:
@@ -347,21 +531,36 @@ def main():
     print(f"Mean macro-F1/yr (panel): frozen/UDA {f1_frozen:.3f} | ours {f1_ours:.3f} "
           f"(+{f1_ours-f1_frozen:.3f}; floor {f1_ours_floor:.3f}, src={ours_src}) | "
           f"MFWDD-retrain~{f1_mfwdd:.3f}(ideal) | ceiling {macro[0]:.3f}")
+    print(f"\nLean (precision) point: recall {rec_lean:.2f} bleed {bleed_lean:.3f} "
+          f"(thr {thr_lean:.3f}); F1 {f1_lean:.3f}"
+          + (f" acc {acc_lean:.3f}" if acc is not None else ""))
+    if acc is not None:
+        print(f"Mean accuracy/yr: frozen/UDA {acc_frozen:.3f} | ours {acc_ours:.3f} "
+              f"(+{acc_ours-acc_frozen:.3f}) | MFWDD-retrain~{acc_mfwdd:.3f}(ideal) | "
+              f"ceiling {acc_ceiling:.3f}")
     print(f"\nFull retrain = {FULL_RETRAIN:,} labels (180 x {PER_CLASS_RETRAIN:,})\n")
-    hdr = f"{'strategy':34s}{'labels/yr':>16s}{'x retrain':>12s}{'meanF1':>9s}"
+    hdr = f"{'strategy':34s}{'labels/yr':>16s}{'x retrain':>12s}{'meanF1':>9s}{'meanAcc':>9s}"
     print(hdr); print('-' * len(hdr))
     one = FULL_RETRAIN
-    f1map = {'uda_tta': f1_frozen, 'mfwdd_retrain': f1_mfwdd}
+    f1map = {'uda_tta': f1_frozen, 'mfwdd_retrain': f1_mfwdd,
+             f'ours_lean_K{args.lean_K}': f1_lean}
+    accmap = ({'uda_tta': acc_frozen, 'mfwdd_retrain': acc_mfwdd,
+               f'ours_lean_K{args.lean_K}': acc_lean} if acc is not None else {})
     for r, v in f1_periodic.items():
         f1map[f'periodic_retrain_x{r}'] = v
+        if acc is not None:
+            accmap[f'periodic_retrain_x{r}'] = acc_periodic[r]
     for K in args.K:
         f1map[f'ours_K{K}'] = f1_ours
+        if acc is not None:
+            accmap[f'ours_K{K}'] = acc_ours
     for k, v in L.items():
         if k.endswith('_repairs_only') or k.endswith('_fa_only') \
            or k.endswith('_labelshift_bleed') or k.endswith('_upperbound_per_classweek'):
             continue
         f1s = f"{f1map[k]:.3f}" if k in f1map else "  -  "
-        print(f"{k:34s}{v:>16,}{v/one:>11.3%}{f1s:>9s}")
+        accs_ = f"{accmap[k]:.3f}" if k in accmap else "  -  "
+        print(f"{k:34s}{v:>16,}{v/one:>11.3%}{f1s:>9s}{accs_:>9s}")
     print()
 
 
