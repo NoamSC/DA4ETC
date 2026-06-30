@@ -1176,41 +1176,57 @@ $-0.06$ negative transfer.}
 
 \paragraph{What a year of maintenance costs.} Table~\ref{tab:labelcost} puts the
 three paradigms on a single operational axis: the labels each spends over one year
-of the 180-class catalogue (Week-16 reference, forward weeks normalised to 52)
-against the mean macro-$F_1$ and overall accuracy it delivers. Blind adaptation spends
-nothing and moves accuracy $\le0$ (Sec.~\ref{sec:negtransfer}). A global drift
-detector such as MFWDD fires often but cannot name the broken class, so each alarm it
-acts on forces a full catalogue retrain (millions of fresh labels --- labels the
-industry move to Encrypted Client Hello makes progressively harder to source at all,
-as the server-name side-channel that bootstraps them disappears). Our
-diagnose-and-repair algorithm spends a few dozen labels on each flagged class ---
-$2.5$--$25$k labels per year, $0.03$--$0.30\%$ of a \emph{single} retrain, false
-alarms included --- to lift both global macro-$F_1$ ($0.686\to0.712$) and overall
-accuracy ($0.796\to0.811$), and to restore the broken classes' per-class recall from
-${\sim}0$ to $0.86$--$0.88$. A leaner, higher-threshold operating point holds almost
-the same quality ($F_1\,0.710$, acc $0.809$) for half the labels. The global lift is
-deliberately modest (the loop fixes only the discrete breaks, not benign decay), but
-it is the only sub-million-label operating point that is positive rather than harmful.
+of the 180-class catalogue (forward weeks normalised to 52) against the mean
+macro-$F_1$ and overall accuracy it delivers, for \emph{both} source regimes. Blind
+adaptation spends nothing and moves accuracy $\le0$ (Sec.~\ref{sec:negtransfer}). A
+global drift detector such as MFWDD fires but cannot name the broken class, so each
+alarm it acts on forces a full catalogue retrain (millions of fresh labels --- labels
+the industry move to Encrypted Client Hello makes progressively harder to source at
+all, as the server-name side-channel that bootstraps them disappears). Our
+diagnose-and-repair algorithm instead spends a few dozen labels on each flagged class
+($2.5$--$26$k labels per year, ${\le}0.32\%$ of a \emph{single} retrain, false alarms
+included).
+
+The two regimes bracket the operating envelope. In the clean Week-16 regime the
+frozen model is already strong (acc $0.796$), so the room to help is small and our
+lift is a deliberate $+0.026\,F_1 / +0.015$ acc --- the loop fixes only the discrete
+breaks, not benign decay. In the Week-1 regime, whose forward year spans the global
+Week-10 sensor shift, the frozen model \emph{collapses} to $F_1\,0.467 /$ acc
+$0.603$; there the \emph{same} algorithm recovers $+0.070\,F_1 / +0.065$ acc for
+$0.31\%$ of one retrain's labels --- matching a global-detector-triggered full retrain
+($2\times$/yr, $16.6$M labels) at ${\sim}600\times$ lower labelling cost. In both
+regimes ours is the only sub-million-label strategy that beats doing nothing rather
+than harming it.
 
 \begin{table}[t]
 \centering
 \caption{One year of catalogue maintenance: \emph{labeled flows spent} vs.\
 \emph{mean macro-$F_1$ and overall accuracy delivered} (CESNET-TLS-Year22, 180
-classes, Week-16 reference, normalised to 52 weeks). Blind adaptation is free but
-moves accuracy $\le 0$; global retraining recovers accuracy but at millions of labels
-and cannot say which class broke; our algorithm spends a few dozen labels per flagged
-class, lifting both metrics (and restoring broken-class recall from ${\sim}0$ to
-$0.86$--$0.88$) at $0.03$--$0.30\%$ of a single retrain.}
+classes, normalised to 52 weeks), for both source regimes. Blind adaptation is free
+but moves accuracy $\le 0$; global retraining recovers accuracy but at millions of
+labels and cannot say which class broke; our algorithm spends a few dozen labels per
+flagged class. The contrast is sharpest in the degraded Week-1 regime, where the
+frozen model collapses and ours recovers $+0.065$ accuracy --- matching a $2\times$/yr
+full retrain at ${\sim}600\times$ fewer labels.}
 \label{tab:labelcost}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrr@{}}
 \hline
 \textbf{Strategy} & \textbf{Labeled flows/yr} & \textbf{Mean $F_1$} & \textbf{Mean acc} \\
 \hline
+\multicolumn{4}{@{}l}{\emph{Week-1 source} (degraded regime: forward year spans the Week-10 sensor shift)} \\
+Do nothing (frozen source)            & $0$      & $0.467$ & $0.603$ \\
+UDA/TTA (DANN, TENT, CoTTA)            & $0$      & $\le 0.467^{\,a}$ & $\le 0.603^{\,a}$ \\
+\textbf{Ours} (lean, high-thr., $K{=}10$)$^{\,b}$ & $\mathbf{2.9}$\textbf{k} & $\mathbf{0.525}$ & $\mathbf{0.654}$ \\
+\textbf{Ours} (algorithm\,+\,few-shot, $K{=}50$) & $\mathbf{26}$\textbf{k}  & $\mathbf{0.537}^{\,c}$ & $\mathbf{0.668}$ \\
+MFWDD $\rightarrow$ retrain (${\sim}2\times$/yr)$^{\,d}$ & $17$M$^{\,e}$ & $0.537^{\,f}$ & $0.659^{\,f}$ \\
+Periodic full retrain (monthly)       & $99$M$^{\,e}$ & $0.755^{\,f}$ & $0.834^{\,f}$ \\
+Full-recovery ceiling (retrain weekly)$^{\,f}$ & ---     & $0.771$ & $0.846$ \\
+\hline
+\multicolumn{4}{@{}l}{\emph{Week-16 source} (clean regime: post-artifact, healthy peak)} \\
 Do nothing (frozen source)            & $0$      & $0.686$ & $0.796$ \\
 UDA/TTA (DANN, TENT, CoTTA)            & $0$      & $\le 0.686^{\,a}$ & $\le 0.796^{\,a}$ \\
 \textbf{Ours} (lean, high-thr., $K{=}10$)$^{\,b}$ & $\mathbf{2.5}$\textbf{k} & $\mathbf{0.710}$ & $\mathbf{0.809}$ \\
-\textbf{Ours} (algorithm\,+\,few-shot, $K{=}10$) & $\mathbf{4.9}$\textbf{k} & $\mathbf{0.712}^{\,c}$ & $\mathbf{0.811}$ \\
 \textbf{Ours} (algorithm\,+\,few-shot, $K{=}50$) & $\mathbf{25}$\textbf{k}  & $\mathbf{0.712}^{\,c}$ & $\mathbf{0.811}$ \\
 MFWDD $\rightarrow$ retrain (${\sim}6\times$/yr)$^{\,d}$ & $50$M$^{\,e}$ & $0.785^{\,f}$ & $0.856^{\,f}$ \\
 Periodic full retrain (monthly)       & $99$M$^{\,e}$ & $0.800^{\,f}$ & $0.862^{\,f}$ \\
@@ -1218,24 +1234,20 @@ Full-recovery ceiling (retrain weekly)$^{\,f}$ & ---     & $0.829$ & $0.883$ \\
 \hline
 \end{tabular}
 \\[2pt]
-\footnotesize{Ground truth: $1847$ degraded class-weeks / $266$ degradation episodes
-($136/180$ classes). Our $25$k/yr ($K{=}50$) already \emph{includes} acting on the
-algorithm's $4.9\%$ false alarms (${\sim}191$/yr); the budget is robust to modelling
-choices (label-shift false alarms $\to0.82\%$ of a retrain; worst case, $K$ per
-degraded class-week, $\to1.73\%$). The $+0.026$ global $F_1$ lift (and $+0.015$
-accuracy) is \emph{measured}: the full loop repairs every flagged-and-degraded class
-(${\sim}48$/week, $124$ over the year), and the stable never-flagged classes
-\emph{rise} $+0.011$ --- zero cumulative poaching. It is conservative for us on both
-axes: deploying every repair unconditionally (no verification) still gives $+0.014\,F_1$,
-and the label budget counts the \emph{full} detection cost including false alarms.
-$^{a}$DANN forward $\Delta\text{acc}{=}{+}0.006$; TENT/CoTTA negative (Table~\ref{tab:nt_merged}).
-$^{b}$Raising the detector threshold (recall $0.55$, false-alarm rate $1.1\%$) roughly halves
-the label cost at ${\le}0.002$ quality loss; the opposite (lower threshold) is dominated ---
-it only adds false-alarm labels, as the default point already repairs every repairable class.
+\footnotesize{Week-16 ground truth: $1847$ degraded class-weeks / $266$ episodes
+($136/180$ classes); Week-1 is harsher (${\sim}110$ classes flagged/week). Each ours
+$K{=}50$ budget already \emph{includes} acting on the algorithm's false alarms. The
+lift is \emph{measured}: the loop repairs every flagged-and-degraded class and the
+stable never-flagged classes \emph{rise} ($+0.011$ Week-16, $+0.021$ Week-1) --- zero
+cumulative poaching. It is conservative for us: the label budget counts the \emph{full}
+detection cost including false alarms.
+$^{a}$DANN forward $\Delta\text{acc}{=}{+}0.006$ (Week-16); TENT/CoTTA negative (Table~\ref{tab:nt_merged}).
+$^{b}$The leaner, higher-threshold point trades a small quality loss (${\le}0.014$) for a much lower label budget;
+the opposite (lower threshold) is dominated --- it only adds false-alarm labels, as the default point already repairs every repairable class.
 $^{c}$$K{=}10$ shares the $K{=}50$ lift (measured at $K{=}50$); the label cost differs, the estimate does not.
 $^{d}$MFWDD cannot isolate \emph{which} class broke (per-class AUROC $0.72$ vs ours $0.88$;
 recall caps at $0.62$), so each alarm forces a full retrain; its global-detector cadence
-is threshold-dependent (order $5$--$10\times$/yr).
+is threshold-dependent ($2$--$6\times$/yr across the two regimes).
 $^{e}$Each retrain presupposes a freshly labeled catalogue; under Encrypted Client Hello
 the server-name side-channel that supplies such labels is eroding, so these budgets are
 optimistic lower bounds on the real cost.

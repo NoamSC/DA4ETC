@@ -208,14 +208,14 @@ def _per_class_tp_n(inference_dir, week, n_classes):
     return TP, N
 
 
-def accuracy_panel(inference_dir, week_nums_fwd, present, f1_ref, n_classes):
+def accuracy_panel(inference_dir, week_nums_fwd, present, f1_ref, n_classes, reference_week):
     """Frozen overall-accuracy panel from per-class predictions. Returns
     (TP[t,c], N[t,c], acc_ref, acc_week[t]) where acc_ref is the in-distribution
-    Week-16 accuracy (decay age 0) and acc_week is per-forward-week present-masked
+    source-week accuracy (decay age 0) and acc_week is per-forward-week present-masked
     overall accuracy. None if the inference dir is unavailable."""
     if not Path(inference_dir).exists():
         return None
-    TPr, Nr = _per_class_tp_n(inference_dir, 16, n_classes)
+    TPr, Nr = _per_class_tp_n(inference_dir, reference_week, n_classes)
     if TPr is None:
         return None
     presR = (Nr >= N_MIN) & np.isfinite(f1_ref) & (f1_ref > 0)
@@ -338,7 +338,12 @@ def main():
     ap.add_argument('--periodic', type=int, nargs='+', default=[1, 4, 12],
                     help="reference periodic-retrain schedules per year")
     ap.add_argument('--inference_dir', default=INFERENCE_DIR,
-                    help="frozen Week-16 per-class predictions, for the accuracy column")
+                    help="frozen source per-class predictions, for the accuracy column")
+    ap.add_argument('--allflagged_metrics', default=ALLFLAGGED_METRICS,
+                    help="all-flagged joint-repair metrics.json for this source week "
+                         "(supplies the measured post-repair F1/recall for ours' rows)")
+    ap.add_argument('--output_name', default='labeling_cost_per_year.json',
+                    help="output JSON filename (set per source week to avoid clobber)")
     ap.add_argument('--lean_recall', type=float, default=0.55,
                     help="target degradation recall for the LEAN (higher-threshold, "
                          "fewer-false-alarms) operating point; its labels/F1/acc are "
@@ -347,6 +352,9 @@ def main():
                     help="few-shot labels per class for the lean operating point")
     ap.add_argument('--output_dir', default='results/labeling_cost')
     args = ap.parse_args()
+    # source-week-specific repair metrics (Week-16 default; Week-1 via --allflagged_metrics).
+    # load_allflagged_repair / load_repaired_recall read this module global.
+    globals()['ALLFLAGGED_METRICS'] = args.allflagged_metrics
 
     z = np.load(args.cache, allow_pickle=True)
     wn = z['week_nums']
@@ -429,7 +437,7 @@ def main():
     f1_lean = _panel_mean(F_lean, present)
 
     # ── accuracy column (overall accuracy, per-week-averaged; recall-space repair) ──
-    acc = accuracy_panel(args.inference_dir, wnf, present, f1ref, N_CLASSES)
+    acc = accuracy_panel(args.inference_dir, wnf, present, f1ref, N_CLASSES, args.reference_week)
     if acc is not None:
         TP_acc, N_acc, acc_ref, acc_week = acc
         acc_frozen = float(np.nanmean(acc_week))
@@ -514,7 +522,7 @@ def main():
     L[f'ours_lean_K{args.lean_K}'] = int(round((det_lean + fa_lean) * yr * args.lean_K))
 
     Path(args.output_dir).mkdir(parents=True, exist_ok=True)
-    with open(Path(args.output_dir) / 'labeling_cost_per_year.json', 'w') as f:
+    with open(Path(args.output_dir) / args.output_name, 'w') as f:
         json.dump(out, f, indent=2)
 
     # ── pretty print ──────────────────────────────────────────────────────────

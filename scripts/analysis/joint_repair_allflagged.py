@@ -65,16 +65,23 @@ sys.path.insert(0, os.path.join(ROOT, "scripts/analysis"))
 import few_shot_repair_loop as F          # data loading, prototypes, ncm, macro_f1
 import few_shot_repair_knn as KNN         # set-distance helpers
 
-OUT_RES = os.path.join(ROOT, "results/repair/joint_repair_allflagged_v01")
-PANEL = os.path.join(ROOT, "figs/isolation_w16/isolation_scores_cache.npz")
+# OUT_RES / PANEL / THR / REF_WEEK overridable via env so the SAME harness can
+# drive the Week-1 source (or another reference) WITHOUT editing core logic.
+# Unset env vars -> the original TLS Week-16 defaults (verbatim).
+OUT_RES = os.environ.get(
+    "JR_OUT_RES",
+    os.path.join(ROOT, "results/repair/joint_repair_allflagged_v01"))
+PANEL = os.environ.get(
+    "JR_PANEL",
+    os.path.join(ROOT, "figs/isolation_w16/isolation_scores_cache.npz"))
 
-THR = 0.21595234348064105     # monitor operating point (isolation_metrics_fwd.json)
+THR = float(os.environ.get("JR_THR", "0.21595234348064105"))  # monitor operating point (isolation_metrics_fwd.json)
 N_MIN = 30                    # class-present gate (config n_min)
 EPS_HEALTHY = 0.05            # false-alarm gate (config eps_healthy)
 K = 50
 MIN_PER_CLASS = 40
 SEEDS = [1, 2, 3, 4, 42]
-REF_WEEK = 16
+REF_WEEK = int(os.environ.get("JR_REF_WEEK", "16"))
 KNN_CLASSES = {140}           # canonical multi-modal class -> k-NN corrector
 
 _EMB_CACHE = {}

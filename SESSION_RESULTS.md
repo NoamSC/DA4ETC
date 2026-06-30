@@ -14,10 +14,49 @@ Source: `results/labeling_cost/labeling_cost_per_year.json`
 Generator: `scripts/analysis/labeling_cost_per_year.py`
 In paper as `tab:labelcost` (Operational Paradigm section).
 
-**UPDATED** — now carries an accuracy column and a lean (higher-threshold) operating
-point, per your request. Accuracy is computed in recall-space (per-class TP/support),
-the same space as the repair's `after_ncm_recall`, and per-week-averaged to match the
-macro-F1 column — no metric mixing.
+**UPDATED AGAIN** — now a **two-regime** table (Week-1 + Week-16 source), accuracy
+column, and a lean operating point. The Week-1 panel is the "far better than doing
+nothing" demonstration. Accuracy is recall-space, per-week-averaged (matches macro-F1,
+no metric mixing). Week-1 numbers come from a new all-flagged repair run
+(`results/repair/joint_repair_allflagged_w1_v01/`, SLURM job 625613, 51 fwd weeks,
+160 classes repaired, global F1 0.323→0.455, stable +0.021 → no poaching).
+
+### Two-regime table (what's now in the paper)
+
+**Week-1 source — degraded regime (forward year spans the Week-10 sensor shift):**
+
+| Strategy | Labels/yr | Mean F1 | Mean acc |
+|---|---:|---:|---:|
+| Do nothing (frozen) | 0 | 0.467 | 0.603 |
+| UDA/TTA | 0 | ≤0.467 | ≤0.603 |
+| **Ours (lean, K=10)** | **2.9k** | **0.525** | **0.654** |
+| **Ours (K=50)** | **26k** | **0.537** | **0.668** |
+| MFWDD → retrain (~2×/yr) | 17M | 0.537 | 0.659 |
+| Periodic monthly retrain | 99M | 0.755 | 0.834 |
+| Ceiling | — | 0.771 | 0.846 |
+
+→ **ours lifts +0.070 F1 / +0.065 acc over doing nothing for 0.31% of a retrain's
+labels, and matches the 2×/yr full retrain (17M labels) at ~600× lower cost.**
+
+**Week-16 source — clean regime (post-artifact, healthy peak):**
+
+| Strategy | Labels/yr | Mean F1 | Mean acc |
+|---|---:|---:|---:|
+| Do nothing (frozen) | 0 | 0.686 | 0.796 |
+| UDA/TTA | 0 | ≤0.686 | ≤0.796 |
+| **Ours (lean, K=10)** | **2.5k** | **0.710** | **0.809** |
+| **Ours (K=50)** | **25k** | **0.712** | **0.811** |
+| MFWDD → retrain (~6×/yr) | 50M | 0.785 | 0.856 |
+| Periodic monthly retrain | 99M | 0.800 | 0.862 |
+| Ceiling | — | 0.829 | 0.883 |
+
+The two regimes bracket the envelope: clean regime → small room to help (+0.015 acc);
+degraded regime → frozen collapses and ours recovers a big chunk (+0.065 acc). In both,
+ours is the only sub-million-label strategy that *beats* doing nothing.
+
+---
+
+#### (Original single-regime Week-16 details below, for reference)
 
 | Strategy | Labeled flows / yr | Mean F1 | Mean acc | Notes |
 |---|---:|---:|---:|---|
