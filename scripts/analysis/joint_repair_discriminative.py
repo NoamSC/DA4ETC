@@ -1,0 +1,243 @@
+#!/usr/bin/env python
+"""
+Discriminative (anti-poaching) joint repair — the principled fix the bake-off pointed to.
+=========================================================================================
+
+The generative nearest-mean repair poaches the confuser (places c's prototype in the
+confuser's region and grabs its samples). Here every FLAGGED class is decided by a
+DISCRIMINATIVE boundary trained on its few shots (positive) vs a sample of all OTHER
+classes' source-week embeddings (negative, which includes the confuser and the stable
+classes) -- so it only claims the part of the region that is genuinely separable, and
+cannot poach. Stable classes keep NCM. No score-scale mixing: a query goes to the
+flagged class whose classifier is the most confident with P>0.5, else to its nearest
+STABLE prototype.
+
+Knobs (all retraining-free):
+  --clf {lr,svm,svm_rbf}     per-(class/cluster) classifier (default lr)
+  --feat {raw,protodist}     features: raw 600-d, or distance-to-each-source-prototype
+                             (the "prototype-distance" map -- low-dim, encodes confuser geometry)
+  --clusters K               cluster-as-class: split each flagged class into <=K clusters
+                             (silhouette-chosen up to K), one boundary per cluster vs
+                             background+siblings, class = union. K=1 disables (default 2).
+Reports global & stable macro-F1 over 180 classes (joint, sees collateral). Compare to the
+NCM joint baseline 0.6008 / stable +0.0112 (results/repair/joint_repair_allflagged_v01).
+
+    python scripts/analysis/joint_repair_discriminative.py --clf lr --feat protodist --clusters 2 [--quick]
+"""
+import argparse, json, os, sys
+from pathlib import Path
+import numpy as np
+
+ROOT = "/home/anatbr/students/noamshakedc/da4etc"
+sys.path.insert(0, ROOT); sys.path.insert(0, os.path.join(ROOT, "scripts/analysis"))
+import few_shot_repair_loop as F
+import joint_repair_allflagged as jr
+from sklearn.linear_model import LogisticRegression
+from sklearn.svm import SVC
+
+THR, N_MIN, REF_WEEK = jr.THR, jr.N_MIN, jr.REF_WEEK
+EPS_HEALTHY, K, MIN_PER_CLASS = jr.EPS_HEALTHY, jr.K, jr.MIN_PER_CLASS
+DELTA_DEG = 0.15
+NEG = 3000
+
+
+def make_clf(kind, seed):
+    if kind == 'lr':
+        return LogisticRegression(max_iter=300, class_weight='balanced')
+    if kind == 'svm':
+        return SVC(kernel='linear', probability=True, class_weight='balanced', random_state=seed)
+    if kind == 'svm_rbf':
+        return SVC(kernel='rbf', gamma='scale', probability=True, class_weight='balanced', random_state=seed)
+    raise ValueError(kind)
+
+
+def kmeans(X, k, seed, iters=15):
+    if X.shape[0] < k or k == 1:
+        return np.zeros(X.shape[0], int), 1
+    rng = np.random.RandomState(seed); cen = X[rng.choice(X.shape[0], k, replace=False)]
+    a = np.zeros(X.shape[0], int)
+    for _ in range(iters):
+        d = ((X[:, None, :] - cen[None]) ** 2).sum(2); a = d.argmin(1)
+        new = np.array([X[a == j].mean(0) if (a == j).any() else cen[j] for j in range(k)])
+        if np.allclose(new, cen):
+            break
+        cen = new
+    return a, k
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--clf', choices=['lr', 'svm', 'svm_rbf'], default='lr')
+    ap.add_argument('--feat', choices=['raw', 'protodist'], default='raw')
+    ap.add_argument('--clusters', type=int, default=2)
+    ap.add_argument('--neg', choices=['background', 'confuser', 'confuser_bg'], default='background',
+                    help="negatives for each boundary: all other classes (background), only "
+                         "the nearest-confuser class's samples (focused 2-class), or both")
+    ap.add_argument('--transductive', type=int, default=0,
+                    help="self-training rounds: expand the K positive shots with high-confidence "
+                         "(prob> tp_thr) UNLABELED eval-week samples in c's region, refit. Uses the "
+                         "abundant current-week data to approach the oracle boundary from few labels.")
+    ap.add_argument('--tp_thr', type=float, default=0.9, help="pseudo-label confidence for --transductive")
+    ap.add_argument('--gate_calib', type=float, default=0.0,
+                    help="if >0, per-class demote threshold = this percentile of the support "
+                         "pool's own boundary-probs (keeps true-c-like samples, demotes only "
+                         "samples LESS c-like than the real distribution). Overrides gate_thr.")
+    ap.add_argument('--gate_scope', choices=['global', 'confuser'], default='global',
+                    help="global: demote any boundary-rejected NCM-c query. confuser: demote "
+                         "only those whose nearest-stable fallback IS c's confuser (surgical -- "
+                         "leaves true-c elsewhere untouched, preserving stable classes)")
+    ap.add_argument('--gate_thr', type=float, default=0.5,
+                    help="demote an NCM-assigned-c query if its boundary prob < this "
+                         "(lower = demote fewer -> preserve true-c recall & stable)")
+    ap.add_argument('--promote_thr', type=float, default=None,
+                    help="if set, reclaim a query currently on a NON-flagged class to "
+                         "flagged c when c's boundary prob > this (recall promotion)")
+    ap.add_argument('--K', type=int, default=None, help="few-shot labels per class (default jr.K=50)")
+    ap.add_argument('--out', default=None)
+    ap.add_argument('--quick', action='store_true')
+    args = ap.parse_args()
+    seeds = [jr.SEEDS[0]] if args.quick else jr.SEEDS
+    pt = (f"_cal{args.gate_calib}" if args.gate_calib else f"_g{args.gate_thr}") \
+        + (f"_p{args.promote_thr}" if args.promote_thr else "")
+    pt += "" if args.neg == 'background' else f"_{args.neg}"
+    pt += "" if args.gate_scope == 'global' else "_gscopeconf"
+    pt += f"_t{args.transductive}" if args.transductive else ""
+    Kval = args.K if args.K else K
+    pt += f"_K{Kval}" if args.K else ""
+    tag = f"{args.clf}_{args.feat}_c{args.clusters}{pt}"
+    out = args.out or os.path.join(ROOT, f"results/repair/joint_repair_disc_{tag}_v01/metrics.json")
+
+    names = sorted(json.load(open(F.LABEL_MAP)).keys()); n_classes = len(names)
+    P = np.load(jr.PANEL); wn = P['week_nums']; R = P['R_corr']; Nt = P['Ntrue']
+    F1t = P['F1_true']; f1ref = P['f1_ref']; row_of = {int(wn[i]): i for i in range(len(wn))}
+
+    src_emb, src_lab = jr.load_week(REF_WEEK)
+    src_protos, src_counts = F.class_prototypes(src_emb, src_lab, n_classes)
+    src_valid = src_counts > 0
+    pv_idx = np.where(src_valid)[0]; Pv = src_protos[pv_idx]
+
+    def feat(X):
+        if args.feat == 'raw':
+            return X
+        d = (X * X).sum(1)[:, None] - 2 * X @ Pv.T + (Pv * Pv).sum(1)[None, :]
+        return np.sqrt(np.maximum(d, 0))     # distance to each source prototype
+
+    fwd_all = sorted(int(w) for w in wn if w > REF_WEEK and int(w) in row_of)
+    fwd_weeks = fwd_all[1:3] if args.quick else fwd_all
+    flagged_weeks = {c: [w for w in fwd_all if R[row_of[w], c] > THR and Nt[row_of[w], c] >= N_MIN]
+                     for c in range(n_classes)}
+    stable_classes = np.array([c for c in range(n_classes) if src_valid[c]
+                               and all(not (R[row_of[w], c] > THR and Nt[row_of[w], c] >= N_MIN) for w in fwd_all)])
+    all_classes = np.arange(n_classes)
+    src_feat = feat(src_emb)   # for negatives
+
+    gb, ga, sb, sa = [], [], [], []
+    rec_b = []
+    for w in fwd_weeks:
+        r = row_of[w]; flagged = [c for c in range(n_classes) if R[r, c] > THR and Nt[r, c] >= N_MIN]
+        emb_e, lab_e = jr.load_week(w); fe = feat(emb_e)
+        pools = {}
+        for c in flagged:
+            pool = jr.support_pool_degraded(c, w, flagged_weeks[c])
+            if pool.shape[0] >= MIN_PER_CLASS:
+                pools[c] = pool
+        repairable = list(pools)
+        false_alarms = [c for c in flagged if (f1ref[c] - F1t[r, c]) <= EPS_HEALTHY]
+        # BEFORE: source-only global NCM
+        base = F.ncm_predict(emb_e, src_protos, src_valid)
+        b_g = jr.macro_f1_all(lab_e, base, all_classes); b_s = jr.macro_f1_all(lab_e, base, stable_classes)
+        stable_mask = src_valid.copy(); stable_mask[flagged] = False
+
+        ag, as_ = [], []
+        nearest_stable = F.ncm_predict(emb_e, src_protos, stable_mask)
+        negbank = src_feat[np.isin(src_lab, repairable, invert=True)]
+        for seed in seeds:
+            rng = np.random.default_rng(seed)
+            # NCM-joint base (swapped prototypes for flagged) -> RECALL anchor (= the baseline)
+            rep = src_protos.copy(); rv = src_valid.copy(); clf_prob = {}; confuser = {}; thr_c = {}
+            for c in repairable:
+                pool = pools[c]; idx = rng.choice(len(pool), size=min(Kval, len(pool)), replace=False)
+                raw_shots = pool[idx]; rep[c] = raw_shots.mean(0); rv[c] = True
+                shots = feat(raw_shots)
+                a, kk = kmeans(shots, max(1, args.clusters), seed)
+                # confuser = nearest OTHER valid source prototype to the swapped mean
+                dd = ((src_protos - rep[c]) ** 2).sum(1)
+                dd[~src_valid] = np.inf; dd[c] = np.inf
+                conf = int(dd.argmin()); confuser[c] = conf
+                if args.neg == 'background':
+                    negi = rng.choice(negbank.shape[0], min(NEG, negbank.shape[0]), replace=False)
+                    neg = negbank[negi]
+                else:
+                    cn = src_feat[src_lab == conf]
+                    if args.neg == 'confuser_bg':
+                        bgi = rng.choice(negbank.shape[0], min(1000, negbank.shape[0]), replace=False)
+                        neg = np.vstack([cn, negbank[bgi]]) if cn.shape[0] else negbank[bgi]
+                    else:
+                        neg = cn if cn.shape[0] >= 5 else negbank[rng.choice(negbank.shape[0], min(NEG, negbank.shape[0]), replace=False)]
+                p_c = np.zeros(len(emb_e))
+                pool_feat = feat(pool); p_pool = np.zeros(pool.shape[0])
+                for j in range(kk):
+                    pos0 = shots if (a == j).sum() < 2 else shots[a == j]
+                    sib = shots[a != j]
+                    Xn = np.vstack([neg, sib]) if sib.shape[0] else neg
+                    pos = pos0
+                    clf = None
+                    for r in range(args.transductive + 1):
+                        Xtr = np.vstack([pos, Xn]); ytr = np.r_[np.ones(len(pos)), np.zeros(len(Xn))]
+                        try:
+                            clf = make_clf(args.clf, seed).fit(Xtr, ytr)
+                        except Exception:
+                            clf = None; break
+                        if r < args.transductive:
+                            pe = clf.predict_proba(fe)[:, 1]
+                            hi = np.argsort(-pe)[:min(500, (pe > args.tp_thr).sum())]
+                            pos = np.vstack([pos0, fe[hi]]) if len(hi) else pos0  # seeds + high-conf unlabeled
+                    if clf is not None:
+                        p_c = np.maximum(p_c, clf.predict_proba(fe)[:, 1])
+                        p_pool = np.maximum(p_pool, clf.predict_proba(pool_feat)[:, 1])
+                clf_prob[c] = p_c
+                thr_c[c] = float(np.percentile(p_pool, args.gate_calib)) if args.gate_calib else args.gate_thr
+            pred = F.ncm_predict(emb_e, rep, rv)
+            # PRECISION GATE: an NCM-assigned-c query REJECTED by c's boundary
+            # (prob < gate_thr) is a poached confuser sample -> nearest STABLE prototype.
+            for c in repairable:
+                m = np.where(pred == c)[0]
+                if len(m):
+                    rej = clf_prob[c][m] < thr_c[c]
+                    if args.gate_scope == 'confuser':
+                        rej = rej & (nearest_stable[m] == confuser[c])
+                    dem = m[rej]
+                    pred[dem] = nearest_stable[dem]
+            # RECALL PROMOTION (optional): a query on a NON-flagged class confidently
+            # claimed by flagged c (prob > promote_thr) -> reclaim to c (highest wins).
+            if args.promote_thr is not None:
+                rep_set = set(repairable)
+                on_other = np.array([p not in rep_set for p in pred])
+                best = np.full(len(emb_e), args.promote_thr)
+                for c in repairable:
+                    cand = on_other & (clf_prob[c] > best)
+                    pred[cand] = c; best[cand] = clf_prob[c][cand]
+            ag.append(jr.macro_f1_all(lab_e, pred, all_classes))
+            as_.append(jr.macro_f1_all(lab_e, pred, stable_classes))
+        gb.append(b_g); sb.append(b_s); ga.append(float(np.nanmean(ag))); sa.append(float(np.nanmean(as_)))
+        print(f"[wk {w:>2}] flagged={len(flagged):>3} rep={len(repairable):>3} | "
+              f"globalF1 {b_g:.4f} -> {np.nanmean(ag):.4f} (Δ{np.nanmean(ag)-b_g:+.4f}) | "
+              f"stable {b_s:.4f}->{np.nanmean(as_):.4f}", flush=True)
+
+    res = dict(experiment=f"discriminative_joint_repair:{tag}", source_week=REF_WEEK,
+               clf=args.clf, feat=args.feat, clusters=args.clusters,
+               year_mean=dict(
+                   global_macroF1_180_before={'mean': float(np.nanmean(gb))},
+                   global_macroF1_180_after_disc={'mean': float(np.nanmean(ga))},
+                   delta_global=float(np.nanmean(ga) - np.nanmean(gb)),
+                   stable_macroF1_before={'mean': float(np.nanmean(sb))},
+                   stable_macroF1_after_disc={'mean': float(np.nanmean(sa))},
+                   delta_stable=float(np.nanmean(sa) - np.nanmean(sb))))
+    Path(out).parent.mkdir(parents=True, exist_ok=True); json.dump(res, open(out, 'w'), indent=2)
+    print(f"\n[{tag}] GLOBAL {np.nanmean(gb):.4f} -> {np.nanmean(ga):.4f} (Δ{np.nanmean(ga)-np.nanmean(gb):+.4f}) | "
+          f"STABLE {np.nanmean(sb):.4f} -> {np.nanmean(sa):.4f} (Δ{np.nanmean(sa)-np.nanmean(sb):+.4f})")
+    print(f"NCM joint baseline: GLOBAL 0.5603->0.6008 (+0.0405) STABLE +0.0112  | -> {out}")
+
+
+if __name__ == '__main__':
+    main()

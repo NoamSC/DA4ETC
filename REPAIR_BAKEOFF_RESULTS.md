@@ -86,6 +86,46 @@ also flagged the worst-20-includes-easy-teleportations caveat (handled).
   confuser boundary in the joint decision), validated by global *and stable* macro-F1 — the
   only configuration that can show a real, non-poaching gain.
 
+## 6. FOLLOW-UP — discriminative joint repair BEATS NCM (updates §5)
+The §5 conclusion ("nothing cheap beats NCM") held for *generative* variants. Building the
+**discriminative** direction properly — as a **precision gate**, joint-validated — flips it.
+`scripts/analysis/joint_repair_discriminative.py`: NCM keeps the recall (swapped prototype),
+and each flagged class's discriminative boundary (LR on its K shots vs background) *demotes*
+the confuser samples NCM poached (anti-poaching by construction). With **cluster-as-class**
+(k clusters per flagged class, each a boundary vs background+siblings):
+
+| joint repair (global macro-F1) | after | Δ vs NCM | Δ stable |
+|---|---|---|---|
+| NCM baseline | 0.6008 | — | +0.0112 |
+| **discriminative gate** (lr, raw, k=3) | **0.6114** | **+0.0106** | +0.0004 |
+| discriminative gate (lr, raw, k=2) | 0.6109 | +0.0101 | +0.0014 |
+
+Consistent across regimes: **Week-1 +0.0137 over NCM** (Δ+0.1459 vs NCM +0.1322). Two firm
+negatives: **recall-promotion poaches** (reclaiming true-c from the confuser sends global &
+stable negative) — the gate must stay precision-only; and **SVM/Platt is too slow** (timed
+out) — LR is the practical classifier. Open blemish under active work: the gate's Δstable is
+~0 (it false-rejects some true-c, which land on stable classes) — testing **pairwise
+c-vs-confuser** boundaries (sharper, per the diagnostic) to recover it. Raw features beat the
+prototype-distance map here. Best config so far: **LR + raw + cluster-as-class + precision
+gate**, the discriminative anti-poaching repair the diagnostic predicted.
+
+## 7. Is the ceiling the EMBEDDER or the CLASSIFIER? — the embedder is fine
+For the 20 worst teleported classes, we asked: are the teleported class and its confuser
+separable in the FROZEN latent space, or has the embedder conflated them? Oracle test:
+train a 2-class classifier on the FULL current-week labels of (c, its confuser) and measure
+CV AUC. Result (8 qualifying worst pairs, frozen recall ~0.01):
+  **oracle-linear AUC 0.996, oracle-RBF 0.997; 8/8 separable (AUC>=0.9), 0/8 conflated.**
+So it is a **separation challenge, not a representation ceiling.** The teleported class and
+its confuser are near-perfectly (and LINEARLY) separable in the frozen embedding; the model
+gets ~0.01 recall on them only because it fits that easy boundary from **K=10 shots + stale
+source negatives** while the oracle uses full current-week data. This reconciles the
+diagnostic: the classes overlap in their MEANS (generative NCM dies -- "confuser overlap")
+but a BOUNDARY separates them cleanly. Implication: the +0.01 gain is a **label-efficiency**
+limit with large headroom (oracle ~0.996 AUC), and the right lever is **transductive / self-
+training on the abundant unlabeled current-week data** the monitor localizes -- NOT a fancier
+classifier (the boundary is already linear). `$JOBTMP/separability.py`. Transductive repair
+(`--transductive` in joint_repair_discriminative.py) under test.
+
 ## Reusable artifacts (committed)
 `scripts/analysis/repair_variants/{harness,util,leaderboard}.py` + 9 `variant_*.py`;
 `scripts/analysis/hybrid_compare.py --repair`; `scripts/analysis/joint_repair_{simpleshot,knnall}.py`;
