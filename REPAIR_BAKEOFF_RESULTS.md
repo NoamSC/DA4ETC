@@ -148,6 +148,36 @@ label a few of the *confuser's* current flows too, not just c's), which would le
 boundary approach the oracle. That is the concrete next experiment if the headroom is worth
 the extra labels.
 
+## 9. Closing the gap to the oracle: current positives + CLEAN historical negatives
+Given the oracle-separability finding (§7), we redesigned the repair's DATA (not the
+classifier): (a) label K **current-eval-week** samples of the class (held out from eval,
+no leakage) instead of stale earlier-week shots; (b) negatives from a **clean historical
+bank** — the confuser (a stable class) sampled from **all weeks before eval** — instead of
+source-week background or unlabeled (PU) current traffic. Fair (held-out) eval, Week-16:
+
+| repair (fair held-out eval, K=50) | Δ global | Δ stable |
+|---|---|---|
+| **current positives + clean historical negatives + gate** | **+0.0202** | +0.0015 |
+| stale positives + background + gate (prior best) | +0.0168 | +0.0025 |
+| current positives + PU-unlabeled negatives + gate | +0.0136 | -0.0040 |
+| stale positives + clean historical negatives | +0.0164 | +0.0008 |
+
+**Both ingredients are needed together** (+0.0034 over the prior best): current positives
+alone (PU negatives) LOSE; clean negatives alone (stale positives) don't help. Current +
+clean is the winning combo -- exactly the two data fixes the separability analysis implied.
+
+**But the recall headroom stays out of reach: PROMOTION poaches even with clean negatives.**
+Why: the oracle's 0.996 is a **pairwise** property (c vs its one confuser). The precision
+GATE exploits it because it's a LOCAL decision (demote within c's NCM region, where the
+confuser is the competitor -- pairwise). PROMOTION is a GLOBAL assignment: it needs c
+separated from ALL ~178 classes, which a boundary trained against the confuser (or even
+all-prior) does not guarantee from few labels. So **the gate is the right architecture**,
+clean current-vs-historical data is the right data, and the label-free ceiling is a modest
+but real improvement; the large pairwise headroom is only reachable by a per-class local
+decision, not global recall reassignment. (Note: current-shots inherently only repairs
+classes with >=K current samples -- it excludes the tiniest degraded classes, which stale
+pooling covers; a deployed system would use current+clean where possible, stale otherwise.)
+
 ## Reusable artifacts (committed)
 `scripts/analysis/repair_variants/{harness,util,leaderboard}.py` + 9 `variant_*.py`;
 `scripts/analysis/hybrid_compare.py --repair`; `scripts/analysis/joint_repair_{simpleshot,knnall}.py`;
