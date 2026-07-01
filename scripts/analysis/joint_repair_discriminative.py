@@ -70,9 +70,13 @@ def main():
     ap.add_argument('--clf', choices=['lr', 'svm', 'svm_rbf'], default='lr')
     ap.add_argument('--feat', choices=['raw', 'protodist'], default='raw')
     ap.add_argument('--clusters', type=int, default=2)
-    ap.add_argument('--neg', choices=['background', 'confuser', 'confuser_bg'], default='background',
-                    help="negatives for each boundary: all other classes (background), only "
-                         "the nearest-confuser class's samples (focused 2-class), or both")
+    ap.add_argument('--neg', choices=['background', 'confuser', 'confuser_bg',
+                                      'allprior', 'allprior_conf'], default='background',
+                    help="negatives: background (source-week other classes); confuser (source "
+                         "confuser only); allprior (ALL non-c samples from ALL weeks < eval, "
+                         "labeled -> clean+abundant); allprior_conf (the confuser class from all "
+                         "prior weeks, + background). The 'allprior' modes turn the PU problem "
+                         "into the oracle's clean 2-class problem.")
     ap.add_argument('--transductive', type=int, default=0,
                     help="self-training rounds: expand the K positive shots with high-confidence "
                          "(prob> tp_thr) UNLABELED eval-week samples in c's region, refit. Uses the "
@@ -93,6 +97,15 @@ def main():
                     help="if set, reclaim a query currently on a NON-flagged class to "
                          "flagged c when c's boundary prob > this (recall promotion)")
     ap.add_argument('--K', type=int, default=None, help="few-shot labels per class (default jr.K=50)")
+    ap.add_argument('--holdout', action='store_true',
+                    help="hold out K current-week samples per class from EVAL in BOTH shot modes "
+                         "(and require current>=K+20), so stale vs current is an apples-to-apples "
+                         "comparison on the identical eval set.")
+    ap.add_argument('--shots', choices=['stale', 'current'], default='stale',
+                    help="stale: shots from EARLIER degraded weeks (source-week negatives). "
+                         "current: label K CURRENT-eval-week samples of the class (held out from "
+                         "eval, no leakage) with UNLABELED current-week traffic as negatives -- "
+                         "the realistic operator protocol, matches the class's current distribution.")
     ap.add_argument('--out', default=None)
     ap.add_argument('--quick', action='store_true')
     args = ap.parse_args()
@@ -104,6 +117,8 @@ def main():
     pt += f"_t{args.transductive}" if args.transductive else ""
     Kval = args.K if args.K else K
     pt += f"_K{Kval}" if args.K else ""
+    pt += "_cur" if args.shots == 'current' else ""
+    pt += "_ho" if args.holdout else ""
     tag = f"{args.clf}_{args.feat}_c{args.clusters}{pt}"
     out = args.out or os.path.join(ROOT, f"results/repair/joint_repair_disc_{tag}_v01/metrics.json")
 
@@ -130,41 +145,78 @@ def main():
                                and all(not (R[row_of[w], c] > THR and Nt[row_of[w], c] >= N_MIN) for w in fwd_all)])
     all_classes = np.arange(n_classes)
     src_feat = feat(src_emb)   # for negatives
+    # historical CLEAN negative bank: labeled samples across source + all forward weeks
+    # (used by --neg allprior*, restricted per eval-week to weeks < w to avoid leakage).
+    bank_f = bank_l = bank_w = None
+    if args.neg in ('allprior', 'allprior_conf'):
+        BE = [src_feat.astype(np.float32)]; BL = [src_lab.copy()]; BW = [np.full(len(src_lab), REF_WEEK)]
+        for w in fwd_all:
+            e, l = jr.load_week(w)
+            BE.append(feat(e).astype(np.float32)); BL.append(l); BW.append(np.full(len(l), w))
+        bank_f = np.vstack(BE); bank_l = np.concatenate(BL); bank_w = np.concatenate(BW)
+        print(f"historical bank: {bank_f.shape[0]} samples over {len(fwd_all)+1} weeks", flush=True)
 
     gb, ga, sb, sa = [], [], [], []
     rec_b = []
     for w in fwd_weeks:
         r = row_of[w]; flagged = [c for c in range(n_classes) if R[r, c] > THR and Nt[r, c] >= N_MIN]
         emb_e, lab_e = jr.load_week(w); fe = feat(emb_e)
-        pools = {}
-        for c in flagged:
-            pool = jr.support_pool_degraded(c, w, flagged_weeks[c])
-            if pool.shape[0] >= MIN_PER_CLASS:
-                pools[c] = pool
-        repairable = list(pools)
-        false_alarms = [c for c in flagged if (f1ref[c] - F1t[r, c]) <= EPS_HEALTHY]
-        # BEFORE: source-only global NCM
-        base = F.ncm_predict(emb_e, src_protos, src_valid)
-        b_g = jr.macro_f1_all(lab_e, base, all_classes); b_s = jr.macro_f1_all(lab_e, base, stable_classes)
+        cur_ok = [c for c in flagged if (lab_e == c).sum() >= Kval + 20]
+        if args.shots == 'stale':
+            pools = {}
+            for c in flagged:
+                pool = jr.support_pool_degraded(c, w, flagged_weeks[c])
+                if pool.shape[0] >= MIN_PER_CLASS and (not args.holdout or c in cur_ok):
+                    pools[c] = pool
+            repairable = list(pools)
+        else:  # current: need enough current samples to label K AND leave >=20 for eval
+            repairable = cur_ok
+        base = F.ncm_predict(emb_e, src_protos, src_valid)   # source-only NCM (BEFORE)
         stable_mask = src_valid.copy(); stable_mask[flagged] = False
-
-        ag, as_ = [], []
         nearest_stable = F.ncm_predict(emb_e, src_protos, stable_mask)
         negbank = src_feat[np.isin(src_lab, repairable, invert=True)]
+
+        gb_w, sb_w, ga_w, sa_w = [], [], [], []
         for seed in seeds:
             rng = np.random.default_rng(seed)
-            # NCM-joint base (swapped prototypes for flagged) -> RECALL anchor (= the baseline)
+            held = np.zeros(len(emb_e), bool)   # current-shot samples, excluded from eval (no leakage)
             rep = src_protos.copy(); rv = src_valid.copy(); clf_prob = {}; confuser = {}; thr_c = {}
             for c in repairable:
-                pool = pools[c]; idx = rng.choice(len(pool), size=min(Kval, len(pool)), replace=False)
-                raw_shots = pool[idx]; rep[c] = raw_shots.mean(0); rv[c] = True
+                if args.shots == 'stale':
+                    pool = pools[c]; idx = rng.choice(len(pool), size=min(Kval, len(pool)), replace=False)
+                    raw_shots = pool[idx]
+                    if args.holdout:   # exclude K current samples from eval too (fair vs current mode)
+                        ci = np.where(lab_e == c)[0]; held[ci[rng.choice(len(ci), Kval, replace=False)]] = True
+                else:
+                    ci = np.where(lab_e == c)[0]; sidx = ci[rng.choice(len(ci), Kval, replace=False)]
+                    held[sidx] = True; raw_shots = emb_e[sidx]; pool = raw_shots
+                rep[c] = raw_shots.mean(0); rv[c] = True
                 shots = feat(raw_shots)
                 a, kk = kmeans(shots, max(1, args.clusters), seed)
                 # confuser = nearest OTHER valid source prototype to the swapped mean
                 dd = ((src_protos - rep[c]) ** 2).sum(1)
                 dd[~src_valid] = np.inf; dd[c] = np.inf
                 conf = int(dd.argmin()); confuser[c] = conf
-                if args.neg == 'background':
+                if args.shots == 'current' and args.neg == 'background':
+                    negi = rng.choice(len(emb_e), min(NEG, len(emb_e)), replace=False)
+                    neg = fe[negi]   # UNLABELED current-week traffic as negatives (PU)
+                elif args.neg in ('allprior', 'allprior_conf'):
+                    prior = bank_w < w   # only weeks BEFORE eval (no leakage)
+                    if args.neg == 'allprior_conf':
+                        m = prior & (bank_l == conf)
+                        if m.sum() < 50:
+                            m = prior & (bank_l != c)
+                    else:
+                        m = prior & (bank_l != c)
+                    pi = np.where(m)[0]
+                    negi = pi[rng.choice(len(pi), min(NEG, len(pi)), replace=False)]
+                    neg = bank_f[negi]
+                    if args.neg == 'allprior_conf':   # + some background for regularization
+                        bm = np.where(prior & (bank_l != c) & (bank_l != conf))[0]
+                        if len(bm):
+                            bi = bm[rng.choice(len(bm), min(1000, len(bm)), replace=False)]
+                            neg = np.vstack([neg, bank_f[bi]])
+                elif args.neg == 'background':
                     negi = rng.choice(negbank.shape[0], min(NEG, negbank.shape[0]), replace=False)
                     neg = negbank[negi]
                 else:
@@ -217,12 +269,16 @@ def main():
                 for c in repairable:
                     cand = on_other & (clf_prob[c] > best)
                     pred[cand] = c; best[cand] = clf_prob[c][cand]
-            ag.append(jr.macro_f1_all(lab_e, pred, all_classes))
-            as_.append(jr.macro_f1_all(lab_e, pred, stable_classes))
-        gb.append(b_g); sb.append(b_s); ga.append(float(np.nanmean(ag))); sa.append(float(np.nanmean(as_)))
+            em = ~held   # exclude the labeled current-week shots from eval (no leakage)
+            gb_w.append(jr.macro_f1_all(lab_e[em], base[em], all_classes))
+            sb_w.append(jr.macro_f1_all(lab_e[em], base[em], stable_classes))
+            ga_w.append(jr.macro_f1_all(lab_e[em], pred[em], all_classes))
+            sa_w.append(jr.macro_f1_all(lab_e[em], pred[em], stable_classes))
+        gb.append(float(np.mean(gb_w))); sb.append(float(np.mean(sb_w)))
+        ga.append(float(np.mean(ga_w))); sa.append(float(np.mean(sa_w)))
         print(f"[wk {w:>2}] flagged={len(flagged):>3} rep={len(repairable):>3} | "
-              f"globalF1 {b_g:.4f} -> {np.nanmean(ag):.4f} (Δ{np.nanmean(ag)-b_g:+.4f}) | "
-              f"stable {b_s:.4f}->{np.nanmean(as_):.4f}", flush=True)
+              f"globalF1 {np.mean(gb_w):.4f} -> {np.mean(ga_w):.4f} (Δ{np.mean(ga_w)-np.mean(gb_w):+.4f}) | "
+              f"stable {np.mean(sb_w):.4f}->{np.mean(sa_w):.4f}", flush=True)
 
     res = dict(experiment=f"discriminative_joint_repair:{tag}", source_week=REF_WEEK,
                clf=args.clf, feat=args.feat, clusters=args.clusters,
