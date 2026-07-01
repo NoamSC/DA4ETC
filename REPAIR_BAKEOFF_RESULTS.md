@@ -126,6 +126,28 @@ training on the abundant unlabeled current-week data** the monitor localizes -- 
 classifier (the boundary is already linear). `$JOBTMP/separability.py`. Transductive repair
 (`--transductive` in joint_repair_discriminative.py) under test.
 
+## 8. Label-efficiency curve & final verdict
+Does more labels access the oracle's recall headroom? Sweep K with the precision GATE vs
+boundary-driven ASSIGNMENT (promotion):
+- **Gate (precision): more labels help monotonically, safely.** K=50 -> 0.6114 (+0.0106,
+  stable +0.0004); **K=300 -> 0.6138 (+0.0129 over NCM, stable +0.0042)** -- both axes >=0.
+  This is the best repair found.
+- **Promotion (assignment): more labels make it WORSE.** K=50 +0.0277g/-0.0162s -> K=300
+  -0.0025g/-0.0412s. Assignment poaches, and more c-data just widens c's claimed region
+  against stale/background negatives -- it moves AWAY from the oracle boundary.
+
+**VERDICT.** The recall headroom (oracle 0.996 AUC) is real but **inaccessible to few-shot
+assignment**: the oracle uses *balanced, current-week c-vs-confuser* labels, whereas the
+repair has stale earlier-week shots and background negatives. The **deployable win** is the
+discriminative **precision gate** (LR, raw feats, cluster-as-class, K shots vs background;
+demote NCM's poached confuser samples): **+0.0106 (K=50) to +0.0129 (K=300) global macro-F1
+over NCM's joint repair, both regimes** (Week-1 +0.0174 at K=50), keeping stable >=0.
+The path to the large headroom is not a better classifier (boundary is already linear) nor a
+better embedder (0.996 separable) -- it is **current-week, confuser-specific labels** (i.e.
+label a few of the *confuser's* current flows too, not just c's), which would let a balanced
+boundary approach the oracle. That is the concrete next experiment if the headroom is worth
+the extra labels.
+
 ## Reusable artifacts (committed)
 `scripts/analysis/repair_variants/{harness,util,leaderboard}.py` + 9 `variant_*.py`;
 `scripts/analysis/hybrid_compare.py --repair`; `scripts/analysis/joint_repair_{simpleshot,knnall}.py`;
