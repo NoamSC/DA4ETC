@@ -121,13 +121,34 @@ running (`slurm 635747`).
 
 ---
 
+### 2d. Confidently-wrong degradations ARE detectable label-free — with a deep catch
+On the 175 CW-core cells (entropy AUROC **0.107** — *anti*-informative, confirming the
+premise), other label-free signals see them clearly: **KL of the predicted-region
+softmax shape vs reference: AUROC 0.905**; head-disagreement (softmax vs NCM) 0.797;
+margin-drop 0.784; paired **volume swap** (BBSE loss of c ∧ confuser gain) 0.670 but
+uniquely label-shift-robust.
+
+**The catch (thesis-relevant):** the strong shape signals inherit the *naive*
+detector's label-shift fragility (margin fires on 17–39% of healthy cells under benign
+shift), and **BBSE-correcting them destroys exactly the CW sensitivity** (0.784→0.327)
+— because a confidently-wrong break *is* a composition change; the correction that
+grants label-shift immunity explains the symptom away. Sensitivity to CW breaks and
+immunity to benign shift are in direct tension for shape statistics.
+
+**Deployable compromise (validated):** gate the fragile signal by the robust one —
+`D2 OR swap>q95 OR (margin-drop>q70 AND swap>0)` → **recall 0.826 → 0.871 at bleed
++0.002**, recovering 64/175 CW cells (36% of the remaining detection gap, ≈+0.006
+year-F1), with label-shift false-alarm rates *better than the main detector's own*.
+Full detector stack: 0.710 (entropy residual) → 0.826 (+dead-region+latch) → **0.871**
+(+swap-gated shape). Residual honest limit: ~160 cells with small drops and no
+volume/shape footprint. Caveat: quantile thresholds need periodic recalibration
+(late-year bleed rises if fitted early and never updated).
+
 ## 4. Open items
 1. **Full-year mechanism-v2 verdict** (both regimes, deployed-softmax comparator) — in flight.
-2. **Confidently-wrong detection** — subagent testing volume-swap / region-drift /
-   head-disagreement signals on the ~366 entropy-invisible cells (with a label-shift
-   false-alarm check: a signal that fires on benign volume volatility is unusable).
-3. Fold the winning detector rule into the labeling-cost table (bleed → label budget).
-4. Critic pass + paper integration once 1–2 land.
+2. Fold the full detector stack (0.871) into the labeling-cost table (bleed → label budget)
+   and optionally into the v2 pipeline run.
+3. Critic pass + paper integration once 1 lands.
 
 ## Reproducibility
 `scripts/analysis/joint_repair_discriminative.py` (all knobs incl. `--decision
