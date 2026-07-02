@@ -162,6 +162,7 @@ def main():
     pt += "_detv2" if args.flags else ""
     pt += f"_head{args.head_weeks}w{args.head_cap}_{args.bank}" if args.decision == 'multinomial' else ""
     pt += ("_route" + ("U" if args.route_mode == "union" else "")) if args.route else ""
+    pt += "_QUICK" if args.quick else ""   # quick smokes must NEVER share a path with full-year runs
     tag = f"{args.clf}_{args.feat}_c{args.clusters}{pt}"
     out = args.out or os.path.join(ROOT, f"results/repair/joint_repair_disc_{tag}_v01/metrics.json")
 
