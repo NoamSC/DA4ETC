@@ -173,7 +173,7 @@ of accumulated drift; before that, routing holds you at deployed level.*
 | SimpleShot / multi-proto / cosine / Mahalanobis / transductive-NCM | per-class recall mirages — **poaching**; joint-validated ≈ NCM. Rule: *never trust per-class recall without joint validation* |
 | Kernels (RBF) | nothing to gain — geometry is linear (0.996 vs 0.997) |
 | SVM as per-class boundary | Platt cost prohibitive; LR ≈ linear-SVM |
-| SVM as the head (untuned) | 2× worse than multinomial LR (+0.046 vs +0.094); *fair* rematch (scaling/C/Crammer-Singer) in flight — interim: still behind at 3–6× fit cost |
+| SVM as the head | **fair rematch complete (user-pushed):** the initial "2× worse" was an unfair default-C test — tuned scaled OvR-SVM (C=0.01) reaches within **−0.007** of LR on hard weeks (+0.154 vs +0.161) but at ~5× fit cost; Crammer-Singer +0.135 at 20×; hinge/SGD trail. Scaled-LR control ≈ LR (scaling irrelevant). **LR stays: equal-or-better at lowest cost** (results/repair/svm_head_rematch/) |
 | Recall promotion (any threshold, any negatives) | poaches; gets *worse* with more labels |
 | Per-class calibrated gate thresholds / surgical confuser-scope gate | move along the same global↔stable frontier, don't break it |
 | Threshold tuning of the base detector | dead — the recall/bleed knee is at the current operating point |
