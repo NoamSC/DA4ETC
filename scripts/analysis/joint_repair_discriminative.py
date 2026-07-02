@@ -86,6 +86,16 @@ def main():
                          "paid mode uses ALL prior paid shots -- they are few)")
     ap.add_argument('--head_cap', type=int, default=300,
                     help="multinomial: max bank samples per class per week")
+    ap.add_argument('--route', action='store_true',
+                    help="multinomial: SELECTIVE ROUTING -- default to the deployed frozen "
+                         "softmax head; use the refit head's prediction only where degradation "
+                         "is in play (the sample's softmax-predicted class OR head-predicted "
+                         "class is currently flagged). Keeps deployed performance on the "
+                         "healthy bulk, head performance on the broken part.")
+    ap.add_argument('--fast', action='store_true',
+                    help="multinomial: warm-start the head across weeks/seeds (week-N coefs "
+                         "initialize week-N+1; max_iter 30 after the first fit). ~10x faster; "
+                         "the head barely changes between weeks so the optimum is adjacent.")
     ap.add_argument('--C', type=float, default=1.0, help="LR/SVM inverse-reg (lower=more margin; helps at small K)")
     ap.add_argument('--recent_weeks', type=int, default=3, help="# of recent prior weeks for --neg recent_conf")
     ap.add_argument('--neg', choices=['background', 'confuser', 'confuser_bg',
@@ -139,6 +149,7 @@ def main():
     pt += "_cur" if args.shots == 'current' else ""
     pt += "_ho" if args.holdout else ""
     pt += f"_head{args.head_weeks}w{args.head_cap}_{args.bank}" if args.decision == 'multinomial' else ""
+    pt += "_route" if args.route else ""
     tag = f"{args.clf}_{args.feat}_c{args.clusters}{pt}"
     out = args.out or os.path.join(ROOT, f"results/repair/joint_repair_disc_{tag}_v01/metrics.json")
 
@@ -243,9 +254,33 @@ def main():
                     held[sidx] = True
                     Xb.append(feat(emb_e[sidx]).astype(np.float32)); yb.append(np.full(kc, c))
                 Xb = np.vstack(Xb); yb = np.concatenate(yb)
-                clf = LogisticRegression(max_iter=200, C=args.C, class_weight='balanced',
-                                         solver='lbfgs', n_jobs=-1).fit(Xb, yb)
+                if args.clf == 'svm':   # max-margin head: LinearSVC (argmax only -> no Platt, fast)
+                    from sklearn.svm import LinearSVC
+                    clf = LinearSVC(C=args.C, class_weight='balanced', max_iter=3000).fit(Xb, yb)
+                elif args.fast:
+                    global _HEAD
+                    try:
+                        _HEAD
+                    except NameError:
+                        _HEAD = LogisticRegression(max_iter=200, C=args.C, class_weight='balanced',
+                                                   solver='lbfgs', n_jobs=-1, warm_start=True)
+                    clf = _HEAD
+                    try:
+                        clf.fit(Xb, yb)
+                    except Exception:   # class-set changed -> cold restart once
+                        _HEAD = LogisticRegression(max_iter=200, C=args.C, class_weight='balanced',
+                                                   solver='lbfgs', n_jobs=-1, warm_start=True)
+                        clf = _HEAD; clf.fit(Xb, yb)
+                    clf.max_iter = 30   # subsequent weeks start from the adjacent optimum
+                else:
+                    clf = LogisticRegression(max_iter=200, C=args.C, class_weight='balanced',
+                                             solver='lbfgs', n_jobs=-1).fit(Xb, yb)
                 pred = clf.predict(fe)
+                if args.route:
+                    fl = np.zeros(n_classes, bool); fl[flagged] = True
+                    use_head = fl[pred_e] | fl[pred]   # degradation in play for this sample
+                    routed = pred_e.copy(); routed[use_head] = pred[use_head]
+                    pred = routed
                 em = ~held
                 gb_w.append(jr.macro_f1_all(lab_e[em], base[em], all_classes))
                 sb_w.append(jr.macro_f1_all(lab_e[em], base[em], stable_classes))
