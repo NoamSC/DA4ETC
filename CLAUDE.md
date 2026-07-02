@@ -10,6 +10,7 @@ This repo produces all results for the paper *"The Illusion of Continuous Drift:
 
 - Python interpreter (conda env `ml2`): `/home/anatbr/students/noamshakedc/env/anaconda3/envs/ml2/bin/python`. The login shell is `tcsh`.
 - **Anything longer than a few minutes must run via SLURM** (`sbatch slurm_files/<job>.slurm`), never as a login-node background process. Monitor with `squeue -u $USER`; logs land in `logs/`. SLURM scripts hardcode the `ml2` python path and `cd` to the repo root.
+- **Pick the partition by hardware need: GPU jobs → `killable` with `--gres=gpu:1`; CPU-only jobs (numpy/sklearn analysis, panels, repair) → `cpu-killable` with NO `--gres`.** CPU-only jobs on `killable` squat on GPU-node CPUs and starve GPU users.
 - Run all entrypoints **from the repo root**: `python scripts/<stage>/<script>.py …`. Each script has a sys.path bootstrap that adds the repo root + `scripts/*` so library imports (`config`, `data_utils`, `models`, `training`) and cross-script imports resolve.
 - Disk quota on this netapp tree has been hit before. The bloat is per-epoch checkpoints under `exps/` — keep `best_model.pth` + a couple of recent epochs per week, prune the rest when space runs low.
 

@@ -3,7 +3,7 @@
 #SBATCH --output=logs/slurm-%A_%a.out.tmp
 #SBATCH --error=logs/slurm-%A_%a.err.tmp
 #SBATCH --time=02:00:00
-#SBATCH --partition=killable
+#SBATCH --partition=cpu-killable
 #SBATCH --requeue
 #SBATCH --nodes=1
 #SBATCH --ntasks=1

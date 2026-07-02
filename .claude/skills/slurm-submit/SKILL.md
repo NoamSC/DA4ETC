@@ -9,7 +9,10 @@ Generate a SLURM script under `slurm_files/` that matches this repo's convention
 
 ## Hard conventions (copy exactly)
 
-- **Partition:** `killable`. Always include `#SBATCH --signal=USR1@120` (scripts checkpoint on USR1 and auto-resume).
+- **Partition — decide by hardware need, FIRST question to settle:**
+  - Job uses a GPU (training, inference, anything importing torch+cuda) → `--partition=killable` **and** `--gres=gpu:1`.
+  - Job is CPU-only (numpy/sklearn analysis, isolation panels, few-shot repair, plotting) → `--partition=cpu-killable` and **NO** `--gres` line. CPU-only jobs on `killable` squat on GPU-node CPUs and starve GPU users — never do it.
+  Always include `#SBATCH --signal=USR1@120` (scripts checkpoint on USR1 and auto-resume).
 - **Python:** `/home/anatbr/students/noamshakedc/env/anaconda3/envs/ml2/bin/python` (assign to `$PYTHON`). Do NOT rely on `conda activate`.
 - **Run from repo root:** `cd /home/anatbr/students/noamshakedc/da4etc`. All entrypoints are `scripts/<stage>/<script>.py` and add the repo root to `sys.path` themselves.
 - **Logs:** write to `logs/`. Use the timestamped-rename pattern below so logs sort chronologically (`logs/slurm-%j.out.tmp` → `logs/<TIMESTAMP>_<EXPNAME>_<JOBID>.out`).
