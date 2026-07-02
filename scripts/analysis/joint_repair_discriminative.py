@@ -76,7 +76,7 @@ def main():
                          "over all present classes, trained on the historical bank (recent prior "
                          "weeks, per-class cap) + the K current shots for flagged classes -- "
                          "resolves inter-class competition natively (frozen embedder, linear head).")
-    ap.add_argument('--bank', choices=['oracle', 'paid'], default='paid',
+    ap.add_argument('--bank', choices=['oracle', 'paid', 'paid_evict'], default='paid',
                     help="multinomial training bank. oracle: TRUE labels of prior forward weeks "
                          "(NOT deployment-real; upper-bound reference only). paid: only labels a "
                          "deployed system has -- full source week + the K shots already paid for "
@@ -90,6 +90,13 @@ def main():
                     help="npz with an upgraded detector flag matrix {flags:[T,180], weeks:[T]} "
                          "(build_flags_v2.py). Overrides the R_corr>thr flagging everywhere "
                          "(current shots, paid bank, routing scope).")
+    ap.add_argument('--route_mode', choices=['replace', 'union'], default='replace',
+                    help="replace: the head OVERRIDES deployed predictions where degradation is "
+                         "in play (can demote old-mode samples). union: deployed predictions "
+                         "stand everywhere -- incl. the OLD mode of a bimodal teleport, which the "
+                         "deployed model knows perfectly -- and the head only ADDS new-mode "
+                         "claims (head says flagged-c, deployed said a non-flagged class). "
+                         "Pair with --bank paid_evict: head learns ONLY the new mode.")
     ap.add_argument('--route', action='store_true',
                     help="multinomial: SELECTIVE ROUTING -- default to the deployed frozen "
                          "softmax head; use the refit head's prediction only where degradation "
@@ -154,7 +161,7 @@ def main():
     pt += "_ho" if args.holdout else ""
     pt += "_detv2" if args.flags else ""
     pt += f"_head{args.head_weeks}w{args.head_cap}_{args.bank}" if args.decision == 'multinomial' else ""
-    pt += "_route" if args.route else ""
+    pt += ("_route" + ("U" if args.route_mode == "union" else "")) if args.route else ""
     tag = f"{args.clf}_{args.feat}_c{args.clusters}{pt}"
     out = args.out or os.path.join(ROOT, f"results/repair/joint_repair_disc_{tag}_v01/metrics.json")
 
@@ -247,13 +254,11 @@ def main():
                         ii = np.where(sel & (bank_l == cc))[0]
                         ii = ii[rng.choice(len(ii), min(args.head_cap, len(ii)), replace=False)]
                         Xb.append(bank_f[ii]); yb.append(np.full(len(ii), cc))
-                else:  # paid: source week (full) + K shots per PREVIOUSLY-flagged class-week
-                    sel = bank_w == REF_WEEK
-                    for cc in np.unique(bank_l[sel]):
-                        ii = np.where(sel & (bank_l == cc))[0]
-                        ii = ii[rng.choice(len(ii), min(args.head_cap, len(ii)), replace=False)]
-                        Xb.append(bank_f[ii]); yb.append(np.full(len(ii), cc))
+                else:  # paid: source week + K shots per PREVIOUSLY-flagged class-week
+                    # paid shots first (also tells us which classes have post-drift labels)
+                    paid_rows = {}
                     for cc in range(n_classes):
+                        rows = []
                         for u in flagged_weeks[cc]:
                             if u >= w:
                                 break
@@ -262,8 +267,22 @@ def main():
                                 continue
                             # deterministic per (class,week): the SAME paid shots every eval week
                             r2 = np.random.RandomState((cc * 1000 + u) % (2**31))
-                            ii = ii[r2.choice(len(ii), min(Kval, len(ii)), replace=False)]
-                            Xb.append(bank_f[ii]); yb.append(np.full(len(ii), cc))
+                            rows.append(ii[r2.choice(len(ii), min(Kval, len(ii)), replace=False)])
+                        if rows:
+                            paid_rows[cc] = np.concatenate(rows)
+                    sel = bank_w == REF_WEEK
+                    for cc in np.unique(bank_l[sel]):
+                        ii = np.where(sel & (bank_l == cc))[0]
+                        cap = args.head_cap
+                        if args.bank == 'paid_evict' and len(paid_rows.get(cc, ())) >= Kval:
+                            # class has drifted AND has post-drift labels: its source-week
+                            # samples encode the PRE-teleport distribution -> cap them to the
+                            # paid mass instead of letting 150 stale rows outvote ~10 fresh ones
+                            cap = min(cap, len(paid_rows[cc]))
+                        ii = ii[rng.choice(len(ii), min(cap, len(ii)), replace=False)]
+                        Xb.append(bank_f[ii]); yb.append(np.full(len(ii), cc))
+                    for cc, ii in paid_rows.items():
+                        Xb.append(bank_f[ii]); yb.append(np.full(len(ii), cc))
                 # + adaptive-K current shots for each repairable (flagged) class, held out of eval
                 for c in repairable:
                     ci = np.where(lab_e == c)[0]
@@ -296,8 +315,15 @@ def main():
                 pred = clf.predict(fe)
                 if args.route:
                     fl = np.zeros(n_classes, bool); fl[flagged] = True
-                    use_head = fl[pred_e] | fl[pred]   # degradation in play for this sample
-                    routed = pred_e.copy(); routed[use_head] = pred[use_head]
+                    routed = pred_e.copy()
+                    if args.route_mode == 'union':
+                        # old mode: deployed keeps ALL its predictions (incl. flagged classes).
+                        # new mode: head ADDS claims where deployed had a non-flagged class.
+                        m = fl[pred] & ~fl[pred_e]
+                        routed[m] = pred[m]
+                    else:  # replace
+                        use_head = fl[pred_e] | fl[pred]
+                        routed[use_head] = pred[use_head]
                     pred = routed
                 em = ~held
                 gb_w.append(jr.macro_f1_all(lab_e[em], base[em], all_classes))
