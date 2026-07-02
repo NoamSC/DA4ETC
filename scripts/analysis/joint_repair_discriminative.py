@@ -86,6 +86,10 @@ def main():
                          "paid mode uses ALL prior paid shots -- they are few)")
     ap.add_argument('--head_cap', type=int, default=300,
                     help="multinomial: max bank samples per class per week")
+    ap.add_argument('--flags', default=None,
+                    help="npz with an upgraded detector flag matrix {flags:[T,180], weeks:[T]} "
+                         "(build_flags_v2.py). Overrides the R_corr>thr flagging everywhere "
+                         "(current shots, paid bank, routing scope).")
     ap.add_argument('--route', action='store_true',
                     help="multinomial: SELECTIVE ROUTING -- default to the deployed frozen "
                          "softmax head; use the refit head's prediction only where degradation "
@@ -148,6 +152,7 @@ def main():
     pt += f"_C{args.C}" if args.C != 1.0 else ""
     pt += "_cur" if args.shots == 'current' else ""
     pt += "_ho" if args.holdout else ""
+    pt += "_detv2" if args.flags else ""
     pt += f"_head{args.head_weeks}w{args.head_cap}_{args.bank}" if args.decision == 'multinomial' else ""
     pt += "_route" if args.route else ""
     tag = f"{args.clf}_{args.feat}_c{args.clusters}{pt}"
@@ -170,7 +175,20 @@ def main():
 
     fwd_all = sorted(int(w) for w in wn if w > REF_WEEK and int(w) in row_of)
     fwd_weeks = fwd_all[1:3] if args.quick else fwd_all
-    flagged_weeks = {c: [w for w in fwd_all if R[row_of[w], c] > THR and Nt[row_of[w], c] >= N_MIN]
+    FV2 = None
+    if args.flags:
+        _f = np.load(args.flags)
+        FV2 = {int(w): _f['flags'][i] for i, w in enumerate(_f['weeks'])}
+        print(f"detector v2 flags loaded: {args.flags}", flush=True)
+
+    def is_flagged(w, c):
+        if FV2 is not None:
+            return bool(FV2[w][c])
+        return R[row_of[w], c] > THR and Nt[row_of[w], c] >= N_MIN
+
+    flagged_weeks = {c: [w for w in fwd_all if is_flagged(w, c)]
+                     for c in range(n_classes)} if FV2 is not None else \
+        {c: [w for w in fwd_all if R[row_of[w], c] > THR and Nt[row_of[w], c] >= N_MIN]
                      for c in range(n_classes)}
     stable_classes = np.array([c for c in range(n_classes) if src_valid[c]
                                and all(not (R[row_of[w], c] > THR and Nt[row_of[w], c] >= N_MIN) for w in fwd_all)])
@@ -190,7 +208,7 @@ def main():
     gb, ga, sb, sa, sm = [], [], [], [], []
     rec_b = []
     for w in fwd_weeks:
-        r = row_of[w]; flagged = [c for c in range(n_classes) if R[r, c] > THR and Nt[r, c] >= N_MIN]
+        r = row_of[w]; flagged = [c for c in range(n_classes) if is_flagged(w, c)]
         emb_e, lab_e = jr.load_week(w); fe = feat(emb_e)
         _d = np.load(os.path.join(F.INF_DIR, f'WEEK-2022-{int(w):02d}.npz'))
         pred_e = _d['pred_labels'][_d['embedding_indices']].astype(int)  # deployed softmax head
