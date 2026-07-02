@@ -41,13 +41,13 @@ DELTA_DEG = 0.15
 NEG = 3000
 
 
-def make_clf(kind, seed):
+def make_clf(kind, seed, C=1.0):
     if kind == 'lr':
-        return LogisticRegression(max_iter=300, class_weight='balanced')
+        return LogisticRegression(max_iter=300, class_weight='balanced', C=C)
     if kind == 'svm':
-        return SVC(kernel='linear', probability=True, class_weight='balanced', random_state=seed)
+        return SVC(kernel='linear', probability=True, class_weight='balanced', random_state=seed, C=C)
     if kind == 'svm_rbf':
-        return SVC(kernel='rbf', gamma='scale', probability=True, class_weight='balanced', random_state=seed)
+        return SVC(kernel='rbf', gamma='scale', probability=True, class_weight='balanced', random_state=seed, C=C)
     raise ValueError(kind)
 
 
@@ -70,8 +70,26 @@ def main():
     ap.add_argument('--clf', choices=['lr', 'svm', 'svm_rbf'], default='lr')
     ap.add_argument('--feat', choices=['raw', 'protodist'], default='raw')
     ap.add_argument('--clusters', type=int, default=2)
+    ap.add_argument('--decision', choices=['gate', 'multinomial'], default='gate',
+                    help="gate: NCM + per-class boundary corrections (gate/promote). "
+                         "multinomial: REPLACE the joint decision with one multinomial LR head "
+                         "over all present classes, trained on the historical bank (recent prior "
+                         "weeks, per-class cap) + the K current shots for flagged classes -- "
+                         "resolves inter-class competition natively (frozen embedder, linear head).")
+    ap.add_argument('--bank', choices=['oracle', 'paid'], default='paid',
+                    help="multinomial training bank. oracle: TRUE labels of prior forward weeks "
+                         "(NOT deployment-real; upper-bound reference only). paid: only labels a "
+                         "deployed system has -- full source week + the K shots already paid for "
+                         "at each previously-flagged class-week (same budget as the repair).")
+    ap.add_argument('--head_weeks', type=int, default=3,
+                    help="multinomial: # recent prior weeks (+source) for the bank (oracle mode; "
+                         "paid mode uses ALL prior paid shots -- they are few)")
+    ap.add_argument('--head_cap', type=int, default=300,
+                    help="multinomial: max bank samples per class per week")
+    ap.add_argument('--C', type=float, default=1.0, help="LR/SVM inverse-reg (lower=more margin; helps at small K)")
+    ap.add_argument('--recent_weeks', type=int, default=3, help="# of recent prior weeks for --neg recent_conf")
     ap.add_argument('--neg', choices=['background', 'confuser', 'confuser_bg',
-                                      'allprior', 'allprior_conf'], default='background',
+                                      'allprior', 'allprior_conf', 'recent_conf'], default='background',
                     help="negatives: background (source-week other classes); confuser (source "
                          "confuser only); allprior (ALL non-c samples from ALL weeks < eval, "
                          "labeled -> clean+abundant); allprior_conf (the confuser class from all "
@@ -117,8 +135,10 @@ def main():
     pt += f"_t{args.transductive}" if args.transductive else ""
     Kval = args.K if args.K else K
     pt += f"_K{Kval}" if args.K else ""
+    pt += f"_C{args.C}" if args.C != 1.0 else ""
     pt += "_cur" if args.shots == 'current' else ""
     pt += "_ho" if args.holdout else ""
+    pt += f"_head{args.head_weeks}w{args.head_cap}_{args.bank}" if args.decision == 'multinomial' else ""
     tag = f"{args.clf}_{args.feat}_c{args.clusters}{pt}"
     out = args.out or os.path.join(ROOT, f"results/repair/joint_repair_disc_{tag}_v01/metrics.json")
 
@@ -148,7 +168,7 @@ def main():
     # historical CLEAN negative bank: labeled samples across source + all forward weeks
     # (used by --neg allprior*, restricted per eval-week to weeks < w to avoid leakage).
     bank_f = bank_l = bank_w = None
-    if args.neg in ('allprior', 'allprior_conf'):
+    if args.neg in ('allprior', 'allprior_conf', 'recent_conf') or args.decision == 'multinomial':
         BE = [src_feat.astype(np.float32)]; BL = [src_lab.copy()]; BW = [np.full(len(src_lab), REF_WEEK)]
         for w in fwd_all:
             e, l = jr.load_week(w)
@@ -156,11 +176,13 @@ def main():
         bank_f = np.vstack(BE); bank_l = np.concatenate(BL); bank_w = np.concatenate(BW)
         print(f"historical bank: {bank_f.shape[0]} samples over {len(fwd_all)+1} weeks", flush=True)
 
-    gb, ga, sb, sa = [], [], [], []
+    gb, ga, sb, sa, sm = [], [], [], [], []
     rec_b = []
     for w in fwd_weeks:
         r = row_of[w]; flagged = [c for c in range(n_classes) if R[r, c] > THR and Nt[r, c] >= N_MIN]
         emb_e, lab_e = jr.load_week(w); fe = feat(emb_e)
+        _d = np.load(os.path.join(F.INF_DIR, f'WEEK-2022-{int(w):02d}.npz'))
+        pred_e = _d['pred_labels'][_d['embedding_indices']].astype(int)  # deployed softmax head
         cur_ok = [c for c in flagged if (lab_e == c).sum() >= Kval + 20]
         if args.shots == 'stale':
             pools = {}
@@ -169,6 +191,11 @@ def main():
                 if pool.shape[0] >= MIN_PER_CLASS and (not args.holdout or c in cur_ok):
                     pools[c] = pool
             repairable = list(pools)
+        elif args.decision == 'multinomial':
+            # COVERAGE FIX (loss-accounting L1): include EVERY flagged class with >=15 current
+            # samples, labeling an ADAPTIVE K_c = min(K, n_c-10) (small classes get fewer shots
+            # instead of none; their paid historical shots are in the bank regardless).
+            repairable = [c for c in flagged if (lab_e == c).sum() >= 15]
         else:  # current: need enough current samples to label K AND leave >=20 for eval
             repairable = cur_ok
         base = F.ncm_predict(emb_e, src_protos, src_valid)   # source-only NCM (BEFORE)
@@ -176,10 +203,57 @@ def main():
         nearest_stable = F.ncm_predict(emb_e, src_protos, stable_mask)
         negbank = src_feat[np.isin(src_lab, repairable, invert=True)]
 
-        gb_w, sb_w, ga_w, sa_w = [], [], [], []
-        for seed in seeds:
+        gb_w, sb_w, ga_w, sa_w, sm_w = [], [], [], [], []
+        head_seeds = seeds[:2] if args.decision == 'multinomial' else seeds  # head fit is costly
+        for seed in head_seeds:
             rng = np.random.default_rng(seed)
             held = np.zeros(len(emb_e), bool)   # current-shot samples, excluded from eval (no leakage)
+            if args.decision == 'multinomial':
+                # ---- ONE multinomial head over all present classes (frozen embedder) ----
+                Xb, yb = [], []
+                if args.bank == 'oracle':
+                    prior_ws = [u for u in fwd_all if u < w][-args.head_weeks:] + [REF_WEEK]
+                    sel = np.isin(bank_w, prior_ws)
+                    for cc in np.unique(bank_l[sel]):
+                        ii = np.where(sel & (bank_l == cc))[0]
+                        ii = ii[rng.choice(len(ii), min(args.head_cap, len(ii)), replace=False)]
+                        Xb.append(bank_f[ii]); yb.append(np.full(len(ii), cc))
+                else:  # paid: source week (full) + K shots per PREVIOUSLY-flagged class-week
+                    sel = bank_w == REF_WEEK
+                    for cc in np.unique(bank_l[sel]):
+                        ii = np.where(sel & (bank_l == cc))[0]
+                        ii = ii[rng.choice(len(ii), min(args.head_cap, len(ii)), replace=False)]
+                        Xb.append(bank_f[ii]); yb.append(np.full(len(ii), cc))
+                    for cc in range(n_classes):
+                        for u in flagged_weeks[cc]:
+                            if u >= w:
+                                break
+                            ii = np.where((bank_w == u) & (bank_l == cc))[0]
+                            if len(ii) == 0:
+                                continue
+                            # deterministic per (class,week): the SAME paid shots every eval week
+                            r2 = np.random.RandomState((cc * 1000 + u) % (2**31))
+                            ii = ii[r2.choice(len(ii), min(Kval, len(ii)), replace=False)]
+                            Xb.append(bank_f[ii]); yb.append(np.full(len(ii), cc))
+                # + adaptive-K current shots for each repairable (flagged) class, held out of eval
+                for c in repairable:
+                    ci = np.where(lab_e == c)[0]
+                    kc = min(Kval, max(5, len(ci) - 10))   # adaptive: small classes get fewer, not none
+                    sidx = ci[rng.choice(len(ci), kc, replace=False)]
+                    held[sidx] = True
+                    Xb.append(feat(emb_e[sidx]).astype(np.float32)); yb.append(np.full(kc, c))
+                Xb = np.vstack(Xb); yb = np.concatenate(yb)
+                clf = LogisticRegression(max_iter=200, C=args.C, class_weight='balanced',
+                                         solver='lbfgs', n_jobs=-1).fit(Xb, yb)
+                pred = clf.predict(fe)
+                em = ~held
+                gb_w.append(jr.macro_f1_all(lab_e[em], base[em], all_classes))
+                sb_w.append(jr.macro_f1_all(lab_e[em], base[em], stable_classes))
+                ga_w.append(jr.macro_f1_all(lab_e[em], pred[em], all_classes))
+                sa_w.append(jr.macro_f1_all(lab_e[em], pred[em], stable_classes))
+                # honest baseline: the DEPLOYED frozen softmax head on the same eval mask
+                sm_w.append(jr.macro_f1_all(lab_e[em], pred_e[em], all_classes))
+                continue
             rep = src_protos.copy(); rv = src_valid.copy(); clf_prob = {}; confuser = {}; thr_c = {}
             for c in repairable:
                 if args.shots == 'stale':
@@ -200,6 +274,18 @@ def main():
                 if args.shots == 'current' and args.neg == 'background':
                     negi = rng.choice(len(emb_e), min(NEG, len(emb_e)), replace=False)
                     neg = fe[negi]   # UNLABELED current-week traffic as negatives (PU)
+                elif args.neg == 'recent_conf':
+                    # confuser from the RECENT prior weeks (close env) -- the confuser drifts too,
+                    # so year-old negatives are stale. + a little background for one-vs-all safety.
+                    prior_ws = [u for u in fwd_all if u < w][-args.recent_weeks:] + [REF_WEEK]
+                    m = (bank_l == conf) & np.isin(bank_w, prior_ws)
+                    if m.sum() < 20:
+                        m = (bank_l == conf) & (bank_w < w)
+                    pi = np.where(m)[0]
+                    neg = bank_f[pi[rng.choice(len(pi), min(NEG, len(pi)), replace=False)]]
+                    bm = np.where((bank_l != c) & (bank_l != conf) & np.isin(bank_w, prior_ws))[0]
+                    if len(bm):
+                        neg = np.vstack([neg, bank_f[bm[rng.choice(len(bm), min(1500, len(bm)), replace=False)]]])
                 elif args.neg in ('allprior', 'allprior_conf'):
                     prior = bank_w < w   # only weeks BEFORE eval (no leakage)
                     if args.neg == 'allprior_conf':
@@ -237,7 +323,7 @@ def main():
                     for r in range(args.transductive + 1):
                         Xtr = np.vstack([pos, Xn]); ytr = np.r_[np.ones(len(pos)), np.zeros(len(Xn))]
                         try:
-                            clf = make_clf(args.clf, seed).fit(Xtr, ytr)
+                            clf = make_clf(args.clf, seed, args.C).fit(Xtr, ytr)
                         except Exception:
                             clf = None; break
                         if r < args.transductive:
@@ -274,6 +360,8 @@ def main():
             sb_w.append(jr.macro_f1_all(lab_e[em], base[em], stable_classes))
             ga_w.append(jr.macro_f1_all(lab_e[em], pred[em], all_classes))
             sa_w.append(jr.macro_f1_all(lab_e[em], pred[em], stable_classes))
+        if sm_w:
+            sm.append(float(np.mean(sm_w)))
         gb.append(float(np.mean(gb_w))); sb.append(float(np.mean(sb_w)))
         ga.append(float(np.mean(ga_w))); sa.append(float(np.mean(sa_w)))
         print(f"[wk {w:>2}] flagged={len(flagged):>3} rep={len(repairable):>3} | "
@@ -289,9 +377,14 @@ def main():
                    stable_macroF1_before={'mean': float(np.nanmean(sb))},
                    stable_macroF1_after_disc={'mean': float(np.nanmean(sa))},
                    delta_stable=float(np.nanmean(sa) - np.nanmean(sb))))
+    if sm:
+        res['year_mean']['frozen_softmax_macroF1'] = {'mean': float(np.nanmean(sm))}
+        res['year_mean']['delta_vs_frozen_softmax'] = float(np.nanmean(ga) - np.nanmean(sm))
     Path(out).parent.mkdir(parents=True, exist_ok=True); json.dump(res, open(out, 'w'), indent=2)
     print(f"\n[{tag}] GLOBAL {np.nanmean(gb):.4f} -> {np.nanmean(ga):.4f} (Δ{np.nanmean(ga)-np.nanmean(gb):+.4f}) | "
           f"STABLE {np.nanmean(sb):.4f} -> {np.nanmean(sa):.4f} (Δ{np.nanmean(sa)-np.nanmean(sb):+.4f})")
+    if sm:
+        print(f"vs DEPLOYED frozen-softmax head {np.nanmean(sm):.4f}: Δ{np.nanmean(ga)-np.nanmean(sm):+.4f}")
     print(f"NCM joint baseline: GLOBAL 0.5603->0.6008 (+0.0405) STABLE +0.0112  | -> {out}")
 
 
