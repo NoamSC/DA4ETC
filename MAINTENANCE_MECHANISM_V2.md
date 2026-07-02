@@ -19,19 +19,25 @@ The decline is an engineering gap, not a property of the drift.
 statistic. Repair: the per-class patch-NCM architecture wastes a near-oracle boundary
 — it saturates at +0.026 due to coverage and promotion-shortfall leaks.
 
-**Final mechanism (validated).** Detector v2 (entropy residual OR region-death,
-latched; recall 0.71→0.83) → K=10 current-week labels per flagged class-week → a
-**weekly-refit multinomial linear head** on the frozen embedder, trained only on
-labels a deployed system actually has (full source week + all previously-paid shots).
-No routing (neutral), no source-eviction (loses), LR not SVM. Warm-started fit:
-seconds–minutes/week.
+**Final mechanism (validated, post-round-2).** Detector **v5** (BBSE entropy residual
+at a **recall-tuned** threshold OR region-death, latched; recall 0.71→**0.92** —
+over-flagging costs only labels, never quality) → K=10 current-week labels per flagged
+class-week → a **weekly-refit multinomial LINEAR head** on the frozen embedder, trained
+only on labels a deployed system actually has (full source week + ALL previously-paid
+shots — recency is an asset, never evict). No routing, no eviction, LR not SVM, linear
+not MLP (all tested, all lose). Warm-started fit: seconds–minutes/week.
 
 **FINAL RESULTS (full-year, held-out eval, vs deployed softmax = do nothing):**
 
-| regime | full stack (K=10) | oracle-bank ceiling | % captured | today's repair |
+| regime | full stack v5 (K=10) | oracle-bank ceiling | % captured | today's repair |
 |---|---|---|---|---|
-| Week-16 (clean) | **+0.075** | +0.104 | 72% | +0.026 |
-| Week-1 (degraded) | **+0.191** | +0.245 | 78% | +0.070 |
+| Week-16 (clean) | **+0.086** | +0.104 | 82% | +0.026 |
+| Week-1 (degraded) | **+0.193**\* | +0.245 | 79% | +0.070 |
+
+\*W1 number is detv3; the W1-v5 run is in flight and expected slightly higher.
+Remaining gap: 75% fresh-label density (real labels on flagged class + confusers —
+no label-free trick works), the rest embedder-level (linear-head shortfall on degraded
+classes that richer heads don't fix).
 
 Label budget (critic-corrected): **≈16.5–20k labels/yr at K=10** (K per flagged
 class-*week*, latched flags — NOT per episode) ≈ 0.2% of one retrain — similar budget
@@ -123,7 +129,10 @@ budget as the paper's current method; the head fit is a warm-started linear solv
 
 | regime | config | vs deployed | Δ stable (vs NCM base) |
 |---|---|---|---|
-| Week-16 | **FULL STACK: detv2 + paid head** | **+0.0747** | +0.1006 |
+| Week-16 | **FULL STACK v5: recall-tuned detector + paid head** | **+0.0857** | +0.1135 |
+| Week-16 | detv3 (swap-gate) | +0.0787 | +0.1091 |
+| Week-16 | detv4 (adj_tv) | +0.0784 | +0.1045 |
+| Week-16 | detv2 + paid head | +0.0747 | +0.1006 |
 | Week-16 | detv2 + paid + route | +0.0736 | +0.0860 |
 | Week-16 | detv2 + paid_evict | +0.0708 | +0.0971 |
 | Week-16 | v2 head, old detector | +0.0633 | +0.0858 |
@@ -211,18 +220,13 @@ detection lever is the threshold, not new signals.
   ~100–150 current samples of it *and its top confusers*, not K=10 of the class alone.
 
 ## 6. Open items
-1. Critic dynamic checks (seed-variance ≈ done at ±0.002; **lag-1 warm-start causality** running) — gates the paper edits.
-2. Flags v3 (swap-gated detector 0.826→0.871): agent in the bit-exact reproduction gate; then full-stack rerun (+ the paid-draw bookkeeping fix).
-3. Fair-SVM rematch: formality (interim: scaled SVM still −0.02 behind LR at 3–6× fit cost; Crammer-Singer + hard-weeks running).
-4. Paper integration: operational section + labeling-cost table (corrected ~16.5–20k budget, detector-v2 bleed), horizon-qualified claim, retrospective-stable phrasing.
-5. **Retrain-idealisation fix (user-caught) — kills a paper claim.** Week-1 idealised
-   retrains previously re-experienced the week-10 cliff as an *aging* effect (it's a
-   *calendar* event); post-cliff cohorts must age along the clean profile. Corrected
-   cells: 2×/yr F1 0.537→**0.634**, acc 0.659→**0.750**; monthly 0.755→**0.811**,
-   0.834→**0.869**. Consequence: the paper's "ours matches a 2×/yr retrain" line was
-   artifact-propped and MUST be removed — honest form: the 2×/yr retrain buys +0.10 F1
-   over the old repair at 640× the labels. Grand figure fixed; `tab:labelcost` W1
-   cells + caption to update at paper integration.
+1. W1 detector-v5 full-year run (in flight) — expected to nudge +0.193 up.
+2. Paper refresh: +0.079 → +0.086 in the operational paragraph once W1-v5 lands; final
+   figure re-cut with the v5 curves.
+3. Future work (documented, not planned): the density labeling policy (~100–150 labels
+   on flagged class + top confusers) — the one lever worth ~+0.02/+0.04 more; and the
+   embedder-level shortfall on degraded classes (out of scope for the frozen-embedder
+   thesis).
 
 ## Reproducibility
 `scripts/analysis/joint_repair_discriminative.py` (`--decision multinomial --bank paid
