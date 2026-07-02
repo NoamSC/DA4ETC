@@ -1242,8 +1242,8 @@ Do nothing (frozen source)            & $0$      & $0.603$ \\
 UDA/TTA (DANN, TENT, CoTTA)            & $0$      & $\le 0.603^{\,a}$ \\
 \textbf{Ours} (lean, high-thr., $K{=}10$)$^{\,b}$ & $\mathbf{2.9}$\textbf{k} & $\mathbf{0.654}$ \\
 \textbf{Ours} (few-shot, $K{=}50$)    & $\mathbf{26}$\textbf{k}  & $\mathbf{0.668}$ \\
-Global retrain ($2\times$/yr)$^{\,c}$ & $17$M$^{\,d}$ & $0.659^{\,e}$ \\
-Global retrain (monthly)              & $99$M$^{\,d}$ & $0.834^{\,e}$ \\
+Global retrain ($2\times$/yr)$^{\,c}$ & $17$M$^{\,d}$ & $0.750^{\,e}$ \\
+Global retrain (monthly)              & $99$M$^{\,d}$ & $0.869^{\,e}$ \\
 Full-recovery ceiling$^{\,e}$         & ---     & $0.846$ \\
 \hline
 \multicolumn{3}{@{}l}{\emph{Week-16 source} (clean regime)} \\
@@ -1269,8 +1269,36 @@ broken class (per-class AUROC $0.72$ vs ours $0.88$, recall caps at $0.62$), so 
 alarm forces a full retrain; cadence $2$--$6\times$/yr across regimes.
 $^{d}$Each retrain needs a freshly labelled catalogue; Encrypted Client Hello erodes the
 server-name side-channel that supplies such labels, so these are optimistic lower bounds.
-$^{e}$Retrain rows \emph{idealised} (recover to ${\sim}$peak, re-decay along the drift shape).}
+$^{e}$Retrain rows \emph{idealised}: each cohort recovers to ${\sim}$peak and ages along
+the \emph{clean-regime} drift profile; the Week-10 sensor shift is applied as a
+\emph{calendar} event only to cohorts trained before it (a retrained model does not
+re-experience a past sensor change as it ages).}
 \end{table}
+
+\paragraph{How far can the same labels go? A weekly-refit linear head.} The few-shot
+prototype repair above is deliberately minimal; the same detect-and-label loop can
+spend its labels far better. The frozen \emph{embedder} is not the bottleneck: every
+teleported class remains almost perfectly \emph{linearly} separable from its confuser
+in the frozen embedding (oracle two-class AUC $0.996$), so degradation is a
+\emph{decision-layer} problem. Exploiting this, we replace the per-class prototype
+patches with a single multinomial \emph{linear head}, refit weekly (a warm-started
+convex fit, seconds--minutes) on exactly the labels the loop already owns: the source
+week plus every previously purchased $K$-shot batch, extended by an upgraded flag rule
+that also fires when a class's predicted region collapses (the deepest breaks
+otherwise yield an \emph{undefined} residual) and latches until recovery. On held-out
+forward-year evaluation against the deployed classifier this lifts catalogue
+macro-$F_1$ by $+0.079$ (Week-16) and $+0.193$ (Week-1) at $K{=}10$
+(${\approx}17$--$20$k labels/yr, ${\approx}0.2\%$ of one retrain) --- roughly
+$3\times$ the value of the prototype repair at a comparable budget --- while the
+never-flagged classes also \emph{rise} and the Week-1 trajectory trends \emph{upward}
+as the label bank compounds, in contrast to every decaying alternative. Two honest
+qualifications: the head needs ${\sim}2$ months of accumulated drift to overtake the
+deployed classifier (before that its refit is fed too little; on the short
+CESNET-QUIC22 horizon it does not yet pay), and the label cost is per flagged
+class-week rather than per episode. This does not change the paper's claim --- it
+sharpens it: with drift being discrete, per-class, and linearly separable in a frozen
+representation, \emph{maintenance reduces to bookkeeping labels for a linear head},
+not to retraining representations.
 
 %==============================================================================
 \section{Conclusion and Future Work}
