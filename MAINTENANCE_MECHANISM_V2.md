@@ -1,157 +1,155 @@
-# Closing the oracle gap: why maintenance degrades, what we found, and mechanism v2
+# Mechanism v2: closing the oracle gap in drift maintenance
 
-Working doc, 2026-07-02. Continues `REPAIR_BAKEOFF_RESULTS.md` (§6–9). All numbers
-joint-validated on the Week-16 regime unless marked; Week-1 confirmations noted.
+*Working doc, updated 2026-07-02. Continues `REPAIR_BAKEOFF_RESULTS.md`. All results
+joint-validated (global + stable macro-F1 over 180 classes); Week-16 regime unless
+marked; Week-1 confirmations noted. Full-year runs on **held-out** eval against the
+**deployed frozen-softmax head** (the honest "do nothing" baseline).*
 
 ---
 
-## 1. The problem
+## TL;DR
 
-Even **with** our monitor + few-shot repair, catalogue macro-F1 declines over the
-forward year (0.71 → 0.65). Two facts made this puzzling:
+**Problem.** Even with monitor + few-shot repair, catalogue macro-F1 decays all year —
+yet the frozen embedder separates every broken class from its confuser at AUC 0.996,
+and simulation shows oracle-quality repair+detection would make the decay *vanish*.
+The decline is an engineering gap, not a property of the drift.
 
-1. **The frozen embedder is not the limit.** Every worst teleported class is
-   ~perfectly **linearly separable** from its confuser in the frozen 600-d embedding
-   (oracle 2-class AUC **0.996**, 8/8 pairs) — yet the deployed repair realizes only a
-   fraction of that.
-2. **The decline is not benign drift.** Simulating oracle-quality repair on the real
-   panel shows the decay almost vanishes:
+**Root causes (diagnosed).** Detection: the deepest collapses made the monitor's score
+*undefined* (region-death), and confidently-wrong breaks are invisible to any entropy
+statistic. Repair: the per-class patch-NCM architecture wastes a near-oracle boundary
+— it saturates at +0.026 due to coverage and promotion-shortfall leaks.
+
+**Mechanism (v2/v3).** Detector v2 (entropy residual OR region-death, latched,
+recall 0.71→0.83) + a **weekly-refit multinomial linear head** on the frozen embedder,
+trained only on labels a deployed system actually has (source week + accumulated paid
+K-shots) + selective routing (deployed softmax by default, head where flagged).
+
+**Results so far (full-year, held-out, vs deployed softmax = do nothing):**
+Week-16 **+0.063**, Week-1 **+0.179** macro-F1 at K=10 (≈4.9k labels/yr — the cheapest
+row of the labeling-cost table). ~2.5× today's method at the same label budget; stable
+classes rise everywhere; the Week-1 curve *rises* over the year while the deployed
+model sinks. Combined detector-v2 runs in flight.
+
+---
+
+## 1. The problem: the decay is an engineering gap
 
 ![oracle repair simulation](figs/repair/fig_oracle_repair_sim.png)
 
-| curve | year-mean | year-end | slope /wk |
+| strategy (simulated on the real panel) | year-mean | year-end | slope /wk |
 |---|---|---|---|
 | Frozen (do nothing) | 0.686 | 0.614 | −0.0065 |
-| Measured repair (ours) | 0.712 | 0.651 | −0.0053 |
-| Oracle repair, detected-only | 0.771 | 0.743 | −0.0025 |
-| **Oracle repair + perfect detection** | **0.809** | **0.804** | **−0.0005 ≈ flat** |
+| Today's repair (monitor + NCM few-shot) | 0.712 | 0.651 | −0.0053 |
+| Oracle repair, our detection | 0.771 | 0.743 | −0.0025 |
+| **Oracle repair + oracle detection** | **0.809** | **0.804** | **−0.0005 ≈ flat** |
 
-**Decomposition of the year-end deficit:** partial repair quality **+0.092**,
-detection misses **+0.061**, irreducible benign decay **≈0.02/year**. The observed
-degradation is an *engineering gap*, not a property of the drift. So: why exactly are
-detection and repair below oracle, and how do we close each?
+Year-end deficit decomposition: **repair quality +0.092** > **detection +0.061** ≫
+irreducible benign decay ≈0.02/yr. Two supporting facts:
 
----
+- **The embedder is innocent:** every worst teleported class vs its confuser is
+  ~perfectly *linearly* separable in the frozen 600-d space (oracle AUC 0.996, 8/8
+  pairs; RBF adds nothing). It's a *decision/label* problem.
+- **The degraded set grows** (22 → 75 classes/week across the year) *and* each NCM
+  "fix" only restores to ~0.47 vs healthy ~0.84 — a growing pile of half-fixed classes.
 
-## 2. Findings
+## 2. Root causes
 
 ![gap anatomy](figs/repair/fig_oracle_gap_anatomy.png)
 
-### 2a. Detection — the deepest breaks were structurally invisible
-Anatomy of the 535 missed degraded class-weeks (panel a):
+### 2a. Detection: why 29% of degradations were missed
+The 535 missed degraded class-weeks split into three failure modes (panel a):
 
-- **Region-death, 32%.** The monitor's score is **NaN exactly when collapse is
-  total**: R_corr is computed over the class's predicted region, and when the class
-  breaks completely that region has <20 samples — no score, no flag. The *hardest*
-  degradations (median drop 0.63) were invisible by construction, not under-scored.
-- **Confidently-wrong, 33%.** The class's flows are absorbed by a confuser **with low
-  entropy** — the model is confident and wrong. Invisible to *any* entropy statistic
-  (a supervised probe shows these cells are separable, so signal exists elsewhere —
-  under investigation: volume-swap, region-drift, head-disagreement signals).
-- **Deep low-score, 36%.** Mostly far below threshold (median margin 0.20) — not
-  fixable by threshold tuning: the recall-bleed knee sits at the current operating
-  point (recall 0.78 ⇒ 22% bleed).
+| mode | share | nature | fix |
+|---|---|---|---|
+| **Region-death** | 32% | score is **NaN** when the class's predicted region collapses (<20 samples) — total breaks invisible *by construction* | **dead-region rule**: flag when a healthy reference region disappears (+0 bleed; a "vanished-or-collapsed" alarm is even label-free to verify) |
+| **Confidently-wrong** | 33% | flows absorbed by a confuser *with low entropy* — invisible to any entropy statistic | softmax-**shape** signals see them (KL 0.905, head-disagreement 0.80) **but** BBSE-correcting them destroys exactly that sensitivity (a CW break *is* a composition change). Deployable: margin **gated by volume-swap** |
+| Deep low-score | 36% | far under threshold; threshold moves cost bleed exponentially | partially recovered by the latch |
 
-**Fix (validated on the panel, both regimes):** flag if `R_corr > thr` **or** the
-class's predicted region died (had a healthy reference region, now <20 samples);
-**latch** the flag until `R_corr < 0.15`. Recall **0.710 → 0.826** at bleed
-4.9→8.3% (or a bleed-neutral variant: **0.788 @ 4.6%** — a free upgrade). Closes
-~half the detection gap (≈ +0.02 year-mean F1). Note: a region-death alarm is
-verification-free when the class genuinely vanished (no flows to label), so its
-false-alarm label cost is ~0.
+**Detector v2 =** `R_corr > thr` **OR** region-death, latched until release:
+recall **0.710 → 0.826** (bleed 4.9→8.3; bleed-neutral variant 0.788 @ 4.6%).
+**+ swap-gated shape rule → 0.871** (validated; label-shift false-alarm rate *better*
+than the base detector's own). Honest residual: ~160 small-drop cells with no
+volume/shape footprint.
 
-### 2b. Repair — the boundary was never the problem; the architecture was
-Loss accounting of the best gate-architecture pipeline (panel b, week 40):
+### 2b. Repair: the architecture wasted a near-oracle boundary
+Loss accounting of the best per-class ("gate") architecture (panel b, week 40):
 
-- The few-shot boundary is **already near-oracle** (0.986 recall on held-out current
-  samples at K=50 vs oracle 0.998). Margin tuning, kernels, better negatives — all
-  second-order. The gate+promote architecture **saturates at ~+0.026** global.
-- **L1 — coverage (the biggest leak, ~0.065):** the "needs ≥K+20 current samples"
-  rule excluded *most* flagged classes (week 50: 50 too-small vs 12 repaired).
-- **L3 — promotion shortfall (~0.049):** recall the boundary could reclaim but a
-  conservative threshold doesn't. Aggressive promotion in the gate architecture
-  poaches (assignment needs one-vs-all separation, not the pairwise kind the gate
-  exploits); gate false-demotions are minor (+0.005).
-- Data matters too (established en route): **current-week positives** (labeled this
-  week, held out of eval) + **clean historical negatives** (all weeks < eval; the
-  confuser is stable, so its old labels are clean) beat stale shots + PU negatives —
-  each alone fails, together +0.0034. And per-class **recall metrics without joint
-  validation over-credit poaching** (SimpleShot's +0.18 recall = −0.003 joint).
+- Few-shot boundary quality: **0.986** recall vs oracle 0.998 → not the bottleneck.
+- **L1 coverage ≈ 0.065:** the ≥K+20-current-samples rule excluded *most* flagged
+  classes (week 50: 50 too-small vs 12 repaired).
+- **L3 promotion shortfall ≈ 0.049:** recall the boundary could reclaim but a safe
+  threshold can't take (aggressive promotion poaches — assignment needs *one-vs-all*
+  separation, the gate only exploits *pairwise*).
+- Gate false-demotions: minor (+0.005). Gate family ceiling: **+0.026**.
 
-### 2c. The synthesis insight
-Both leaks point at one design error: **patching a nearest-prototype decision with
-per-class corrections**. The fix is to *replace the decision*: one **multinomial
-linear head** on the frozen embedder, refit weekly from labels a deployed system
-already has. Assignment becomes native (kills L3); any class with any shots
-participates (kills L1); stable classes get re-anchored too.
+Data-side rules established en route: shots must be **current-week** (stale shots
+can't match a drifted class); negatives must be **clean + historical** (the confuser
+is stable, so its old labels are clean; PU/unlabeled negatives poison the boundary);
+each alone fails, together they win.
 
----
+## 3. The mechanism
 
-## 3. Mechanism v2 (built; full-year validation in flight)
+![mechanism schematic](figs/repair/fig_mechanism_schematic.png)
 
-**Detector:** `R_corr > thr` **or** region-death, with latch (release 0.15).
-**Decision:** multinomial LR head (frozen embedder, linear — retraining-free) refit
-weekly on the **paid bank**:
-- full labeled source week (exists by construction),
-- the K shots **already paid for** at every previously-flagged class-week
-  (accumulated repair budget — zero *additional* labels vs today's method),
-- adaptive-K current-week shots for flagged classes (≥15 samples → `min(K, n−10)`;
-  small classes get fewer shots instead of exclusion).
+One decision replaces all per-class patches: a **multinomial LR head** (linear probe
+on the frozen embedder — no embedder retraining) refit weekly on the **paid bank**:
+the full labeled source week + every K-shot batch already purchased at previously
+flagged class-weeks. Adaptive-K (`min(K, n−10)`, ≥15 samples) removes the coverage
+gate. **Routing (v3):** deployed softmax serves the healthy bulk; the head serves any
+sample whose (softmax- or head-) predicted class is currently flagged — so early
+weeks keep the deployed model's peak, late weeks get the head's adaptation.
 
-**Evaluation honesty:** current-week shots are held out of eval (no leakage); the
-comparator includes the **deployed frozen-softmax head** (the NCM base used by the
-repair literature is weaker and flatters any method); an **oracle bank** variant
-(true labels of prior weeks — not deployment-real) is run only as the ceiling.
+Honesty rules baked into every run: labels = deployment-real only (`--bank paid`;
+the true-labels bank is computed *only* as a ceiling); current-week shots held out of
+eval; comparator = deployed softmax head. Cost: same K-labels-per-flagged-class
+budget as the paper's current method; the head fit is a warm-started linear solve
+(seconds–minutes per week).
 
-**Status of numbers:**
+## 4. Results so far
 
-| decision (same K=50 label budget) | Δ global vs NCM-joint | Δ stable |
-|---|---|---|
-| NCM prototype swap (baseline) | +0.0405* | +0.0112 |
-| best gate architecture (saturated) | +0.0257 (held-out eval) | +0.0049 |
-| **multinomial head, paid bank** (2-week smoke) | **+0.094** | **+0.098** |
-| multinomial head, oracle bank (2-week smoke, ceiling) | +0.111 | +0.129 |
+![partial per-week curves](figs/repair/fig_mech_v2_partial.png)
 
-*NCM's +0.0405 is on the full-repair eval; held-out eval numbers are lower for all
-methods — the full-year run reports both consistently.
-The striking part: the paid bank keeps ~85% of the oracle-bank gain, and **stable
-classes improve as much as flagged ones** (the head re-anchors everything to the
-recent distribution). Full-year, both regimes, vs the deployed-softmax baseline:
-running (`slurm 635747`).
+**Landed full-year rows** (held-out eval, K=10 ≈ 4.9k labels/yr):
 
----
+| regime | config | vs deployed softmax | Δ stable | vs today's method |
+|---|---|---|---|---|
+| Week-16 (clean) | v2 head, paid | **+0.063** | +0.086 | +0.026 → ~2.4× |
+| Week-16 | v3 routed | +0.062 | +0.067 | |
+| Week-1 (degraded) | v3 routed | **+0.179** | +0.031 | +0.070 → ~2.6× |
 
-### 2d. Confidently-wrong degradations ARE detectable label-free — with a deep catch
-On the 175 CW-core cells (entropy AUROC **0.107** — *anti*-informative, confirming the
-premise), other label-free signals see them clearly: **KL of the predicted-region
-softmax shape vs reference: AUROC 0.905**; head-disagreement (softmax vs NCM) 0.797;
-margin-drop 0.784; paired **volume swap** (BBSE loss of c ∧ confuser gain) 0.670 but
-uniquely label-shift-robust.
+Signatures in the curves: Week-16 crossover at ~week 24 then a widening +0.06–0.10
+gap; **Week-1 head *rises* over the year** (the paid bank compounds) while the
+deployed model sinks — year-end gap ≈ +0.28. Oracle-bank ceiling is only ~+0.03–0.05
+above the paid bank: the honest-labels penalty is small.
 
-**The catch (thesis-relevant):** the strong shape signals inherit the *naive*
-detector's label-shift fragility (margin fires on 17–39% of healthy cells under benign
-shift), and **BBSE-correcting them destroys exactly the CW sensitivity** (0.784→0.327)
-— because a confidently-wrong break *is* a composition change; the correction that
-grants label-shift immunity explains the symptom away. Sensitivity to CW breaks and
-immunity to benign shift are in direct tension for shape statistics.
+**All strategies on one axis** (measured, partial, simulated, idealised retrains):
 
-**Deployable compromise (validated):** gate the fragile signal by the robust one —
-`D2 OR swap>q95 OR (margin-drop>q70 AND swap>0)` → **recall 0.826 → 0.871 at bleed
-+0.002**, recovering 64/175 CW cells (36% of the remaining detection gap, ≈+0.006
-year-F1), with label-shift false-alarm rates *better than the main detector's own*.
-Full detector stack: 0.710 (entropy residual) → 0.826 (+dead-region+latch) → **0.871**
-(+swap-gated shape). Residual honest limit: ~160 cells with small drops and no
-volume/shape footprint. Caveat: quantile thresholds need periodic recalibration
-(late-year bleed rises if fitted early and never updated).
+![all strategies](figs/repair/fig_all_strategies_w16.png)
 
-## 4. Open items
-1. **Full-year mechanism-v2 verdict** (both regimes, deployed-softmax comparator) — in flight.
-2. Fold the full detector stack (0.871) into the labeling-cost table (bleed → label budget)
-   and optionally into the v2 pipeline run.
-3. Critic pass + paper integration once 1 lands.
+## 5. Checked and closed (the negative-results ledger)
+
+| idea | verdict |
+|---|---|
+| SimpleShot / multi-proto / cosine / Mahalanobis / transductive-NCM | per-class recall mirages — **poaching**; joint-validated ≈ NCM. Rule: *never trust per-class recall without joint validation* |
+| Kernels (RBF) | nothing to gain — geometry is linear (0.996 vs 0.997) |
+| SVM as per-class boundary | Platt cost prohibitive; LR ≈ linear-SVM |
+| SVM as the head (untuned) | 2× worse than multinomial LR (+0.046 vs +0.094); *fair* rematch (scaling/C/Crammer-Singer) in flight — interim: still behind at 3–6× fit cost |
+| Recall promotion (any threshold, any negatives) | poaches; gets *worse* with more labels |
+| Per-class calibrated gate thresholds / surgical confuser-scope gate | move along the same global↔stable frontier, don't break it |
+| Threshold tuning of the base detector | dead — the recall/bleed knee is at the current operating point |
+| BBSE-correcting shape signals | restores label-shift immunity but **destroys CW sensitivity** — the tension is structural |
+
+## 6. Open items
+1. Full-year: v2 K=50 rows, Week-1 unrouted, oracle-bank ceilings — finishing.
+2. **Combined detector-v2 + head + routing** runs (`636520`) — the full-stack number.
+3. Fair-SVM rematch verdict (in flight).
+4. Final all-baselines figure (both regimes, incl. oracle sims + idealised retrains),
+   labeling-cost-table integration (detector-v2 bleed → label budget), critic pass,
+   paper integration.
 
 ## Reproducibility
-`scripts/analysis/joint_repair_discriminative.py` (all knobs incl. `--decision
-multinomial --bank paid --fast`); diagnostics in `results/detection_gap/`,
-`results/repair_gap/loss_accounting.json`, `results/oracle_sim/oracle_sim.json`;
-sweeps in `slurm_files/run_disc_*.slurm`; earlier arc in `REPAIR_BAKEOFF_RESULTS.md`.
+`scripts/analysis/joint_repair_discriminative.py` (`--decision multinomial --bank paid
+--fast --route --flags ...`); `scripts/analysis/build_flags_v2.py`; diagnostics:
+`results/detection_gap/`, `results/repair_gap/loss_accounting.json`,
+`results/oracle_sim/oracle_sim.json`; sweeps: `slurm_files/run_disc_*.slurm`;
+prior arc: `REPAIR_BAKEOFF_RESULTS.md`.
