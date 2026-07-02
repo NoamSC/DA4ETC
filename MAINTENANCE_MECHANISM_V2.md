@@ -183,6 +183,33 @@ of accumulated drift; before that, routing holds you at deployed level.*
 | Routing (replace-mode) | ~neutral on year-means; only protects the ~8-week pre-crossover window |
 | Higher K on clean regime | W16 K10 ≈ K50 — extra shots only pay under heavy drift (W1 +0.02) |
 
+## 5b. ROUND 2 — the remaining oracle gap, decomposed and attacked (complete)
+
+**Decomposition (sum-checked):** of the paid→oracle-bank gap, **75% is fresh-label
+DENSITY** (~150 recent labels on *both sides* of a drifted boundary; K50-on-flagged-only
+does nothing, coverage nil, eviction nil, **recency negative** — accumulated old shots
+are an asset); ~25% is **detection residual**, where **over-flagging is nearly free**
+(false alarms cost labels, not quality). Beyond the oracle bank: a linear-head
+shortfall on degraded classes (+0.048/+0.061) that richer heads do NOT fix — the first
+genuinely embedder-level component.
+
+**Detector ladder (full-year W16, vs deployed softmax):** v2 +0.0747 → v3 +0.0787 →
+v4 +0.0784 (adj_tv: shift-invariant by construction, +0.012 recall, but targets cells
+the head can't exploit) → **v5 (recall-tuned, thr 0.10) +0.0857 — ships.** The
+detection lever is the threshold, not new signals.
+
+**Swing verdicts:**
+- *Head capacity:* **linear is enough** — MLP −0.010, RFF −0.065, calibration −0.004
+  vs linear on the oracle bank. Matches the 0.996-linear separability.
+- *Detection residual:* adj_tv is the only shift-robust new signal (CUSUM dies on
+  persistent benign drift; z-ensembles threshold-dishonest; donor-anomaly empty);
+  the residual ~216 cells are dominated by 3 chronic classes.
+- *Bank label-efficiency:* **all label-free tricks fail** — pseudo-expansion ≤+0.004
+  (confident pseudo-labels carry no boundary information), active selection nil,
+  recency decay risky (0.90 collapses stable classes). **The density gap needs real
+  labels** — the operational recommendation is: when a class is flagged, label
+  ~100–150 current samples of it *and its top confusers*, not K=10 of the class alone.
+
 ## 6. Open items
 1. Critic dynamic checks (seed-variance ≈ done at ±0.002; **lag-1 warm-start causality** running) — gates the paper edits.
 2. Flags v3 (swap-gated detector 0.826→0.871): agent in the bit-exact reproduction gate; then full-stack rerun (+ the paid-draw bookkeeping fix).
