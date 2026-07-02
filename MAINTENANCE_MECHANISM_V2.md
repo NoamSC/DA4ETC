@@ -188,11 +188,14 @@ of accumulated drift; before that, routing holds you at deployed level.*
 2. Flags v3 (swap-gated detector 0.826→0.871): agent in the bit-exact reproduction gate; then full-stack rerun (+ the paid-draw bookkeeping fix).
 3. Fair-SVM rematch: formality (interim: scaled SVM still −0.02 behind LR at 3–6× fit cost; Crammer-Singer + hard-weeks running).
 4. Paper integration: operational section + labeling-cost table (corrected ~16.5–20k budget, detector-v2 bleed), horizon-qualified claim, retrospective-stable phrasing.
-5. **Retrain-idealisation fix (user-caught):** Week-1 idealised retrains previously
-   re-experienced the week-10 cliff as an *aging* effect (it's a *calendar* event) —
-   post-cliff cohorts must age along the clean (Week-16) profile. Grand figure fixed;
-   the paper's Week-1 "Global retrain (2×/yr)" table cell must be recomputed the same
-   way (it will move UP — the correction strengthens the baseline, honest direction).
+5. **Retrain-idealisation fix (user-caught) — kills a paper claim.** Week-1 idealised
+   retrains previously re-experienced the week-10 cliff as an *aging* effect (it's a
+   *calendar* event); post-cliff cohorts must age along the clean profile. Corrected
+   cells: 2×/yr F1 0.537→**0.634**, acc 0.659→**0.750**; monthly 0.755→**0.811**,
+   0.834→**0.869**. Consequence: the paper's "ours matches a 2×/yr retrain" line was
+   artifact-propped and MUST be removed — honest form: the 2×/yr retrain buys +0.10 F1
+   over the old repair at 640× the labels. Grand figure fixed; `tab:labelcost` W1
+   cells + caption to update at paper integration.
 
 ## Reproducibility
 `scripts/analysis/joint_repair_discriminative.py` (`--decision multinomial --bank paid
