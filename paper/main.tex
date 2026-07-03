@@ -1099,7 +1099,13 @@ stable classes, whereas the BBSE-corrected residual keeps that bleed to
 $0.18$--$0.27$ (the MFWDD-style detector barely fires at all). Equivalently, at
 matched recall the corrected residual disturbs consistently fewer healthy classes
 than either baseline. The per-panel ROC, bleed-versus-severity, and matched-recall
-curves are collected in Appendix Fig.~\ref{fig:app_isopanels}. These isolated
+curves are collected in Appendix Fig.~\ref{fig:app_isopanels}. One deployment
+caveat: the operating threshold reported throughout is calibrated over the full
+evaluation year; calibrating it causally (first $12$ forward weeks only) keeps
+recall (${\sim}0.75$) but roughly triples the healthy-class false-alarm rate
+($4.9\%{\to}{\sim}14\%$) on the later weeks --- the score scale drifts, so a deployed
+monitor should recalibrate its threshold periodically (false alarms cost only labels,
+Sec.~\ref{sec:operational}). These isolated
 per-class flags are exactly the input the open-set repair loop of
 Sec.~\ref{sec:operational} consumes
 \cite{tao2020fscil,rebuffi2017icarl,kirkpatrick2017ewc,li2017lwf,shahraki2022active}.
