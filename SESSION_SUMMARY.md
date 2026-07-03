@@ -69,8 +69,13 @@ Flag class `c` in week `t` if **any** of:
    predicted-region count falls below 20 now — total collapse otherwise yields an
    *undefined* residual (NaN), making the deepest breaks invisible by construction.
    Reported as "collapsed-or-vanished" (a truly vanished app costs nothing to verify).
-3. **Latch:** once flagged, stay flagged until the residual drops below 0.15
-   (teleports persist; releases are earned, not assumed).
+3. **Latch:** once a class fires, it stays flagged every following week until its
+   residual is *finite and* below the release threshold 0.15. Two design points:
+   (a) **hysteresis** — release (0.15) sits below trip (0.216/0.10), so a class
+   hovering near the threshold doesn't flicker on/off week to week; (b) **NaN
+   holds the latch** — an undefined score (dead region) is silence, not evidence
+   of recovery, so a still-broken class keeps buying its K shots. Rationale:
+   teleports persist; releases are earned, not assumed.
 
 | detector (Week-16) | recall | healthy bleed | end-to-end value (head, vs deployed) |
 |---|---|---|---|
@@ -81,6 +86,33 @@ Flag class `c` in week `t` if **any** of:
 | v3: + swap-gated shape | 0.871 | 0.085 | +0.0787 |
 | v4: + adj_tv (shift-invariant) | 0.883 | 0.091 | +0.0784 (no head gain) |
 | **v5: recall-tuned threshold** | **0.915** | 0.211 | **+0.0857** |
+
+**What changed at each step** (each version = previous + the listed rule, OR'd):
+- **base → v2** *(fix structural blindness)*: added (i) **region-death** — flag
+  when a class with a healthy reference region has <20 predicted samples now;
+  the residual is NaN exactly there, so total collapse was invisible to the
+  score alone (32% of all missed degradations); (ii) the **latch** (above) —
+  the base detector re-decided every week independently, so one noisy
+  under-threshold week silently cut off a still-broken class's label supply.
+- **v2 → v3** *(catch confidently-wrong cells)*: added two label-free *shape*
+  signals for cells where entropy stays low because the model is confidently
+  mislabeling: (i) **swap score** — BBSE-estimated volume loss of class `c`
+  paired with a matching gain by an *emergent confuser* (a class whose mean
+  softmax mass inside region `c` rose vs reference); fires when both sides of
+  a swap are visible; (ii) **margin-drop** of the region's top1−top2 softmax
+  margin, *gated on swap > 0* — margin alone bleeds on benign shift; requiring
+  a corroborating swap keeps bleed flat (0.083 → 0.085).
+- **v3 → v4** *(shift-invariant shape)*: added **adj_tv** — total-variation
+  distance between region `c`'s observed mean softmax row and its
+  BBSE-composition-*expected* row (same mixture weights as the entropy
+  residual, applied to the whole softmax vector instead of the scalar
+  entropy). Gained recall (0.871→0.883) but **zero end-to-end value** — the
+  extra cells are ones repair can't exploit.
+- **v4 → v5** *(threshold economics, no new signal)*: OR'd a second, much
+  lower trip threshold on the *same* residual (R_corr > 0.10 vs the calibrated
+  0.216). Justified by the cost asymmetry: a missed break costs full accuracy
+  for weeks; a false flag costs 10 labels. Bleed 0.091→0.211 — and the head
+  turns that over-flagging into +0.0857, the best end-to-end value.
 
 Lesson: past v3, *new signals* stopped paying (v4's extra recall targets cells the
 repair can't exploit) — the lever was the **threshold economics**: over-flagging is
