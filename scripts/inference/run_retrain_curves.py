@@ -70,8 +70,8 @@ def main():
             print(f"  m{mw:02d}->w{ew:02d}: exists, skipping")
             continue
         ckpt = EXP / f'week_{mw}' / 'weights' / 'best_model.pth'
-        if not ckpt.exists():
-            print(f"  m{mw:02d}->w{ew:02d}: NO CHECKPOINT {ckpt}, skipping")
+        if not ckpt.exists() or ckpt.stat().st_size == 0:
+            print(f"  m{mw:02d}->w{ew:02d}: MISSING/CORRUPT CHECKPOINT {ckpt}, skipping")
             continue
         if mw not in model_cache:
             model_cache.clear()          # keep one model resident
