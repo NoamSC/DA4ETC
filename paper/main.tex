@@ -1285,11 +1285,13 @@ patches with a single multinomial \emph{linear head}, refit weekly (a warm-start
 convex fit, seconds--minutes) on exactly the labels the loop already owns: the source
 week plus every previously purchased $K$-shot batch, extended by an upgraded flag rule
 that also fires when a class's predicted region collapses (the deepest breaks
-otherwise yield an \emph{undefined} residual) and latches until recovery. On held-out
-forward-year evaluation against the deployed classifier this lifts catalogue
-macro-$F_1$ by $+0.079$ (Week-16) and $+0.193$ (Week-1) at $K{=}10$
-(${\approx}17$--$20$k labels/yr, ${\approx}0.2\%$ of one retrain) --- roughly
-$3\times$ the value of the prototype repair at a comparable budget --- while the
+otherwise yield an \emph{undefined} residual), latches until recovery, and runs at a
+\emph{recall-tuned} threshold (over-flagging only spends labels; under-flagging pays
+full price in accuracy). On held-out forward-year evaluation against the deployed
+classifier this lifts catalogue macro-$F_1$ by $+0.086$ (Week-16) and $+0.208$
+(Week-1) at $K{=}10$ (${\approx}20$--$30$k labels/yr, ${\approx}0.3\%$ of one
+retrain) --- roughly $3\times$ the value of the prototype repair at a comparable
+budget --- while the
 never-flagged classes also \emph{rise} and the Week-1 trajectory trends \emph{upward}
 as the label bank compounds, in contrast to every decaying alternative. Two honest
 qualifications: the head needs ${\sim}2$ months of accumulated drift to overtake the

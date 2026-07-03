@@ -32,9 +32,8 @@ not MLP (all tested, all lose). Warm-started fit: seconds–minutes/week.
 | regime | full stack v5 (K=10) | oracle-bank ceiling | % captured | today's repair |
 |---|---|---|---|---|
 | Week-16 (clean) | **+0.086** | +0.104 | 82% | +0.026 |
-| Week-1 (degraded) | **+0.193**\* | +0.245 | 79% | +0.070 |
+| Week-1 (degraded) | **+0.208** | +0.245 | 85% | +0.070 |
 
-\*W1 number is detv3; the W1-v5 run is in flight and expected slightly higher.
 Remaining gap: 75% fresh-label density (real labels on flagged class + confusers —
 no label-free trick works), the rest embedder-level (linear-head shortfall on degraded
 classes that richer heads don't fix).
@@ -220,9 +219,7 @@ detection lever is the threshold, not new signals.
   ~100–150 current samples of it *and its top confusers*, not K=10 of the class alone.
 
 ## 6. Open items
-1. W1 detector-v5 full-year run (in flight) — expected to nudge +0.193 up.
-2. Paper refresh: +0.079 → +0.086 in the operational paragraph once W1-v5 lands; final
-   figure re-cut with the v5 curves.
+1. (done) W1-v5 landed: +0.2078; paper + figure refreshed.
 3. Future work (documented, not planned): the density labeling policy (~100–150 labels
    on flagged class + top confusers) — the one lever worth ~+0.02/+0.04 more; and the
    embedder-level shortfall on degraded classes (out of scope for the frozen-embedder

@@ -84,12 +84,12 @@ name2idx=json.load(open('/home/anatbr/dataset/CESNET-TLS-Year22_v2/label_mapping
 CFG=[('Week-16 source (clean regime)','figs/isolation_w16/isolation_scores_cache.npz',16,0.21595234348064105,
       'results/repair/joint_repair_allflagged_v01/metrics.json',0.829,
       [('v2 head paid K10','logs/*dischead_1_*.out','#27ae60','-','o'),
-       ('FULL STACK v3: detv3+head K10','logs/*discdetv3_0_*.out','#145a32','-','D'),
+       ('FULL STACK v5: recall-tuned det + head K10','logs/*discdetv5_637345*.out','#145a32','-','D'),
        ('v2 oracle-bank (ceiling)','logs/*dischead_2_*.out','#2980b9','-','s')]),
      ('Week-1 source (degraded regime)','figs/isolation/isolation_scores_cache.npz',1,0.3536258632788629,
       'results/repair/joint_repair_allflagged_w1_v01/metrics.json',0.771,
       [('v3 head paid K10 routed','logs/*discroute_3_*.out','#27ae60','-','o'),
-       ('FULL STACK v3: detv3+head K10','logs/*discdetv3_1_*.out','#145a32','-','D'),
+       ('FULL STACK v5: recall-tuned det + head K10','logs/*discdetv5w1_637549*.out','#145a32','-','D'),
        ('v2 oracle-bank (ceiling)','logs/*dischead_4_*.out','#2980b9','-','s')])]
 # clean aging profile from the Week-16 source (no calendar cliff in its window)
 _w16,_F,_p,_fr,_=panel_data('figs/isolation_w16/isolation_scores_cache.npz',16)
