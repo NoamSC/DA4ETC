@@ -74,11 +74,19 @@ def npz_curve(inf_dir, weeks, pres):
     return out
 
 
-def sixmonth_curve(weeks, froz, fwd_dir, first_retrain, pres):
-    """Deployed model until the first retrain, then the retrained model, measured."""
+def sixmonth_curve(weeks, froz, fwd_dir, first_retrain, pres, diag):
+    """Deployed (aged) model up to the retrain week; AT the retrain week the freshly
+    retrained model — which is that week's weekly-retrain diagonal point (age 0), so
+    the two retrain lines meet there; the same model evaluated forward afterwards."""
     fwd = npz_curve(fwd_dir, weeks, pres)
-    return {w: (froz[w] if w <= first_retrain else fwd.get(w, np.nan))
-            for w in weeks}
+
+    def val(w):
+        if w < first_retrain:
+            return froz[w]
+        if w == first_retrain:
+            return diag.get(w, np.nan)      # fresh retrain == weekly diagonal here
+        return fwd.get(w, np.nan)
+    return {w: val(w) for w in weeks}
 
 
 CFG = [
@@ -102,7 +110,7 @@ for ax, (title, cache, ref, dann_dir, cotta_dir, fwd_dir, retrain_wk,
     weeks, F1t, pres = panel_data(cache, ref)
     froz = {w: float(np.nanmean(F1t[t][pres[t]])) for t, w in enumerate(weeks)}
     rt1 = npz_curve('results/inference/weekly_retrain_diagonal', weeks, pres)
-    rt26 = sixmonth_curve(weeks, froz, fwd_dir, retrain_wk, pres)
+    rt26 = sixmonth_curve(weeks, froz, fwd_dir, retrain_wk, pres, rt1)
     dann = npz_curve(dann_dir, weeks, pres)
     cotta = npz_curve(cotta_dir, weeks, pres)
     ours = parse_log(ours_pat)
