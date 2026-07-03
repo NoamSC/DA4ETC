@@ -56,6 +56,65 @@ Closed as dead ends with evidence: routing, source-eviction, union-mode, SVM (3
 levels, incl. a fair tuned rematch), MLP/kernel heads, pseudo-label densification,
 recall-promotion, CUSUM-style temporal detectors.
 
+## 3b. The final mechanism, spelled out — and how it compares
+
+### Detection (final = detector v5)
+Flag class `c` in week `t` if **any** of:
+1. **BBSE entropy residual** of `c`'s *predicted region* exceeds a **recall-tuned**
+   threshold (0.10; the region = flows the model assigns to `c` — label-free). Tuned
+   low deliberately: a missed break costs full accuracy, a false flag costs only K
+   labels. Deployment note: calibrate causally and **recalibrate periodically** (the
+   score scale drifts).
+2. **Region-death:** `c` had a healthy populated region at reference but its
+   predicted-region count falls below 20 now — total collapse otherwise yields an
+   *undefined* residual (NaN), making the deepest breaks invisible by construction.
+   Reported as "collapsed-or-vanished" (a truly vanished app costs nothing to verify).
+3. **Latch:** once flagged, stay flagged until the residual drops below 0.15
+   (teleports persist; releases are earned, not assumed).
+
+| detector (Week-16) | recall | healthy bleed | end-to-end value (head, vs deployed) |
+|---|---|---|---|
+| uncorrected entropy | high AUROC clean, **floods under label shift** (up to 0.48) | — | unusable |
+| MFWDD (embedding drift) | caps at 0.62 | 0.79 at that recall | can't isolate → full retrain |
+| BBSE residual (paper's base) | 0.710 | 0.049 | +0.0747 |
+| v2: + region-death + latch | 0.826 | 0.083 | — |
+| v3: + swap-gated shape | 0.871 | 0.085 | +0.0787 |
+| v4: + adj_tv (shift-invariant) | 0.883 | 0.091 | +0.0784 (no head gain) |
+| **v5: recall-tuned threshold** | **0.915** | 0.211 | **+0.0857** |
+
+Lesson: past v3, *new signals* stopped paying (v4's extra recall targets cells the
+repair can't exploit) — the lever was the **threshold economics**: over-flagging is
+nearly free once repair consumes flags cheaply. Residual limit: ~9% of degraded
+cells (small drops, no volume/shape footprint; a supervised probe still separates
+them, no label-free rule tested does).
+
+### Repair (final = weekly-refit linear head on the paid bank)
+For every flagged class-week, buy **K=10 labels** of that class from the current
+week. Maintain the **paid bank** = full labeled source week + every shot ever
+bought. Refit a **multinomial logistic-regression head** (linear probe on the frozen
+embedder; warm-started convex fit, seconds–minutes) on the bank each week; it
+replaces the deployed softmax head's decision. That's the whole mechanism — no
+gates, no routing, no per-class patches.
+
+| repair mechanism | key number | why it lost / won |
+|---|---|---|
+| Do nothing (deployed frozen softmax) | decays 0.80→0.57 (W16) | the baseline |
+| TTA (TENT/CoTTA/BN-stats) | *negative* transfer both regimes | global update damages the stable majority |
+| DANN-diagonal (UDA) | 0.670 W1, ≈0 W16 | zero labels but 52 transductive GPU retrains/yr; only pays for the one *global* event |
+| NCM prototype repair (paper's original) | +0.026 / +0.070 | restores degraded classes only to ~0.47 vs healthy 0.84; per-episode patching can't keep up |
+| Per-class discriminative gate family | ceiling **+0.026** | fixes precision only; coverage + promotion-shortfall leaks |
+| SimpleShot / multi-prototype / transductive NCM | +0.18 per-class recall → ≈0 joint | **poaching** — per-class recall is blind to stolen neighbours |
+| SVM head (fair, tuned) | −0.007 vs LR at 5× fit cost | multinomial coupling beats max-margin here |
+| MLP / kernel-feature heads | −0.01…−0.09 vs linear | geometry is linear; capacity only overfits |
+| Routing / source-eviction / union-mode | ≤ head alone | the head already beats deployed even on old modes |
+| Pseudo-label bank densification | ≤ +0.004 | confident pseudo-labels carry no new boundary information |
+| **Weekly-refit linear head (final)** | **+0.086 / +0.208** | native 180-way competition + accumulating real labels; stable classes rise; W1 slope positive |
+
+Why this pairing works: detection is tuned for **recall** because the head makes
+flags cheap to consume (10 labels each) and false flags harmless to accuracy; the
+head converts those labels efficiently because inter-class competition is resolved
+in one convex model rather than 180 fragile patches.
+
 ## 4. The results
 
 ![grand comparison](figs/repair/fig_grand_comparison.png)
