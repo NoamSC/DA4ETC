@@ -251,11 +251,18 @@ respond, and that the gap between drift's smooth aggregate appearance and its ac
 per-class structure is what makes global adaptation hurt more often than help. The
 smooth, year-long accuracy curve averages over many small, separate changes. Each
 application keeps its learned signature for weeks or months, then
-shifts its packet sizes and timings in a single step --- abrupt at the dataset's
-weekly resolution --- and lands somewhere new in the model's latent space
-(Fig.~\ref{fig:hero},~Fig.~\ref{fig:density}) \cite{jancicka2024noms}. These jumps
-coincide with vendor-side changes and are therefore spread across the year, while
-the large majority of applications hold steady. The aggregate resembles one
+shifts its packet sizes and timings in a single step --- abrupt not only at the
+dataset's weekly resolution but at the \emph{daily} one: for the flagship jump
+(eset-edtd) the per-day median of reverse bytes halves across a single midnight ---
+and lands somewhere new in the model's latent space
+(Fig.~\ref{fig:hero},~Fig.~\ref{fig:density}) \cite{jancicka2024noms}. Fitting
+step-versus-ramp models to every degraded class shows the step shape is dominant but
+not universal: $77\%$ of degraded classes ($80\%$ of the lost $F_1$ mass) are
+step-like, the rest transition gradually over $\ge 8$ weeks --- so the regime is
+\emph{predominantly} abrupt. The jumps are consistent with vendor-side changes (the
+dataset's per-week collection ratios show no step at any jump week, ruling out the
+sampling tiers as the cause, and the jumped classes are not disproportionately small)
+and are spread across the year, while the large majority of applications hold steady. The aggregate resembles one
 continuous global drift, but it is in fact the superposition of discrete,
 asynchronous, per-class shifts --- a regime we call \emph{discrete per-class drift},
 which the coarse accuracy curves typically used to study ETC drift smooth out of
@@ -650,6 +657,10 @@ control settles that this is alignment, not a retraining artifact: with the
 adversarial objective removed but the identical per-week training kept, the gain
 over the frozen source collapses to $+0.007$, so the alignment objective itself
 contributes the remaining $+0.058$ (positive in 42 of 44 forward weeks). The
+alignment gain is moreover \emph{event-locked}: splitting the same stream at the
+sensor change, alignment contributes $+0.001$ over the pre-event weeks and $+0.071$
+after it ($p\!\approx\!10^{-8}$) --- global correction pays exactly when, and only
+when, a global event exists to align to. The
 gradient methods, by contrast, induce \emph{negative} transfer on every source ---
 the global parameter update damages the stable majority whether or not the shift is
 global --- and are confirmed across five seeds. As elsewhere, the 10\% sample makes
@@ -999,7 +1010,11 @@ entropy and the MFWDD-style detector at every Macro-$F_1$ cutoff we tried
 ($\{0.55,0.60,0.65\}$), so the advantage is not cherry-picked to one threshold.
 With only 36 week-level clusters the 95\% confidence intervals are wide and the
 BBSE and uncorrected bands overlap, so we rest the claim on the consistent
-point-estimate ordering rather than on interval separation.
+point-estimate ordering rather than on interval separation. For completeness, the
+ordering is metric-dependent at extreme operating points: at FAR@95 on this stream
+the uncorrected residual is the better trigger ($0.79$ vs $0.87$) --- the
+correction's value is in ranking (AUROC) and in label-shift robustness
+(Sec.~\ref{sec:robustness}), not at every cutoff.
 
 \begin{table}[t]
 \caption{Statistical rigor on the Week-16 forward viral stream (block bootstrap,
@@ -1188,9 +1203,16 @@ prices this: ours spends $2.5$--$26$k labels/yr (${\le}0.32\%$ of one retrain), 
 the only way to do better --- a full catalogue retrain, MFWDD-triggered or scheduled
 (identical at equal cadence, since a global detector cannot name the broken class) ---
 costs \emph{millions} of fresh labels, increasingly hard to source as Encrypted Client
-Hello erodes the server-name side-channel they depend on. UDA/TTA spends nothing and
-moves accuracy $\le0$ (Sec.~\ref{sec:negtransfer}). Ours is the only sub-million-label
-strategy that helps rather than harms, in both regimes.
+Hello erodes the server-name side-channel they depend on (ECH raises the cost of
+\emph{our} labels too --- the asymmetry that survives is the three-orders-of-magnitude
+count, not label-freeness). Test-time adaptation spends nothing and moves accuracy
+$\le0$ (Sec.~\ref{sec:negtransfer}); the one zero-label exception is the
+DANN-\emph{diagonal} in the Week-1 regime ($0.670$, Table~\ref{tab:nt_merged}), which
+matches our $K{=}50$ row there --- but it buys that with $52$ adversarial GPU retrains
+per year with transductive access to each week, its gain is alignment to the single
+\emph{global} sensor event ($\lambda{=}0$ control), and in the clean regime it is
+neutral; it is not a per-class maintenance strategy. Among deployable sub-million-label
+strategies, ours is the only one that helps rather than harms in both regimes.
 
 \begin{table}[t]
 \centering
@@ -1259,8 +1281,13 @@ Full-recovery ceiling$^{\,e}$         & ---     & $0.883$ \\
 \\[2pt]
 \footnotesize{Ground truth: $1847$ degraded class-weeks / $266$ episodes ($136/180$
 classes) Week-16; ${\sim}110$ classes flagged/week Week-1. Each ours $K{=}50$ budget
-\emph{includes} acting on the false alarms.
-$^{a}$DANN fwd $\Delta\mathrm{acc}{=}{+}0.006$ (Week-16); TENT/CoTTA negative (Table~\ref{tab:nt_merged}).
+\emph{includes} acting on the healthy-class false alarms; the most conservative
+accounting ($K$ for \emph{every} flagged class-week, gray-zone cells included) raises
+it to ${\sim}143$k/yr (W16) / ${\sim}319$k (W1) --- still ${\lesssim}2$--$4\%$ of one
+retrain, so the orders-of-magnitude contrast is accounting-invariant.
+$^{a}$TENT/CoTTA negative on both sources; Week-16 DANN $\Delta\mathrm{acc}{=}{+}0.006$;
+the Week-1 DANN-\emph{diagonal} exception ($0.670$, $52$ transductive GPU retrains/yr)
+is discussed in the text (Table~\ref{tab:nt_merged}).
 $^{b}$Higher-threshold point: ${\le}0.014$ quality loss for a much smaller budget; a
 \emph{lower} threshold is dominated (only adds false-alarm labels, the default point
 already repairs every repairable class).
@@ -1277,10 +1304,12 @@ re-experience a past sensor change as it ages).}
 
 \paragraph{How far can the same labels go? A weekly-refit linear head.} The few-shot
 prototype repair above is deliberately minimal; the same detect-and-label loop can
-spend its labels far better. The frozen \emph{embedder} is not the bottleneck: every
-teleported class remains almost perfectly \emph{linearly} separable from its confuser
-in the frozen embedding (oracle two-class AUC $0.996$), so degradation is a
-\emph{decision-layer} problem. Exploiting this, we replace the per-class prototype
+spend its labels far better. The frozen \emph{embedder} is largely not the
+bottleneck: every worst teleported class remains almost perfectly \emph{linearly}
+separable from its specific confuser in the frozen embedding (oracle pairwise AUC
+$0.996$; pairwise separability does not guarantee full $180$-way separability, and a
+small embedder-level residual remains on degraded classes), so degradation is
+primarily a \emph{decision-layer} problem. Exploiting this, we replace the per-class prototype
 patches with a single multinomial \emph{linear head}, refit weekly (a warm-started
 convex fit, seconds--minutes) on exactly the labels the loop already owns: the source
 week plus every previously purchased $K$-shot batch, extended by an upgraded flag rule
@@ -1293,14 +1322,16 @@ classifier this lifts catalogue macro-$F_1$ by $+0.086$ (Week-16) and $+0.208$
 retrain) --- roughly $3\times$ the value of the prototype repair at a comparable
 budget --- while the
 never-flagged classes also \emph{rise} and the Week-1 trajectory trends \emph{upward}
-as the label bank compounds, in contrast to every decaying alternative. Two honest
+as the label bank compounds, in contrast to every decaying alternative. All design
+choices, including the recall-tuned threshold, were developed on the Week-16 stream;
+the Week-1 result is a selection-untouched confirmation. Two honest
 qualifications: the head needs ${\sim}2$ months of accumulated drift to overtake the
 deployed classifier (before that its refit is fed too little; on the short
 CESNET-QUIC22 horizon it does not yet pay), and the label cost is per flagged
 class-week rather than per episode. This does not change the paper's claim --- it
-sharpens it: with drift being discrete, per-class, and linearly separable in a frozen
-representation, \emph{maintenance reduces to bookkeeping labels for a linear head},
-not to retraining representations.
+sharpens it: on this dataset, with drift discrete, per-class, and linearly separable
+in a frozen representation, \emph{maintenance largely reduces to bookkeeping labels
+for a linear head}, not to retraining representations.
 
 %==============================================================================
 \section{Conclusion and Future Work}
