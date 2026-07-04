@@ -125,7 +125,18 @@ performance frontier (`fig_labels_vs_performance`).*
   universal linear-probe gap — same on both datasets). So on un-drifted classes keep
   deployed; swap in the head only where degradation is flagged. On CESNET's all-drifted
   benchmark this reduces to replace-everywhere; on a timeline with un-drifted stretches
-  (closed-world early windows) routing is required. (Ref: HEAD_DEFICIT_INVESTIGATION.)
+  (closed-world early windows) routing is required. (Ref: HEAD_DEFICIT_INVESTIGATION,
+  fig_routing_rationale.)
+- **The detector has two roles with opposite cost asymmetries — decouple them
+  ("buy broadly, deploy conservatively"):** (i) *where to buy labels / train the head*
+  wants high **recall** (catch every degraded class; over-flagging only costs the cheap
+  label budget); (ii) *when to override the deployed prediction* wants high **precision**
+  (over-flagging a healthy class routes it to the weaker head and costs accuracy — the
+  linear-probe gap). Using one threshold for both is the mistake: a high-precision set
+  for *training* starves the head of drift labels (degraded gain went negative in a
+  same-threshold run). The operating point: train on the high-recall flags, route on the
+  high-precision flags. This is a transferable operational principle, not a per-dataset
+  hack — and it's the crisp method contribution the reframe should foreground.
 - **What we rejected (with evidence):** NCM-only prototype repair (saturates +0.026),
   SVM/MLP/kernel heads (linear is enough), pseudo-label densification, recall-promotion
   (poaches neighbors — joint-validation mandatory), source-eviction/union routing.
