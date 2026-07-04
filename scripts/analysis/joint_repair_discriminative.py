@@ -107,6 +107,9 @@ def main():
                     help="multinomial: warm-start the head across weeks/seeds (week-N coefs "
                          "initialize week-N+1; max_iter 30 after the first fit). ~10x faster; "
                          "the head barely changes between weeks so the optimum is adjacent.")
+    ap.add_argument('--max_iter', type=int, default=200,
+                    help="multinomial (non-fast path): LR max_iter for the fresh per-week "
+                         "fit. Raise (e.g. 500) to guarantee convergence for --fast audits.")
     ap.add_argument('--C', type=float, default=1.0, help="LR/SVM inverse-reg (lower=more margin; helps at small K)")
     ap.add_argument('--recent_weeks', type=int, default=3, help="# of recent prior weeks for --neg recent_conf")
     ap.add_argument('--neg', choices=['background', 'confuser', 'confuser_bg',
@@ -311,7 +314,7 @@ def main():
                         clf = _HEAD; clf.fit(Xb, yb)
                     clf.max_iter = 30   # subsequent weeks start from the adjacent optimum
                 else:
-                    clf = LogisticRegression(max_iter=200, C=args.C, class_weight='balanced',
+                    clf = LogisticRegression(max_iter=args.max_iter, C=args.C, class_weight='balanced',
                                              solver='lbfgs', n_jobs=-1).fit(Xb, yb)
                 pred = clf.predict(fe)
                 if args.route:
