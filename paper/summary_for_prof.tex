@@ -24,6 +24,7 @@ of labels a year. We show the drift is \emph{not} a slow global change but a set
 local, we can (i)~\textbf{detect} which application broke, \emph{without any labels}, and
 (ii)~\textbf{repair} only that application from a few dozen labels---keeping the model
 healthy over a year at roughly \textbf{0.3\% of one full retrain's labeling cost}.
+For the bottom line in one picture, see Figure~\ref{fig:maint}.
 
 \section{The problem}
 A model trained on one week and then frozen loses accuracy steadily over the following
@@ -73,14 +74,14 @@ correction does not beat doing nothing under discrete per-class drift.}
 \end{figure}
 
 \section{What we do}
-\paragraph{Detection (no labels).} For each application $c$ we look only at the samples the
-model \emph{predicts} to be $c$ (its ``region''), and ask whether their prediction entropy
-is higher than it \emph{should} be if nothing but the traffic volume had changed. Two kinds
-of change must be told apart: a shift in a class's \emph{signature} (a feature shift---this
-breaks the model and must be caught) versus a shift in its \emph{volume} (a label shift---
-harmless, must be ignored). A raw entropy rise cannot tell them apart, because a confuser
-application simply growing in volume also pushes more of its (uncertain) samples into
-region~$c$ and raises the entropy there---legitimately.
+\paragraph{Detection (no labels).} For each application $c$ define its \emph{region}: the
+set of samples the model \emph{predicts} to be $c$. We ask whether the prediction entropy
+in that region is higher than it \emph{should} be if nothing but the traffic volume had
+changed. Two kinds of change must be told apart: a shift in a class's \emph{signature}
+(a feature shift---this breaks the model and must be caught) versus a shift in its
+\emph{volume} (a label shift---harmless, must be ignored). A raw entropy rise cannot tell
+them apart, because a confuser application simply growing in volume also pushes more of its
+(uncertain) samples into region~$c$ and raises the entropy there---legitimately.
 
 Black-Box Shift Estimation (BBSE) predicts exactly that legitimate rise. From the
 reference week we keep the confusion matrix $C_{kc}=P(\text{pred}=c\mid\text{true}=k)$ and
@@ -98,15 +99,25 @@ w_{kc}(t)\;\propto\;\hat\pi_t[k]\,C_{kc}.
 volumes changed.'' If a confuser merely grew, observed and expected rise together and
 $R_c(t)\!\approx\!0$; only when class $c$ is genuinely breaking---its own samples becoming
 uncertain or misrouted beyond what volume shifts explain---does the observed entropy
-exceed the expected, and $R_c(t)$ rises. Across all classes and weeks, $R_c(t)$ tracks the
-model's \emph{hidden} per-class $F_1$ almost perfectly ($\rho=-0.988$), while staying flat
-under benign volume swings. A class is flagged when its residual crosses a threshold.
+exceed the expected, and $R_c(t)$ rises. It rises as the model's \emph{hidden} per-class
+$F_1$ falls, while staying flat under benign volume swings. A class is flagged when its
+residual crosses a threshold.
 
-\paragraph{Repair (few labels).} When a class is flagged, we ``buy'' a few dozen labels of
-\emph{only} that class from the current week and recompute its decision from them. Healthy
-classes are left untouched. Diagnosis $+$ targeted repair replace indiscriminate global
-retraining with a label-free, per-class procedure that acts only where the model has
-actually broken.
+Two extra rules make the flagging robust. If a class's region \emph{empties out}---too few
+samples are predicted to it for the residual to be defined---we flag it directly, since a
+class that has stopped being predicted is exactly the case a pure entropy signal misses.
+And once a class is flagged it \emph{stays} flagged until its residual returns below a lower
+release level: a break persists until the class is actually repaired, so we do not
+prematurely declare it healthy.
+
+\paragraph{Repair (few labels).} The model classifies in a frozen feature space by
+comparing each sample to a per-class \emph{prototype}---the average embedding of that
+class. When a class is flagged, we buy a few dozen labels of \emph{only} that class from
+the current week and recompute \emph{just that class's prototype} from them---its new
+location in feature space---leaving every other class's prototype fixed. No network weights
+are retrained; only the broken class's reference point moves. Diagnosis $+$ this targeted,
+label-free, per-class update replace indiscriminate global retraining and act only where
+the model has actually broken.
 
 \section{How good is it}
 \textbf{Detection.} On our multimodal backbone the monitor matters most under \emph{benign}
@@ -120,8 +131,7 @@ does this label-free.
 the frozen model decays, and both global test-time adaptation (CoTTA) and per-week global
 alignment (DANN) do worse than doing nothing (Fig.~\ref{fig:maint}). It reaches this at
 $\sim\!2.5$--$26$k labels per year, against roughly $8$M for a single full retrain
-(about $0.3\%$). \emph{(Headline accuracy metric still to be fixed---likely accuracy a set
-time after the last training, not a yearly mean.)}
+(about $0.3\%$).
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.98\linewidth]{fig_maintenance_strategies.png}
@@ -134,9 +144,11 @@ ceiling at a tiny fraction of its labels. DANN (global per-week alignment) and C
 \label{fig:maint}
 \end{figure}
 
-\appendix
+\clearpage
+\begin{center}\Large\textbf{Appendices}\end{center}
+\medskip
 
-\section{Label-shift estimator robustness}
+\section*{Appendix A: Label-shift estimator robustness}
 The correction term in Section~3 needs an estimate of the current class proportions
 $\hat\pi_t$, produced by a label-shift estimator. One might worry the method rides on
 picking the right estimator. It does not. We swapped in four standard estimators---BBSE,
@@ -151,18 +163,14 @@ we use the hard-label version. \emph{BCTS} calibration is a near-no-op here: the
 temperature is $\approx 1$ (the source model is already well-calibrated), so
 bias-corrected calibration changes almost nothing.
 
-\section{Repair bake-off}
+\section*{Appendix B: Repair bake-off}
 We compared four repair rules: SimpleShot, multi-prototype, nearest-class-mean (NCM), and
-a linear head. The instructive result is a negative one, about how to \emph{measure}
-repair.
-
-Per-class recall metrics are \textbf{poaching-blind}. A repair can raise the recall of the
-class it targets by stealing predictions from its neighbours: the neighbours' recall
-falls, but a metric that looks only at the target class reports a win. \textbf{SimpleShot}
-is the clean example---measured on the repaired class alone it gains \textbf{$+0.18$
-recall}, which looks excellent. Under \emph{joint} validation (scoring all classes
-together, so stolen predictions count against the neighbours) that gain
-\textbf{evaporates}: it falls back to roughly the NCM baseline. The lesson: always
-validate repair jointly over all classes---a per-class-recall win can be pure poaching.
+a linear head. Per-class recall---the recall of the repaired class alone---is a misleading
+way to score them. A repair can raise the target class's recall by taking predictions away
+from its neighbours; the neighbours' recall falls, but a metric that looks only at the
+target class reports a gain. \textbf{SimpleShot} shows this: on the repaired class alone it
+gains \textbf{$+0.18$ recall}, but under \emph{joint} validation---all classes scored
+together, so predictions taken from neighbours count against them---that gain falls back to
+roughly the NCM baseline. We therefore report all repair results under joint validation.
 
 \end{document}
