@@ -1,0 +1,112 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\graphicspath{{../figs/}{../figs/repair/}{../figs/critics/}}
+\setlength{\parskip}{4pt}
+\title{\vspace{-1.5cm}Maintaining Encrypted-Traffic Classifiers Without Labels:\\
+Detecting and Repairing \emph{Discrete Per-Class} Drift}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\vspace{-1cm}
+
+\noindent\textbf{Claim.} A deployed encrypted-traffic classifier slowly loses accuracy as
+applications change. The usual fix---relabel and retrain the whole model---costs millions
+of labels a year. We show the drift is \emph{not} a slow global change but a set of
+\emph{discrete, per-class jumps} that happen at different times. Because each break is
+local, we can (i)~\textbf{detect} which application broke, \emph{without any labels}, and
+(ii)~\textbf{repair} only that application from a few dozen labels---keeping the model
+healthy at about \textbf{0.3\% of a full retrain's labeling cost}.
+
+\section{The problem}
+A model trained on one week and then frozen loses accuracy steadily over the following
+year. In deployment there are no ground-truth labels, so an operator cannot see the loss,
+measure it, or tell \emph{which} application is responsible. The standard response
+(relabel + retrain everything) is expensive and getting harder: Encrypted Client Hello
+removes the server-name field that these datasets are auto-labeled from, so labels are
+becoming scarce. We therefore need a method that works \emph{without labels} and reports
+\emph{per application}.
+
+\section{Key finding: the drift is discrete and per-class}
+Each application keeps a stable signature for months, then jumps to a new one and stays
+there---a ``teleportation.'' Different applications jump at \emph{different} times
+(Fig.~\ref{fig:onset}); \textbf{77\% of degraded classes are step-like}, not gradual.
+This explains why global adaptation fails: methods like DANN, TENT and CoTTA assume a
+single global shift, so they cause \emph{negative transfer}---accuracy no better than
+doing nothing, often worse (Fig.~\ref{fig:dann}). A causal check confirms it: global
+alignment helps only around the one week with a genuine global sensor event
+($+0.001$ before that week vs.\ $+0.071$ after).
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\linewidth]{fig_drift_onset_cesnet.png}
+\caption{\textbf{Drift is discrete and asynchronous.} Each row is a class; colour is how
+far it has moved from its reference signature; rows are sorted by \emph{when} the class
+jumps. The staircase = different classes teleport at different times (not one global
+drift).}
+\label{fig:onset}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.78\linewidth]{dann_vs_vanilla_acc_vs_week_future.png}
+\caption{\textbf{Global adaptation does not help.} DANN (a global domain-alignment method,
+retrained on each target week) vs.\ the frozen source model, forward in time. Global
+correction does not beat doing nothing under discrete per-class drift.}
+\label{fig:dann}
+\end{figure}
+
+\section{What we do}
+\textbf{Detection (no labels).} For each class we take the samples the model \emph{predicts}
+to that class and compare their prediction entropy against what a label-shift estimator
+(BBSE) says it should be if only the traffic \emph{volume} had changed. The corrected
+residual rises when the model is genuinely wrong and stays silent when only the mix of
+apps changed. It tracks the model's hidden per-class $F_1$ almost perfectly
+($\rho=-0.988$).
+
+\noindent\textbf{Repair (few labels).} When a class is flagged, we buy a few dozen labels
+of \emph{only} that class and recompute its decision from them. Healthy classes are left
+untouched. Diagnosis + targeted repair replace indiscriminate global retraining.
+
+\section{How good is it}
+\textbf{Detection.} 2.8\% false alarms at 90\% detection---a \textbf{22$\times$} reduction
+over a global feature-distance detector (61\%). \textbf{Maintenance.} Our method keeps
+accuracy close to a full retrain while spending \textbf{3--4 orders of magnitude fewer
+labels} (Table~\ref{tab:cost}), and holds nearly flat over the year while the frozen model
+decays (Fig.~\ref{fig:maint}).
+
+\begin{table}[H]\centering
+\caption{Labeling cost vs.\ maintained accuracy over a forward year (CESNET-TLS-Year22).
+Ours reaches near-retrain accuracy at a tiny fraction of the labels.}
+\label{tab:cost}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Strategy} & \textbf{Labels / year} & \textbf{Mean accuracy}\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Degraded-regime source}}\\
+Do nothing (frozen model)      & $0$      & $0.603$\\
+\textbf{Ours} (few-shot)       & $\sim\!3$--$26$k & $0.654$--$0.668$\\
+Full retrain (2$\times$/yr)    & $\sim\!17$M & $0.750$\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Clean-regime source}}\\
+Do nothing (frozen model)      & $0$      & $0.796$\\
+\textbf{Ours} (few-shot)       & $\sim\!2.5$--$25$k & $0.809$--$0.811$\\
+Full retrain (6$\times$/yr)    & $\sim\!50$M & $0.856$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\linewidth]{fig_maintenance_strategies.png}
+\caption{\textbf{Maintenance over a year, two source weeks.} Macro-$F_1$ vs.\ week for
+each strategy. ``Ours'' (green) stays near the top at a tiny label budget; the deployed
+model (red) decays; test-time adaptation (CoTTA) does negative transfer; weekly full
+retrain is the expensive ceiling.}
+\label{fig:maint}
+\end{figure}
+
+\end{document}
