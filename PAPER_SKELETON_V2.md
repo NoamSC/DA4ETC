@@ -153,38 +153,53 @@ performance frontier (`fig_labels_vs_performance`).*
 - **Detection quality** (AUROC/FAR table; robustness to label-shift severity).
 - **Negative transfer of global UDA/TTA** (tab:nt_merged) — the anti-global evidence;
   DANN-diagonal Week-1 exception carried honestly (0.670 at 52 GPU retrains/yr).
-- **Second dataset (closed-world, anonymized) — DRIFT-TYPE DEPENDENCE [HONEST CURRENT
-  STATE; K=50 probe pending; earlier "ours wins" call was PREMATURE — it came from an
-  optimistic IID-store diagnostic, not the real end-to-end run].** What is solid vs open:
-  - **SOLID — detection transfers:** the label-free BBSE monitor *correctly detects* the
-    closed-world degradation (`fig_allot_monitor_auroc`). The "know WHEN/WHICH broke"
-    half of the thesis reproduces on the second dataset.
-  - **SOLID — does no harm:** at K=10 the routed repair is neutral on healthy windows
-    (early +0.006, quarter −0.003, vs replace-everywhere's −0.12 and CoTTA's −0.10/−0.15).
-  - **THE HONEST FINDING — frozen-head repair does NOT recover the closed-world degraded
-    regime at K=10 (−0.03 to −0.05).** Unlike CESNET's teleportation drift (which frozen
-    few-shot repair *does* fix, +0.086/+0.208), the closed-world degradation is
-    **feature-level**: only full network **retrain recovers it (+0.10–0.20)**. A frozen
-    linear head carries an intrinsic ~0.10 penalty vs the end-to-end network. An
-    IID-store upper-bound diagnostic (0.718 ≈ retrain 0.729) shows recovery is possible
-    *in principle*, but the real 10-shot, full-window repair does not achieve it — the
-    generalization gap from 10 real shots is the wall. **K=50 probe decides:** if it
-    closes the gap → budget limit (ours works with more labels); if not → fundamental
-    (feature-level drift needs embedder updates).
-  - **The reframed message (robust either way):** *the right maintenance response depends
-    on the drift TYPE.* When drift stays in the embedding manifold (CESNET teleportation),
-    cheap label-free monitor + few-shot frozen repair suffices. When drift is feature-level
-    (closed-world), the monitor STILL tells you when/which to fix, but the fix must be a
-    (targeted) retrain, not a frozen-head patch. Our contribution is the **monitor that
-    tells you which regime you're in and when to pay** — not a universal cheap repair.
-    This is a *scoping* result that strengthens honesty; it does NOT contradict the thesis
-    (drift is discrete + per-class on both; detection is label-free on both).
-- **Cross-dataset transfer levers explored (method/discussion; several helped, none
-  sufficient at K=10):** decouple train-scope (recall) vs route-scope (precision);
-  eviction of stale source samples; fresh head refit (CESNET's `--fast` 30-iter warm-start
-  under-converges under strong drift — see also the CESNET verify, task 43); paid-bank-off
-  to stop false-alarm shots re-polluting the head. These are honest engineering findings
-  about *why* frozen repair is hard under feature-level drift.
+- **Second dataset (closed-world, anonymized) — DRIFT-TYPE DEPENDENCE [FINAL, both
+   critics reviewed; numbers reproduce exactly — protocol critic full PASS].** The
+   closed-world contribution is the **MONITOR transfers, the frozen-head REPAIR does
+   not** — an honest scoping / drift-heterogeneity result, not a "ours wins" result.
+  - **SOLID — detection transfers.** Quote the **viral-regime AUROC** (asymmetric
+    label-shift stress), where BBSE = **0.890 (early) / 0.879 (quarter)** vs uncorrected
+    0.710/0.793 and MFWDD 0.586/0.633 — the real "ignore benign volume shift" advantage.
+    NOT the clean-regime AUROC (=1.0 for every detector — trivial, resampling preserves
+    entropy order). Disclose FAR@90 = 0.26/0.32 (detection under adversarial label shift
+    is imperfect, unlike CESNET's 2.8%). Integrity checks pass: the monitor fires on the
+    SAME windows (F1<0.57 ⇒ windows 23+) the repair fails to fix, and calibration uses
+    healthy reference only (no leakage).
+  - **Retrain recovers the degraded regime** — quote the **PAIRED** gain (matched
+    windows): early **+0.150**, quarter **+0.161** on degraded windows (per-window up to
+    +0.207), ≈neutral on healthy. Do NOT use the mean-of-means 0.684-vs-0.586 (different
+    window sets — sparse retrain n≈9-12 vs deployed n=47; misleading). Retrain is a fair
+    upper bound (train w−1, eval w, same rows, same Feb/Mar domain).
+  - **Ours (frozen-head few-shot) is DOMINATED on this dataset — the honest negative.**
+    At K=10: healthy ≈0 *as a mean* but the worst healthy window loses −0.055 (detector
+    over-flags near the 0.57 boundary → disclose the tail, don't claim a blanket "no
+    harm"); degraded is mildly negative (−0.03 to −0.05). At K=50 degraded rises to ≈0.00
+    — but K=50 buys **3350–4050 labels/window**, which is NOT few-shot and voids the
+    label-efficiency framing. Net: **there is no tested budget where ours is the right
+    choice here** — dominated by *deployed* (cheaper, ≥ as good) on healthy windows and by
+    *retrain* on degraded. It only avoids the *large* CoTTA-style negative transfer
+    (−0.16/−0.12 degraded, −0.24/−0.15 healthy). State this plainly.
+  - **DROP the "IID-store upper bound 0.718"** — it was a train/test-leaked, unsaved
+    diagnostic (critic-confirmed contaminated); the legitimate recoverability evidence is
+    the *retrain* curve. Say "ours plateaus at ≈neutral across the budgets we tested
+    (K=10, K=50)", NOT "at any budget."
+  - **The message (robust):** *match the maintenance response to the drift TYPE.* CESNET
+    teleportation drift stays in the frozen embedding manifold → cheap monitor + few-shot
+    frozen repair recovers it. Closed-world drift is **feature-level** → the monitor STILL
+    detects it label-free (0.89/0.88 viral) and tells you *when/which* broke, but the fix
+    must be a (targeted) **retrain**, not a frozen-head patch. The transferable
+    contribution is the **label-free monitor that says when to pay for a retrain** — not a
+    universal cheap repair.
+  - **Disclosures (protocol critic):** DANN = single frozen model per slice (not
+    per-window transductive); CoTTA = bs256 (favorable variant); retrain = optimistic
+    one-window lag; retrain-sparse plotted as real points every ~4th window.
+- **Cross-dataset transfer levers explored (method/discussion; several helped, none made
+  few-shot frozen repair recover feature-level drift):** decouple train-scope (recall) vs
+  route-scope (precision); eviction of stale source samples; fresh head refit (CESNET's
+  `--fast` 30-iter warm-start under-converges under strong drift — but the CESNET verify,
+  task 43, confirms `--fast`≈fresh on CESNET, so CESNET numbers are unaffected);
+  paid-bank-off. Honest engineering findings about *why* frozen repair is hard under
+  feature-level drift — they narrow the gap but do not close it, which is the point.
 - **Two distinct reasons a frozen head underperforms** (do NOT conflate): (i)
   in-distribution **linear-probe gap** (~0.09, real at convergence → routing); (ii) on
   feature-level drift, the frozen embedder **cannot represent the post-drift class** well

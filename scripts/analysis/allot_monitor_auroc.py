@@ -386,12 +386,16 @@ def main():
                             label=f'{label} (AUROC={auc:.3f})')
             ax.set_xlim(-0.02, 1.02); ax.set_ylim(-0.02, 1.02)
             ax.set_xlabel('False Alarm Rate'); ax.set_ylabel('Detection Rate')
-            ax.set_title(f'{slice_name}  [{regime}]', fontweight='bold')
+            # ANONYMIZED panel title (no dataset name; slice -> neutral source label)
+            src_label = {'early_eq': 'Early source', 'quarter_eq': 'Quarter source'}.get(
+                slice_name, slice_name)
+            ax.set_title(f'{src_label}  [{regime}]', fontweight='bold')
             ax.legend(fontsize=8.5, loc='lower right')
             ax.grid(True, alpha=0.25)
             ax.spines['top'].set_visible(False); ax.spines['right'].set_visible(False)
-    fig.suptitle('ALLOT label-free monitor: genuine multi-month covariate degradation '
-                 'vs benign volume volatility', fontsize=13, fontweight='bold')
+    fig.suptitle('Closed-world dataset (anonymized) — label-free monitor: genuine multi-month '
+                 'covariate degradation vs benign volume volatility',
+                 fontsize=13, fontweight='bold')
     plt.tight_layout(rect=[0, 0, 1, 0.97])
     fig.savefig(fig_dir / 'fig_allot_monitor_auroc.png', dpi=180, bbox_inches='tight')
     plt.close(fig)
