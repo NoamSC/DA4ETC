@@ -142,8 +142,17 @@ performance frontier (`fig_labels_vs_performance`).*
 - **Detection quality** (AUROC/FAR table; robustness to label-shift severity).
 - **Negative transfer of global UDA/TTA** (tab:nt_merged) — the anti-global evidence;
   DANN-diagonal Week-1 exception carried honestly (0.670 at 52 GPU retrains/yr).
-- **Second dataset (closed-world, anonymized):** same discrete-drift structure, same
-  detect+repair gains [PENDING final numbers] — external validity.
+- **Second dataset (closed-world, anonymized):** same discrete-drift structure; the
+  mechanism **transfers and does no harm, with modest recovery** [PENDING final: ~zero
+  harm on healthy windows, ~+0.013 on degraded at the bleed-matched v4 operating point].
+  Honest framing — NOT "big gains like CESNET": the gains are modest *because* the
+  closed-world frozen embedder has a larger linear-probe gap, and we say so. Two
+  cross-dataset transfer principles surface here and belong in the method/discussion:
+  (a) **route** the head (don't replace-everywhere) when the eval range has un-drifted
+  windows; (b) pick the detector operating point by **bleed-matching** to the reference
+  dataset, not by copying the raw threshold (v5's 0.24 bleed harms healthy windows on
+  the closed-world set; bleed-matched v4 at 0.11 does not). This is external validity
+  *and* a principled-transfer contribution, not a weakness to hide.
 
 ## 7. Discussion & limitations
 - **The label-probe gap** as an inherent cost of frozen-embedder repair; when routing
