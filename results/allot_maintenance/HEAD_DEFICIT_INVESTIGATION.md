@@ -3,22 +3,29 @@
 *2026-07-04. Triggered by: routing (not replace-everywhere) was needed on Allot,
 unlike CESNET. Question: is that a bug/artifact, or a real property?*
 
-## UPDATE 2026-07-04 (later): a SECOND, distinct issue found on DEGRADED windows
+## UPDATE 2026-07-04 (later) — CORRECTED: frozen-head repair does NOT recover Allot's
+## feature-level degraded regime at K=10 (an interim "wins" call was premature)
 
 This document analyzed the **in-distribution** (zero-drift) linear-probe gap and
-correctly concluded routing is needed on healthy windows. But it did NOT test
-degraded-window recovery with a converged fresh fit. Subsequent debugging found a
-**second, independent issue** that was crippling degraded recovery: the pipeline's
-`--fast` warm-start capped the LR head at **30 iterations**, which cannot converge
-under the closed-world set's strong per-window drift → the head replayed pre-drift
-predictions → ~0 degraded recovery. **Fresh `max_iter=300` fixes it**; degraded
-windows then recover +0.07–0.14 at K=10, and the frozen-head UPPER BOUND (0.718 on
-quarter w30) ≈ retrain (0.729), proving the frozen features are adequate (the
-drift-heterogeneity/feature-ceiling hypothesis is REJECTED). So there are TWO distinct
-reasons a frozen head can underperform, needing DIFFERENT fixes:
-1. **in-distribution linear-probe gap** (~0.09, real at convergence) → *routing*;
-2. **degraded-window under-convergence** (`--fast` 30-iter cap) → *fresh refit*.
-Do not conflate them. Full fix set: decouple train/route + eviction + fresh fit.
+correctly concluded routing is needed on healthy windows. On DEGRADED windows the story
+took a detour: a mid-investigation claim that fresh-fit made ours recover (+0.07–0.14)
+was PREMATURE — it came from an optimistic **IID-store diagnostic**, not the real
+end-to-end 10-shot run. The honest state:
+- The **BBSE monitor still detects** the Allot degradation correctly (`fig_allot_monitor_auroc`).
+- At **K=10 the routed repair does NOT recover** the degraded regime (−0.03 to −0.05);
+  it only "does no harm" on healthy windows.
+- Interim fixes (decouple recall/precision; evict stale source samples; fresh head refit
+  vs `--fast` 30-iter warm-start; paid-bank-off) each helped but NONE made K=10 recover.
+- The Allot degradation is **feature-level**: only full network **retrain recovers it
+  (+0.10–0.20)**; a frozen linear head has ~0.10 intrinsic penalty. The IID-store upper
+  bound (0.718 ≈ retrain 0.729) shows recovery is possible *in principle*, but real
+  few-shot generalization does not reach it.
+- **K=50 probe pending:** closes gap → budget limit; not → fundamental feature ceiling.
+- Contrast CESNET's teleportation drift, which frozen few-shot repair DOES fix.
+Reasons a frozen head underperforms: (i) in-distribution linear-probe gap (~0.09) →
+routing; (ii) on FEATURE-LEVEL drift, the frozen embedder can't represent the post-drift
+class well enough for few-shot recovery → needs retrain. The `--fast` under-convergence
+is a separate real gotcha (task 43 CESNET verify) but was NOT the Allot fix.
 
 ---
 
