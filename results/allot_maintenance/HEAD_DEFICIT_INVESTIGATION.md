@@ -3,7 +3,26 @@
 *2026-07-04. Triggered by: routing (not replace-everywhere) was needed on Allot,
 unlike CESNET. Question: is that a bug/artifact, or a real property?*
 
-## Verdict
+## UPDATE 2026-07-04 (later): a SECOND, distinct issue found on DEGRADED windows
+
+This document analyzed the **in-distribution** (zero-drift) linear-probe gap and
+correctly concluded routing is needed on healthy windows. But it did NOT test
+degraded-window recovery with a converged fresh fit. Subsequent debugging found a
+**second, independent issue** that was crippling degraded recovery: the pipeline's
+`--fast` warm-start capped the LR head at **30 iterations**, which cannot converge
+under the closed-world set's strong per-window drift → the head replayed pre-drift
+predictions → ~0 degraded recovery. **Fresh `max_iter=300` fixes it**; degraded
+windows then recover +0.07–0.14 at K=10, and the frozen-head UPPER BOUND (0.718 on
+quarter w30) ≈ retrain (0.729), proving the frozen features are adequate (the
+drift-heterogeneity/feature-ceiling hypothesis is REJECTED). So there are TWO distinct
+reasons a frozen head can underperform, needing DIFFERENT fixes:
+1. **in-distribution linear-probe gap** (~0.09, real at convergence) → *routing*;
+2. **degraded-window under-convergence** (`--fast` 30-iter cap) → *fresh refit*.
+Do not conflate them. Full fix set: decouple train/route + eviction + fresh fit.
+
+---
+
+## Verdict (in-distribution analysis — still correct, but see UPDATE above)
 
 **Nothing is bugged, and Allot is not fundamentally different.** The apparent
 "Allot needs routing / is different" is fully explained by two facts, neither
