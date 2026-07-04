@@ -95,7 +95,7 @@ def main():
     fig.colorbar(im, ax=axes, label='per-class drift (normalized to own max)',
                  fraction=0.025, pad=0.02)
     fig.suptitle('Discrete per-class drift on CESNET-TLS-Year22 — classes sorted by '
-                 'teleportation week (asynchronous onsets = the staircase)', fontsize=11)
+                 'teleportation week (asynchronous per-class onsets)', fontsize=11)
     for ext in ('png', 'pdf'):
         fig.savefig(ROOT / f'figs/repair/fig_drift_onset_cesnet.{ext}',
                     dpi=160 if ext == 'png' else None, bbox_inches='tight')

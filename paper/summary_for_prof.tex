@@ -2,6 +2,7 @@
 \usepackage[margin=1in]{geometry}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{amsmath}
 \usepackage{float}
 \usepackage{lmodern}
 \usepackage[T1]{fontenc}
@@ -22,7 +23,7 @@ of labels a year. We show the drift is \emph{not} a slow global change but a set
 \emph{discrete, per-class jumps} that happen at different times. Because each break is
 local, we can (i)~\textbf{detect} which application broke, \emph{without any labels}, and
 (ii)~\textbf{repair} only that application from a few dozen labels---keeping the model
-healthy at about \textbf{0.3\% of a full retrain's labeling cost}.
+healthy over a year at roughly \textbf{0.3\% of one full retrain's labeling cost}.
 
 \section{The problem}
 A model trained on one week and then frozen loses accuracy steadily over the following
@@ -37,75 +38,96 @@ becoming scarce. We therefore need a method that works \emph{without labels} and
 Each application keeps a stable signature for months, then jumps to a new one and stays
 there---a ``teleportation.'' Different applications jump at \emph{different} times
 (Fig.~\ref{fig:onset}); \textbf{77\% of degraded classes are step-like}, not gradual.
-This explains why global adaptation fails: methods like DANN, TENT and CoTTA assume a
-single global shift, so they cause \emph{negative transfer}---accuracy no better than
-doing nothing, often worse (Fig.~\ref{fig:dann}). A causal check confirms it: global
-alignment helps only around the one week with a genuine global sensor event
-($+0.001$ before that week vs.\ $+0.071$ after).
+
+This explains why \emph{global} adaptation fails: methods like DANN, TENT and CoTTA assume
+a single global shift, so they cause \emph{negative transfer}---accuracy no better than
+doing nothing, often worse (Fig.~\ref{fig:dann}). A causal check makes the point sharp.
+In week~10 the measurement pipeline changed (a new packet exporter that skips
+retransmitted packets), shifting the features of \emph{every} class at once---the one
+genuinely global event in the year. We measured DANN's alignment benefit (its macro-$F_1$
+gain over the frozen model) separately before and after that week: it added almost nothing
+in the weeks \emph{before} the event ($+0.001$ on average) but a clear amount in the weeks
+\emph{after} it ($+0.071$). In other words, global alignment pays off only when a truly
+global change has occurred; against the per-class jumps that dominate the rest of the year,
+it does not.
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.92\linewidth]{fig_drift_onset_cesnet.png}
-\caption{\textbf{Drift is discrete and asynchronous.} Each row is a class; colour is how
-far it has moved from its reference signature; rows are sorted by \emph{when} the class
-jumps. The staircase = different classes teleport at different times (not one global
-drift).}
+\caption{\textbf{Drift is discrete and asynchronous.} Each row is one application (class);
+each column is a week. Colour is the \emph{per-class drift}: the Euclidean (L2) distance
+between the class's mean embedding that week and its mean embedding in the reference week,
+normalised to that class's largest value over the year (pale $=$ near reference, dark $=$
+far). Rows are sorted by \emph{when} the class first jumps. Classes stay pale for months,
+then switch to dark and stay dark, at different times---discrete per-class drift, not one
+smooth global drift.}
 \label{fig:onset}
 \end{figure}
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.78\linewidth]{dann_vs_vanilla_acc_vs_week_future.png}
-\caption{\textbf{Global adaptation does not help.} DANN (a global domain-alignment method,
-retrained on each target week) vs.\ the frozen source model, forward in time. Global
+\caption{\textbf{Global adaptation does not help.} DANN---a standard global
+domain-alignment method that aligns source and target feature distributions, here
+retrained on each target week---vs.\ the frozen source model, forward in time. Global
 correction does not beat doing nothing under discrete per-class drift.}
 \label{fig:dann}
 \end{figure}
 
 \section{What we do}
-\textbf{Detection (no labels).} For each class we take the samples the model \emph{predicts}
-to that class and compare their prediction entropy against what a label-shift estimator
-(BBSE) says it should be if only the traffic \emph{volume} had changed. The corrected
-residual rises when the model is genuinely wrong and stays silent when only the mix of
-apps changed. It tracks the model's hidden per-class $F_1$ almost perfectly
-($\rho=-0.988$).
+\paragraph{Detection (no labels).} For each application $c$ we look only at the samples the
+model \emph{predicts} to be $c$ (its ``region''), and ask whether their prediction entropy
+is higher than it \emph{should} be if nothing but the traffic volume had changed. Two kinds
+of change must be told apart: a shift in a class's \emph{signature} (a feature shift---this
+breaks the model and must be caught) versus a shift in its \emph{volume} (a label shift---
+harmless, must be ignored). A raw entropy rise cannot tell them apart, because a confuser
+application simply growing in volume also pushes more of its (uncertain) samples into
+region~$c$ and raises the entropy there---legitimately.
 
-\noindent\textbf{Repair (few labels).} When a class is flagged, we buy a few dozen labels
-of \emph{only} that class and recompute its decision from them. Healthy classes are left
-untouched. Diagnosis + targeted repair replace indiscriminate global retraining.
+Black-Box Shift Estimation (BBSE) predicts exactly that legitimate rise. From the
+reference week we keep the confusion matrix $C_{kc}=P(\text{pred}=c\mid\text{true}=k)$ and
+the mean entropy $h^{\text{ref}}_{kc}$ of samples truly $k$ but predicted $c$. At week~$t$,
+BBSE estimates the current true class proportions $\hat\pi_t$ from the predicted-label
+counts, which tells us the expected mix of true classes now flowing into region~$c$. Our
+per-class signal is the gap between the observed entropy and this expected entropy:
+\[
+R_c(t)\;=\;\underbrace{\overline{H}_c(t)}_{\text{observed mean entropy in region }c}
+\;-\;\sum_k w_{kc}(t)\,h^{\text{ref}}_{kc},
+\qquad
+w_{kc}(t)\;\propto\;\hat\pi_t[k]\,C_{kc}.
+\]
+\emph{Intuition:} the subtracted term is ``how uncertain region $c$ should look if only the
+volumes changed.'' If a confuser merely grew, observed and expected rise together and
+$R_c(t)\!\approx\!0$; only when class $c$ is genuinely breaking---its own samples becoming
+uncertain or misrouted beyond what volume shifts explain---does the observed entropy
+exceed the expected, and $R_c(t)$ rises. Across all classes and weeks, $R_c(t)$ tracks the
+model's \emph{hidden} per-class $F_1$ almost perfectly ($\rho=-0.988$), while staying flat
+under benign volume swings. A class is flagged when its residual crosses a threshold.
+
+\paragraph{Repair (few labels).} When a class is flagged, we ``buy'' a few dozen labels of
+\emph{only} that class from the current week and recompute its decision from them. Healthy
+classes are left untouched. Diagnosis $+$ targeted repair replace indiscriminate global
+retraining with a label-free, per-class procedure that acts only where the model has
+actually broken.
 
 \section{How good is it}
-\textbf{Detection.} 2.8\% false alarms at 90\% detection---a \textbf{22$\times$} reduction
-over a global feature-distance detector (61\%). \textbf{Maintenance.} Our method keeps
-accuracy close to a full retrain while spending \textbf{3--4 orders of magnitude fewer
-labels} (Table~\ref{tab:cost}), and holds nearly flat over the year while the frozen model
-decays (Fig.~\ref{fig:maint}).
+\textbf{Detection.} At 90\% detection our monitor raises false alarms on only \textbf{2.8\%}
+of healthy class-weeks, versus \textbf{59.3\%} for a global feature-distance detector---
+about \textbf{21$\times$} fewer---and it does this label-free.
 
-\begin{table}[H]\centering
-\caption{Labeling cost vs.\ maintained accuracy over a forward year (CESNET-TLS-Year22).
-Ours reaches near-retrain accuracy at a tiny fraction of the labels.}
-\label{tab:cost}
-\begin{tabular}{@{}lrr@{}}
-\toprule
-\textbf{Strategy} & \textbf{Labels / year} & \textbf{Mean accuracy}\\
-\midrule
-\multicolumn{3}{@{}l}{\emph{Degraded-regime source}}\\
-Do nothing (frozen model)      & $0$      & $0.603$\\
-\textbf{Ours} (few-shot)       & $\sim\!3$--$26$k & $0.654$--$0.668$\\
-Full retrain (2$\times$/yr)    & $\sim\!17$M & $0.750$\\
-\midrule
-\multicolumn{3}{@{}l}{\emph{Clean-regime source}}\\
-Do nothing (frozen model)      & $0$      & $0.796$\\
-\textbf{Ours} (few-shot)       & $\sim\!2.5$--$25$k & $0.809$--$0.811$\\
-Full retrain (6$\times$/yr)    & $\sim\!50$M & $0.856$\\
-\bottomrule
-\end{tabular}
-\end{table}
+\textbf{Maintenance.} Over the forward year, ``ours'' holds macro-$F_1$ near the top while
+the frozen model decays, and both global test-time adaptation (CoTTA) and per-week global
+alignment (DANN) do worse than doing nothing (Fig.~\ref{fig:maint}). It reaches this at
+$\sim\!2.5$--$26$k labels per year, against roughly $8$M for a single full retrain
+(about $0.3\%$). \emph{(Headline accuracy metric still to be fixed---likely accuracy a set
+time after the last training, not a yearly mean.)}
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.98\linewidth]{fig_maintenance_strategies.png}
-\caption{\textbf{Maintenance over a year, two source weeks.} Macro-$F_1$ vs.\ week for
-each strategy. ``Ours'' (green) stays near the top at a tiny label budget; the deployed
-model (red) decays; test-time adaptation (CoTTA) does negative transfer; weekly full
-retrain is the expensive ceiling.}
+\caption{\textbf{Maintenance over a year, two source weeks.} Macro-$F_1$ vs.\ week for each
+strategy. ``Ours'' (green) and the deployed model (red) start together near the source
+week---early on few classes have drifted, so there is little to repair---and the gap opens
+as classes teleport later in the year; ours then stays near the always-fresh weekly-retrain
+ceiling at a tiny fraction of its labels. DANN (global per-week alignment) and CoTTA
+(test-time adaptation) sit at or below the deployed model (negative transfer).}
 \label{fig:maint}
 \end{figure}
 
