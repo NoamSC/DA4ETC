@@ -49,8 +49,43 @@ plenty of data but from a single day, so its features are day-specific and don't
      here, and frames it as an embedder-generalization (data) difference.
    - [RESULT PENDING — folded in below when 639652 lands]
 
-## Separability-over-time result
-<!-- AUTO-FILLED WHEN 639652 COMPLETES -->
+## Separability-over-time result — THE SMOKING GUN (639652)
+Transductive oracle linear-probe macro-F1 (best a linear head can do on the frozen
+features) vs the deployed head, per window/week. The decisive column is **probe −
+deployed** = the headroom a refit linear head has to recover:
+
+| dataset | oracle-probe (near→far) | deployed (near→far) | **probe − deployed** |
+|---|---|---|---|
+| **CESNET W16** | 0.836 → 0.799 (holds!) | 0.804 → 0.621 | **+0.129** |
+| **CESNET W1** | 0.796 → 0.759 (holds!) | 0.763 → 0.401 | **+0.296** |
+| CW early | 0.683 → 0.644 | 0.734 → 0.590 | **+0.013** |
+| CW quarter | 0.719 → 0.639 | 0.754 → 0.568 | **+0.035** |
+
+**This explains everything.** On CESNET the frozen embedder keeps the classes
+**linearly separable at ~0.80 across the whole year**, FAR above the decaying deployed
+head (+0.13 to +0.30 headroom) — so a refit linear head recovers the drift and the
+repair works. On the closed-world set the frozen embedder's oracle separability is only
+**~0.64–0.72 and barely above (or even BELOW) its own deployed head** (+0.01 to +0.035)
+— **there is almost no headroom for a linear head to recover.** The closed-world latent
+space is simply not linearly informative enough; a linear head is no better than the
+already-broken deployed head. Note: near-source the CW oracle-probe is even *below*
+deployed (early 0.683 vs 0.734) — the frozen features are weaker than what the
+end-to-end head extracts, even in-distribution.
+
+## Why is the CESNET embedder strong and the closed-world one weak? — the DATA lead
+- **CESNET source model: 7 DAYS of traffic, 100 epochs** (`week_16` train.parquet = a
+  full week).
+- **Closed-world source model: 7 HOURS of ONE day, 30 epochs** (7 hourly chunks).
+- Same architecture. The CESNET embedder saw ~24× more wall-clock time span and 3× more
+  epochs → learned a robust, generalizable, linearly-separable representation. The
+  closed-world embedder saw a single-day snapshot → a weak, day-specific representation
+  that isn't linearly separable enough for a head to exploit.
+- This is the **data-diversity hypothesis, now with a concrete mechanism**: it's not the
+  *count* of samples (~17k/class either way) but the temporal SPAN and training budget.
+- **The diversity test (639646→639653) is the direct confirmation:** if training the
+  closed-world embedder on ~5 days (same quantity, more span) lifts its oracle-probe
+  toward CESNET-like levels (~0.80, above deployed), then it's a fixable data/training
+  problem and the whole cheap monitor+repair should then work here too.
 
 ## For the continuation — the decision tree
 - diverse-probe ≫ frozen AND CESNET-embedder holds while CW-embedder collapses
