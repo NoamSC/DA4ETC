@@ -1,0 +1,457 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{hyperref}
+
+% --- unicode safety net (in case any raw symbol slips through) ---
+\DeclareUnicodeCharacter{2192}{$\to$}
+\DeclareUnicodeCharacter{2248}{$\approx$}
+\DeclareUnicodeCharacter{00D7}{$\times$}
+\DeclareUnicodeCharacter{2265}{$\ge$}
+\DeclareUnicodeCharacter{2264}{$\le$}
+\DeclareUnicodeCharacter{2212}{$-$}
+\DeclareUnicodeCharacter{2013}{--}
+\DeclareUnicodeCharacter{2014}{---}
+\DeclareUnicodeCharacter{03C1}{$\rho$}
+\DeclareUnicodeCharacter{03BB}{$\lambda$}
+\DeclareUnicodeCharacter{0394}{$\Delta$}
+\DeclareUnicodeCharacter{21D2}{$\Rightarrow$}
+\DeclareUnicodeCharacter{2261}{$\equiv$}
+\DeclareUnicodeCharacter{2260}{$\neq$}
+\DeclareUnicodeCharacter{201C}{``}
+\DeclareUnicodeCharacter{201D}{''}
+\DeclareUnicodeCharacter{2019}{'}
+\DeclareUnicodeCharacter{2018}{`}
+\DeclareUnicodeCharacter{2026}{\ldots}
+\DeclareUnicodeCharacter{03C3}{$\sigma$}
+\DeclareUnicodeCharacter{2223}{$|$}
+
+\graphicspath{{../figs/}{../figs/repair/}{../figs/critics/}}
+
+\title{Paper skeleton (v2) --- reframed}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\textit{Bullets verbatim from \texttt{PAPER\_SKELETON\_V2.md}; figures + captions added for review.}
+\end{center}
+
+\medskip
+\noindent\textit{Anonymization note (build agent): three literal occurrences of the closed-world
+dataset's real name in the source markdown (status line and open-decisions) were replaced with
+``closed-world''/``anonymized'' to satisfy the anonymization constraint; one inline filename
+reference was shown anonymized. All other bullet text is verbatim.}
+
+\section*{Paper skeleton v2 --- reframed around the problem, not the phenomenon}
+
+\textit{Draft 2026-07-04. A section-by-section skeleton (bullets, not prose) for a new
+framing of the paper. Story arc requested by the user:}
+
+\begin{quote}
+Deployed models degrade over time $\to$ ECH will block large-scale label collection,
+so we can't just relabel-and-retrain $\to$ the degradation is happening \emph{because of
+discrete per-class shifts} and we can \emph{see} it label-free $\to$ our solution is a
+mechanism that detects and repairs the specific broken classes $\to$ here's how we
+built it and what it achieves.
+\end{quote}
+
+\noindent\textbf{What changes vs the current paper:} the current paper leads with the phenomenon
+(``The Illusion of Continuous Drift'' --- drift is discrete/per-class). The reframe
+leads with the \textbf{operational problem} (silent degradation under a hard label
+constraint) and positions discrete-per-class drift as the \textbf{diagnosis that makes a
+cheap, surgical fix possible}. Same results, more systems-driven motivation.
+
+\medskip
+\noindent\textit{Status of evidence: all CESNET numbers final; closed-world (anonymized) figure +
+one corroboration number [PENDING --- closed-world ours-vs-baseline still computing, slot in
+final delta + the maintenance figure]. New figure this session: 2D labels-vs-
+performance frontier (\texttt{fig\_labels\_vs\_performance}).}
+
+\bigskip
+\hrule
+
+\section{Title (candidates)}
+\begin{itemize}
+  \item Keep option: something problem-first, e.g. \emph{``Maintaining Encrypted-Traffic
+  Classifiers Without Labels: Detecting and Repairing Discrete Per-Class Drift''}
+  \item Retain the ``illusion of continuous drift'' hook as a subtitle or Sec-I framing,
+  not the title, since the reframe leads with the problem.
+\end{itemize}
+
+\section{Abstract (bullets --- DO NOT rewrite the actual abstract; user owns it)}
+\begin{itemize}
+  \item Deployed ETC models silently lose accuracy over a year.
+  \item The fix everyone assumes (relabel + retrain) is getting \emph{infeasible}: ECH removes
+  the SNI side-channel that cheap labels depend on $\to$ labels become scarce/expensive.
+  \item Key empirical claim: the degradation is \textbf{not} continuous global drift; it is
+  \textbf{discrete, per-class, asynchronous} ``teleportations'' (measured: $\sim$77--85\% of
+  degraded classes are step-like).
+  \item Because it's per-class, we can (a) \textbf{detect} which class broke, label-free, with a
+  BBSE-corrected entropy residual ($\rho=-0.988$ vs hidden F1; 2.8\% FAR@90, 22$\times$ better
+  than a global feature-distance detector), and (b) \textbf{repair} only that class with a
+  few dozen labels.
+  \item Result: near-retrain accuracy at \textbf{$\sim$3--4 orders of magnitude fewer labels}; the
+  only sub-million-label strategy that helps (not harms) in both regimes; reproduces
+  on a second, proprietary closed-world dataset (anonymized).
+\end{itemize}
+
+\hrule
+
+\section{1. Introduction (problem-first)}
+\begin{itemize}
+  \item \textbf{Hook --- silent degradation:} an ETC model deployed on a fixed source week loses
+  macro-F1 steadily over the following year (Fig: maintenance curves --- deployed line
+  decays 0.80$\to$0.57 W16, worse from W1). Operators can't see it: no labels in deployment.
+  \item \textbf{The maintenance reflex is breaking:} standard answer = periodically relabel +
+  retrain. Two problems: (a) it's indiscriminate/expensive (millions of labels/yr),
+  (b) \textbf{ECH is removing the cheap-label supply} --- SNI/server-name is how these
+  datasets are labeled at scale; Encrypted Client Hello encrypts it. So the field is
+  heading toward a regime where \emph{you cannot buy labels at scale.} Label-efficiency is
+  no longer nice-to-have; it's the binding constraint.
+  \item \textbf{Why the obvious label-free fixes fail:} global UDA/TTA (DANN, TENT, CoTTA)
+  assume a single global shift; we show they cause \textbf{negative transfer} here (accuracy
+  $\le$ do-nothing). Global ``retrain-now'' detectors can't name the broken class, so they
+  can only trigger full retrains.
+  \item \textbf{Our thesis (the diagnosis):} the drift is \textbf{discrete, per-class, asynchronous} ---
+  a few classes ``teleport'' at different times while the rest stay put. This is \emph{why}
+  global methods fail and \emph{why} a surgical fix is possible.
+  \item \textbf{Our contribution (the fix):} a label-free per-class \textbf{monitor} (BBSE entropy
+  residual) + a \textbf{targeted repair} (few labels for only the flagged classes). Together:
+  detect-and-repair replaces relabel-and-retrain.
+  \item \textbf{Contributions list:}
+  \begin{enumerate}
+    \item Evidence that ETC drift is discrete/per-class (not continuous global).
+    \item A label-free per-class degradation monitor (BBSE-corrected entropy residual)
+    that ignores benign volume/label shift.
+    \item A targeted few-shot repair (paid-bank linear head, routed) that fixes only
+    broken classes.
+    \item A full-year, two-regime, two-dataset evaluation + a labels-vs-performance
+    frontier showing 3--4 OoM label savings.
+  \end{enumerate}
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig_maintenance_strategies.png}
+  \caption{\textbf{maintenance\_strategies:} Macro-F1 vs week for each maintenance strategy
+  (deployed, ours, DANN, CoTTA, periodic retrain, weekly retrain), Week-16 and Week-1 sources.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{dann_vs_vanilla_acc_vs_week_future.png}
+  \caption{\textbf{dann\_vs\_vanilla:} Per-target-week accuracy of per-week DANN vs the frozen
+  Week-16 vanilla baseline, forward weeks only.}
+\end{figure}
+
+\section{2. Background \& related work}
+\begin{itemize}
+  \item \textbf{ETC models \& the SNI-label pipeline; ECH threat} $\to$ the label-scarcity motivation
+  (cite CESNET datasets, ECH). Make the ECH-erodes-labels point explicit and central.
+  \item \textbf{Concept drift in ETC}: prior work treats it as continuous/global; contrast.
+  \item \textbf{UDA / TTA} (DANN, TENT, CoTTA, AdaBN): global alignment; our negative-transfer result.
+  \item \textbf{Label shift \& BBSE} (Lipton, Saerens); online label shift --- the tools we adapt.
+  \item \textbf{Supervised per-class repair} (HOLMES, ARES): need labels; we don't (except a few).
+  \item Position: we are label-free detection + few-shot per-class repair, drift-aware.
+\end{itemize}
+
+\section{3. The problem, quantified: silent per-class degradation}
+\begin{itemize}
+  \item \textbf{Setup / protocol:} frozen source-week model, evaluated forward on every later
+  week; two source regimes (Week-1 degraded, Week-16 clean); the two-dataset story.
+  \item \textbf{Degradation is real and large in the metric that matters:} micro-acc hides it
+  (head-dominated); macro-F1 falls 0.83$\to$0.53; Week-1 source starts at 0.61. (Fig.)
+  \item \textbf{You can't see it without labels} --- motivates a label-free monitor.
+  \item \textbf{It's not volume:} benign label/volume shift must be distinguished from real
+  breakage (feature shift) --- set up the two-kinds-of-change framing.
+\end{itemize}
+
+\section{4. Diagnosis: the degradation is discrete per-class drift}
+\begin{itemize}
+  \item \textbf{The teleportation picture:} classes hold a stable signature for months, then
+  jump and stay jumped (Fig: 3 example teleportations + the onset-sorted drift
+  heatmap --- CESNET and the closed-world \texttt{fig\_drift\_onset\_closedworld}).
+  \item \textbf{Quantified:} $\sim$77\% of degraded classes step-like on CESNET (80\% of lost-F1 mass);
+  $\sim$85\% teleport / $\sim$70\% step-like on the closed-world set --- measured, not asserted.
+  \item \textbf{Asynchrony:} onsets are spread across the year (staircase), plus occasional
+  synchronized calendar events (CESNET week-10 sensor change; closed-world window-23
+  domain event) --- disclose both, they're not contradictions.
+  \item \textbf{Consequence:} a global correction pays only when a global event exists
+  (event-locked DANN result: +0.001 pre-event vs +0.071 post, p$\approx$1e-8). This is the
+  causal case against global UDA and \emph{for} per-class handling.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig_continuous_vs_discrete_drift.png}
+  \caption{\textbf{continuous\_vs\_discrete:} Schematic contrasting continuous global drift
+  with a single discrete per-class teleportation in feature space.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig_drift_anatomy.png}
+  \caption{\textbf{drift\_anatomy:} Per-class F1-drop heatmap grouped into abrupt-step / gradual /
+  transient, step-week histogram, and transition-width CDF (Week-16 source).}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig_drift_onset_cesnet.png}
+  \caption{\textbf{drift\_onset\_cesnet:} Per-class drift magnitude over weeks with classes sorted
+  by drift-onset week, Week-16 and Week-1 sources (CESNET).}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig_drift_onset_allot.png}
+  \caption{\textbf{drift\_onset\_closedworld:} Per-class drift magnitude over windows with classes
+  sorted by onset window, closed-world dataset (anonymized), early and quarter sources.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig_alignment_event_locked.png}
+  \caption{\textbf{alignment\_event\_locked:} DANN-minus-frozen accuracy gain per week split around
+  the week-10 exporter change (Week-1 source).}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig_mirror_effect_fwd.png}
+  \caption{\textbf{mirror\_effect:} True Macro-F1 and several entropy-gap estimators
+  (BBSE / uncorrected / RLLS / SLD-EM) vs week, Week-16 source.}
+\end{figure}
+
+\section{5. Method: detect, then repair --- only where it broke}
+
+\subsection{5.1 Detection --- label-free per-class monitor}
+\begin{itemize}
+  \item \textbf{Signal:} BBSE-corrected entropy residual of each class's \emph{predicted region}
+  (formula: observed region entropy $-$ BBSE-expected region entropy under label shift).
+  Rises as hidden F1 falls ($\rho=-0.988$), silent under benign volume swings.
+  \item \textbf{Why BBSE-correct:} separates feature shift (breakage) from label shift (benign).
+  \item \textbf{Detector hardening (v2$\to$v5), one line each:} region-death rule (NaN-blindness fix),
+  latch/hysteresis, swap-gated shape signal, recall-tuned threshold (false flags cost
+  only labels). Recall 0.71$\to$0.92.
+  \item \textbf{Result:} 2.8\% FAR@90 detection, 22$\times$ better than global feature-distance (61\%).
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig_bbse_per_class_scatter.png}
+  \caption{\textbf{bbse\_per\_class\_scatter:} Mean per-class BBSE absolute error vs train-set
+  class frequency (Week-1 reference).}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig_isolation_A_roc_detection_fwd.png}
+  \caption{\textbf{isolation\_roc:} ROC for per-class degradation detection pooled over
+  class-weeks: BBSE-residual vs naive vs MFWDD.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig_isolation_auroc_vs_labelshift_fwd.png}
+  \caption{\textbf{auroc\_vs\_labelshift:} Detection AUROC vs injected label-shift severity for
+  BBSE-residual, naive, and MFWDD (Week-16 reference).}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig_region_occupancy_monitor.png}
+  \caption{\textbf{region\_occupancy\_monitor:} F1-drop vs predicted-region occupancy ratio,
+  flag-worthiness vs occupancy, and AUROC by signal component (Week-16 / Week-1).}
+\end{figure}
+
+\subsection{5.2 Repair --- targeted few-shot, routed}
+\begin{itemize}
+  \item \textbf{What we buy:} K$\approx$10 labels per flagged class-week (a few dozen per broken class).
+  \item \textbf{The ``paid bank'':} full labeled source week + every shot ever purchased; a weekly-
+  refit multinomial linear head on the frozen embedder replaces the deployed decision
+  \textbf{only where flagged} (routing).
+  \item \textbf{Why routing (key nuance, cross-dataset):} a refit linear probe on frozen features
+  sits $\sim$0.09 macro-F1 below the deployed end-to-end head \emph{in-distribution} (the
+  universal linear-probe gap --- same on both datasets). So on un-drifted classes keep
+  deployed; swap in the head only where degradation is flagged. On CESNET's all-drifted
+  benchmark this reduces to replace-everywhere; on a timeline with un-drifted stretches
+  (closed-world early windows) routing is required. (Ref: HEAD\_DEFICIT\_INVESTIGATION,
+  \texttt{fig\_routing\_rationale}.)
+  \item \textbf{The detector has two roles with opposite cost asymmetries --- decouple them
+  (``buy broadly, deploy conservatively''):} (i) \emph{where to buy labels / train the head}
+  wants high \textbf{recall} (catch every degraded class; over-flagging only costs the cheap
+  label budget); (ii) \emph{when to override the deployed prediction} wants high \textbf{precision}
+  (over-flagging a healthy class routes it to the weaker head and costs accuracy --- the
+  linear-probe gap). Using one threshold for both is the mistake: a high-precision set
+  for \emph{training} starves the head of drift labels (degraded gain went negative in a
+  same-threshold run). The operating point: train on the high-recall flags, route on the
+  high-precision flags. This is a transferable operational principle, not a per-dataset
+  hack --- and it's the crisp method contribution the reframe should foreground.
+  \item \textbf{What we rejected (with evidence):} NCM-only prototype repair (saturates +0.026),
+  SVM/MLP/kernel heads (linear is enough), pseudo-label densification, recall-promotion
+  (poaches neighbors --- joint-validation mandatory), source-eviction/union routing.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig_routing_rationale.png}
+  \caption{\textbf{routing\_rationale:} (A) Deployed vs refit-linear-head Macro-F1 in-distribution
+  across datasets; (B) head accuracy vs labels-per-class in the repair bank.}
+\end{figure}
+
+\section{6. Results}
+\begin{itemize}
+  \item \textbf{Maintenance curves, both regimes, both datasets} (Fig: maintenance strategies;
+  closed-world figure [PENDING]): ours holds near-flat / trends up while deployed
+  decays; beats every sub-million-label baseline; ties/repairs vs the retrain ceiling.
+  \item \textbf{The cost-benefit frontier} (Fig: \texttt{fig\_labels\_vs\_performance}): ours reaches
+  near-retrain accuracy at $\sim$3--4 OoM fewer labels; TTA spends 0 and moves accuracy $\le$0;
+  retrains cost 17M--430M labels/yr. Ours is the efficient-frontier point.
+  \item \textbf{Where the repair acts} (tab:whereitmatters): degraded-class-week mean F1
+  0.35$\to$0.45 (W1), 0.42$\to$0.50 (W16); year-end macro-F1 up; 6--19 more classes kept usable.
+  \item \textbf{Detection quality} (AUROC/FAR table; robustness to label-shift severity).
+  \item \textbf{Negative transfer of global UDA/TTA} (tab:nt\_merged) --- the anti-global evidence;
+  DANN-diagonal Week-1 exception carried honestly (0.670 at 52 GPU retrains/yr).
+  \item \textbf{Second dataset (closed-world, anonymized) --- DRIFT-TYPE DEPENDENCE [FINAL, both
+   critics reviewed; numbers reproduce exactly --- protocol critic full PASS].} The
+   closed-world contribution is the \textbf{MONITOR transfers, the frozen-head REPAIR does
+   not} --- an honest scoping / drift-heterogeneity result, not a ``ours wins'' result.
+  \begin{itemize}
+    \item \textbf{SOLID --- detection transfers.} Quote the \textbf{viral-regime AUROC} (asymmetric
+    label-shift stress), where BBSE = \textbf{0.890 (early) / 0.879 (quarter)} vs uncorrected
+    0.710/0.793 and MFWDD 0.586/0.633 --- the real ``ignore benign volume shift'' advantage.
+    NOT the clean-regime AUROC (=1.0 for every detector --- trivial, resampling preserves
+    entropy order). Disclose FAR@90 = 0.26/0.32 (detection under adversarial label shift
+    is imperfect, unlike CESNET's 2.8\%). Integrity checks pass: the monitor fires on the
+    SAME windows (F1$<$0.57 $\Rightarrow$ windows 23+) the repair fails to fix, and calibration uses
+    healthy reference only (no leakage).
+    \item \textbf{Retrain recovers the degraded regime} --- quote the \textbf{PAIRED} gain (matched
+    windows): early \textbf{+0.150}, quarter \textbf{+0.161} on degraded windows (per-window up to
+    +0.207), $\approx$neutral on healthy. Do NOT use the mean-of-means 0.684-vs-0.586 (different
+    window sets --- sparse retrain n$\approx$9-12 vs deployed n=47; misleading). Retrain is a fair
+    upper bound (train w$-$1, eval w, same rows, same Feb/Mar domain).
+    \item \textbf{Ours (frozen-head few-shot) is DOMINATED on this dataset --- the honest negative.}
+    At K=10: healthy $\approx$0 \emph{as a mean} but the worst healthy window loses $-$0.055 (detector
+    over-flags near the 0.57 boundary $\to$ disclose the tail, don't claim a blanket ``no
+    harm''); degraded is mildly negative ($-$0.03 to $-$0.05). At K=50 degraded rises to $\approx$0.00
+    --- but K=50 buys \textbf{3350--4050 labels/window}, which is NOT few-shot and voids the
+    label-efficiency framing. Net: \textbf{there is no tested budget where ours is the right
+    choice here} --- dominated by \emph{deployed} (cheaper, $\ge$ as good) on healthy windows and by
+    \emph{retrain} on degraded. It only avoids the \emph{large} CoTTA-style negative transfer
+    ($-$0.16/$-$0.12 degraded, $-$0.24/$-$0.15 healthy). State this plainly.
+    \item \textbf{DROP the ``IID-store upper bound 0.718''} --- it was a train/test-leaked, unsaved
+    diagnostic (critic-confirmed contaminated); the legitimate recoverability evidence is
+    the \emph{retrain} curve. Say ``ours plateaus at $\approx$neutral across the budgets we tested
+    (K=10, K=50)'', NOT ``at any budget.''
+    \item \textbf{The message (robust):} \emph{match the maintenance response to the drift TYPE.} CESNET
+    teleportation drift stays in the frozen embedding manifold $\to$ cheap monitor + few-shot
+    frozen repair recovers it. Closed-world drift is \textbf{feature-level} $\to$ the monitor STILL
+    detects it label-free (0.89/0.88 viral) and tells you \emph{when/which} broke, but the fix
+    must be a (targeted) \textbf{retrain}, not a frozen-head patch. The transferable
+    contribution is the \textbf{label-free monitor that says when to pay for a retrain} --- not a
+    universal cheap repair.
+    \item \textbf{Disclosures (protocol critic):} DANN = single frozen model per slice (not
+    per-window transductive); CoTTA = bs256 (favorable variant); retrain = optimistic
+    one-window lag; retrain-sparse plotted as real points every $\sim$4th window.
+  \end{itemize}
+  \item \textbf{Cross-dataset transfer levers explored (method/discussion; several helped, none made
+  few-shot frozen repair recover feature-level drift):} decouple train-scope (recall) vs
+  route-scope (precision); eviction of stale source samples; fresh head refit (CESNET's
+  \texttt{--fast} 30-iter warm-start under-converges under strong drift --- but the CESNET verify,
+  task 43, confirms \texttt{--fast}$\approx$fresh on CESNET, so CESNET numbers are unaffected);
+  paid-bank-off. Honest engineering findings about \emph{why} frozen repair is hard under
+  feature-level drift --- they narrow the gap but do not close it, which is the point.
+  \item \textbf{Two distinct reasons a frozen head underperforms} (do NOT conflate): (i)
+  in-distribution \textbf{linear-probe gap} ($\sim$0.09, real at convergence $\to$ routing); (ii) on
+  feature-level drift, the frozen embedder \textbf{cannot represent the post-drift class} well
+  enough for ANY head to recover from few shots ($\to$ needs retrain). Ref:
+  HEAD\_DEFICIT\_INVESTIGATION, \texttt{fig\_routing\_rationale}.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig_labels_vs_performance.png}
+  \caption{\textbf{labels\_vs\_performance:} Maintained accuracy vs labeled flows per year
+  (log scale) for each strategy, Week-1 and Week-16 regimes.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig_maintenance_strategies_allot.png}
+  \caption{\textbf{maintenance\_closedworld:} Macro-F1 vs window for each strategy on the
+  closed-world dataset (anonymized), early and quarter sources.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig_allot_monitor_auroc.png}
+  \caption{\textbf{monitor\_auroc\_closedworld:} Label-free monitor ROC on the closed-world dataset
+  (anonymized) under clean and viral label-shift regimes, early and quarter sources.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig_where_it_matters.png}
+  \caption{\textbf{where\_it\_matters:} Per-week Macro-F1 of do-nothing (frozen) vs monitor+repair,
+  Week-1 and Week-16 sources.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig_perclass_before_after_w16.png}
+  \caption{\textbf{perclass\_before\_after:} Per-class recall / Macro-F1 before vs after few-shot
+  repair for selected flagged classes and the stable majority (Week-16 source).}
+\end{figure}
+
+\section{7. Discussion \& limitations}
+\begin{itemize}
+  \item \textbf{The label-probe gap} as an inherent cost of frozen-embedder repair; when routing
+  matters; when full re-embedding might help.
+  \item \textbf{Threshold calibration is causal/in-sample} --- recalibrate periodically (false
+  alarms cost only labels).
+  \item \textbf{ECH cuts both ways} --- raises the cost of \emph{our} few labels too; the surviving
+  asymmetry is the 3-OoM count, not label-freeness. Say this plainly.
+  \item \textbf{Single-year, closed-world assumptions; open-set not handled.}
+  \item \textbf{Horizon:} the mechanism is a maintenance loop between full retrains, not a
+  permanent replacement.
+\end{itemize}
+
+\section{8. Conclusion}
+\begin{itemize}
+  \item Reframe the takeaway: as labels get scarce (ECH), maintenance must become
+  label-efficient and surgical. Discrete per-class drift makes that possible: see the
+  break without labels, fix only what broke. Detect-and-repair replaces
+  relabel-and-retrain at 0.3\% of the label cost.
+\end{itemize}
+
+\hrule
+
+\section{Figure inventory for the reframe (what goes where)}
+\begin{enumerate}
+  \item \textbf{\S1 hook:} maintenance curves (deployed decays) --- the problem in one glance.
+  \item \textbf{\S4:} teleportation examples + onset-sorted drift heatmap (CESNET + closed-world).
+  \item \textbf{\S4:} event-locked DANN (causal anti-global).
+  \item \textbf{\S5.1:} detector schematic + AUROC/FAR table.
+  \item \textbf{\S6 headline:} \texttt{fig\_labels\_vs\_performance} (the 2D frontier) --- the money figure.
+  \item \textbf{\S6:} maintenance strategies, both regimes (CESNET); closed-world version [PENDING].
+  \item \textbf{\S6:} where-it-matters table + negative-transfer table.
+\end{enumerate}
+
+\section{Open decisions for the morning}
+\begin{itemize}
+  \item Finalize closed-world (anonymized) numbers into \S6 + external-validity claim, after the
+  figure + critics land.
+  \item Decide whether the 2D frontier or the maintenance curves is \emph{the} headline figure.
+  \item Whether to keep ``Illusion of Continuous Drift'' as title vs a problem-first title.
+\end{itemize}
+
+\end{document}

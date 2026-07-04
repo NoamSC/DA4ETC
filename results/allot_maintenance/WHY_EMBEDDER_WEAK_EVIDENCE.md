@@ -39,46 +39,39 @@ Decompose the total recoverable gap (retrain − deployed ≈ **+0.10**):
   −0.03, the oracle at +0.05). Our mechanism throws away everything the frozen features
   *could* give.
 
-## 3. THE REAL CORE — the embedder, and here's the proof
+## 3. THE REAL CORE — the embedder (clean, within-dataset finding)
 
-Fixing (B) is worth at most +0.05 (the oracle ceiling). But the ceiling itself is the
-story. The decisive test: **how much headroom does a linear head have over the deployed
-head, and does the frozen embedder keep the classes separable over time?** Transductive
-oracle probe per window, closed-world vs CESNET:
+Fixing (B) is worth at most +0.05 (the oracle ceiling). The ceiling itself is the story:
+on the closed-world degraded windows the oracle linear head has almost **no headroom over
+the deployed head** — probe − deployed = **+0.01 (early) / +0.03 (quarter)**. So *even a
+perfect linear head on these frozen features can only reach +0.05*; the features barely
+separate the drifted classes better than the already-broken deployed head does. The
+**closed-world latent space is the bottleneck, not our repair mechanism.** This is a
+clean within-dataset result (same embedder, same data, oracle vs deployed).
 
-| dataset | oracle-probe (near→far source) | **oracle-probe − deployed** |
+## 4. Why is the latent space weak? — hypothesis: temporal diversity (NOT yet proven)
+
+Candidate cause: the closed-world embedder was trained on **7 HOURS of ONE day** (7 hourly
+chunks, Sept 14 2024, ~17k labeled samples/class — plenty of count, tiny time span), and
+must generalize to Feb/Mar 2025.
+
+⚠️ **The CESNET contrast is MOTIVATION, not proof — it does NOT isolate variables.** For
+reference, a CESNET frozen embedder keeps oracle separability at ~0.80 (+0.13/+0.30 over
+deployed) across its year, vs the closed-world ~0.68 (+0.01/+0.03). BUT the two embedders
+differ in almost everything, so this cannot be attributed to data diversity:
+
+| | CESNET | closed-world |
 |---|---|---|
-| **CESNET W16** | 0.836 → 0.799 (holds all year) | **+0.13** |
-| **CESNET W1** | 0.796 → 0.759 (holds) | **+0.30** |
-| closed-world early | 0.683 → 0.644 | **+0.01** |
-| closed-world quarter | 0.719 → 0.639 | **+0.03** |
+| training time span | 7 days | 7 hours (1 day) |
+| epochs | 100 | 30 |
+| batch size | 64 | 256 |
+| architecture | real flowstats (44-d) | flowstats *derived* from PPI (diff. dim) |
+| classes | 180 | 113 |
+| dataset | TLS | closed-world traffic |
 
-**This is the core, in one line:** on CESNET the frozen embedder keeps the classes
-**linearly separable at ~0.80 across the whole year, far above the decaying deployed head
-(+0.13 to +0.30 of headroom)** — so a refit linear head recovers the drift and the repair
-works. On the closed-world set the frozen embedder's oracle separability is only
-**~0.66–0.72, barely above (or even below) its own deployed head (+0.01 to +0.03)** — so
-there is **almost nothing for any linear head to recover.**
-
-The closed-world **latent space is the bottleneck.** It is not that our repair is
-clumsy (though it is, separately, by ~+0.08) — it is that *even a perfect linear head on
-these frozen features can only reach +0.05, because the features barely separate the
-drifted classes better than the already-broken deployed head does.* On CESNET that same
-oracle head has +0.13–0.30 to work with; that difference is the whole story.
-
-## 4. Why is the closed-world embedder's latent space so weak? — the root-cause lead
-
-Same architecture, but the training data differs starkly:
-
-- **CESNET embedder: 7 DAYS of traffic, 100 epochs** (a full week's `train.parquet`).
-- **Closed-world embedder: 7 HOURS of ONE day, 30 epochs** (7 hourly chunks, Sept 14 2024).
-
-Not a sample-*count* gap (~17k labeled samples/class either way) — a **temporal-diversity
-and training-budget** gap. The closed-world embedder saw a single-day snapshot, so it
-learned narrow, day-specific features that don't separate the classes robustly (oracle
-probe only ~0.68) and don't generalize through 5–6 months of drift. CESNET saw a full
-week and 3× the epochs, learning a representation that stays linearly separable at ~0.80
-all year.
+Epochs, batch, architecture, class count and the datasets themselves are all confounded
+with time-span, and the two traffic types may simply be inherently more/less separable.
+So "0.80 vs 0.68" only *motivates* the diversity hypothesis; it does not prove it.
 
 ## 5. The open question (test running) — is the core FIXABLE?
 
