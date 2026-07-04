@@ -153,17 +153,33 @@ performance frontier (`fig_labels_vs_performance`).*
 - **Detection quality** (AUROC/FAR table; robustness to label-shift severity).
 - **Negative transfer of global UDA/TTA** (tab:nt_merged) — the anti-global evidence;
   DANN-diagonal Week-1 exception carried honestly (0.670 at 52 GPU retrains/yr).
-- **Second dataset (closed-world, anonymized):** same discrete-drift structure; the
-  mechanism **transfers and does no harm, with modest recovery** [PENDING final: ~zero
-  harm on healthy windows, ~+0.013 on degraded at the bleed-matched v4 operating point].
-  Honest framing — NOT "big gains like CESNET": the gains are modest *because* the
-  closed-world frozen embedder has a larger linear-probe gap, and we say so. Two
-  cross-dataset transfer principles surface here and belong in the method/discussion:
-  (a) **route** the head (don't replace-everywhere) when the eval range has un-drifted
-  windows; (b) pick the detector operating point by **bleed-matching** to the reference
-  dataset, not by copying the raw threshold (v5's 0.24 bleed harms healthy windows on
-  the closed-world set; bleed-matched v4 at 0.11 does not). This is external validity
-  *and* a principled-transfer contribution, not a weakness to hide.
+- **Second dataset (closed-world, anonymized) — the DRIFT-HETEROGENEITY story
+  [PENDING eviction result 639123]:** healthy windows confirm the mechanism **does no
+  harm** (routing keeps deployed: early +0.006, quarter −0.003, vs replace-everywhere's
+  −0.12). The degraded-window story is the interesting part and depends on eviction:
+  - On degraded windows, a **full retrain recovers +0.086–0.207** over deployed → the
+    degradation is genuinely recoverable and **feature-level** (updating the embedder
+    helps; the whole network benefits).
+  - The **frozen-head few-shot repair recovered ~0** initially — not (only) the
+    linear-probe gap, but a **training-bank imbalance**: 150 stale healthy source
+    samples/class drown the 10-20 fresh drifted shots, so the head replays the pre-drift
+    prediction. Fix under test = **eviction** (cap a drifted class's stale samples to the
+    fresh-shot mass; CESNET `paid_evict` analogue).
+  - **Two honest outcomes, pick after 639123:**
+    (a) eviction recovers meaningfully → ours transfers with the eviction refinement;
+        frame as "transfers with routing + decoupling + eviction."
+    (b) eviction does NOT recover → **the honest, still-valuable finding**: closed-world
+        drift is *feature-level* and a frozen-embedder few-shot repair cannot fix it —
+        only retraining does — whereas CESNET's teleportation drift *is* fixable in the
+        frozen space. This is a **drift-heterogeneity** result: our detect-and-repair
+        works when drift stays in the embedding manifold (CESNET); when drift is deeper
+        (closed-world), the *monitor* still fires correctly (detection transfers) but
+        repair needs embedder updates. That's a scoping contribution, not a failure.
+- **Transfer principles that surface regardless (method/discussion):** (a) **route** the
+  head when the eval range has un-drifted windows; (b) **decouple** train-scope
+  (high-recall) from route-scope (high-precision) — "buy broadly, deploy conservatively";
+  (c) **bleed-match** the routing threshold across datasets. External validity *and*
+  principled-transfer contributions.
 
 ## 7. Discussion & limitations
 - **The label-probe gap** as an inherent cost of frozen-embedder repair; when routing
