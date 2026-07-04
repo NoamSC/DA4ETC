@@ -131,4 +131,35 @@ ceiling at a tiny fraction of its labels. DANN (global per-week alignment) and C
 \label{fig:maint}
 \end{figure}
 
+\appendix
+
+\section{Label-shift estimator robustness}
+The correction term in Section~3 needs an estimate of the current class proportions
+$\hat\pi_t$, produced by a label-shift estimator. One might worry the method rides on
+picking the right estimator. It does not. We swapped in four standard estimators---BBSE,
+RLLS, EM/MLLS, and BCTS---and re-ran the isolation detector end to end. All four land
+within about \textbf{0.03 AUROC} of each other. The choice of estimator is
+\textbf{not load-bearing}; the signal comes from the entropy residual, not from the
+estimator.
+
+Two caveats. \emph{Soft-BBSE} (the soft-label variant) goes numerically singular at 180
+classes---its confusion matrix is too ill-conditioned to invert at this class count---so
+we use the hard-label version. \emph{BCTS} calibration is a near-no-op here: the fitted
+temperature is $\approx 1$ (the source model is already well-calibrated), so
+bias-corrected calibration changes almost nothing.
+
+\section{Repair bake-off}
+We compared four repair rules: SimpleShot, multi-prototype, nearest-class-mean (NCM), and
+a linear head. The instructive result is a negative one, about how to \emph{measure}
+repair.
+
+Per-class recall metrics are \textbf{poaching-blind}. A repair can raise the recall of the
+class it targets by stealing predictions from its neighbours: the neighbours' recall
+falls, but a metric that looks only at the target class reports a win. \textbf{SimpleShot}
+is the clean example---measured on the repaired class alone it gains \textbf{$+0.18$
+recall}, which looks excellent. Under \emph{joint} validation (scoring all classes
+together, so stolen predictions count against the neighbours) that gain
+\textbf{evaporates}: it falls back to roughly the NCM baseline. The lesson: always
+validate repair jointly over all classes---a per-class-recall win can be pure poaching.
+
 \end{document}
