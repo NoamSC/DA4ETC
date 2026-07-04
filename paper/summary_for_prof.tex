@@ -109,9 +109,12 @@ retraining with a label-free, per-class procedure that acts only where the model
 actually broken.
 
 \section{How good is it}
-\textbf{Detection.} At 90\% detection our monitor raises false alarms on only \textbf{2.8\%}
-of healthy class-weeks, versus \textbf{59.3\%} for a global feature-distance detector---
-about \textbf{21$\times$} fewer---and it does this label-free.
+\textbf{Detection.} On our multimodal backbone the monitor matters most under \emph{benign}
+traffic-volume spikes---the case built to fool a detector. There the BBSE-corrected
+residual stays the most reliable signal (AUROC \textbf{0.70}), while a global
+feature-distance detector falls to \textbf{0.59} and raw (uncorrected) entropy to
+\textbf{0.63}: only the corrected signal resists being fooled by a pure volume change. It
+does this label-free.
 
 \textbf{Maintenance.} Over the forward year, ``ours'' holds macro-$F_1$ near the top while
 the frozen model decays, and both global test-time adaptation (CoTTA) and per-week global
