@@ -85,9 +85,21 @@ all year.
 If the weak latent space is caused by narrow training data, retraining the embedder on
 diverse data should lift its oracle separability toward CESNET-like levels.
 
-**Diversity test (639646 → 639653, ~running):** retrain the closed-world embedder on the
-SAME data quantity spread across ~5 days (window-frac 0.14, all Sept-2024 source — no
-drift leakage), then re-run the oracle probe on the degraded windows.
+**Diversity test (639646 train → 639943 probe, running).** Retrain the closed-world
+embedder on Sept-2024 source data spread over more days, then oracle-probe the degraded
+windows. AUDITED (results/critics_allot/diversity_audit.md) — findings applied:
+- ✅ NO drift leakage (all 52 train chunks are domain_1 / Sept 14–17 2024, verified).
+- ✅ same architecture, same 113-class label mapping, sane convergence (val ~79%).
+- ⚠️ QUANTITY: diverse trains on ~5.04M rows vs original ~6.93M (**27% FEWER**, not
+  "same"). Direction is favorable (diverse is handicapped), so a WIN still proves the
+  point; a TIE would be ambiguous (rerun with matched quantity if so).
+- ⚠️ SPREAD: ~2.2 days (Sept 14–16), not "~5 days" — still ~7× the original's 7 hours.
+- 🐛 FIXED — PROBE FAIRNESS: the original probe ran at data_sample_frac 0.1 (10×) vs the
+  frozen 0.616 baseline's 1% → a sampling-artifact confound. Fix: (a) diverse probe
+  rerun at frac 0.01 (639943); (b) frozen baseline recomputed through the IDENTICAL
+  fresh-forward pipeline at frac 0.01 (639944) — so the comparison is diverse-probe vs
+  **frozen-samepipe**, both computed the same way (the stored-1% 0.616 is NOT the
+  comparison baseline).
 
 - **oracle-probe jumps toward ~0.80 (headroom over deployed grows)** → the core is a
   **fixable data/training problem**: the deployed embedder was under-trained on temporal

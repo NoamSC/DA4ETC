@@ -44,6 +44,7 @@ def main():
     ap.add_argument('--num_workers', type=int, default=4)
     ap.add_argument('--data_sample_frac', type=float, default=0.1)
     ap.add_argument('--seed', type=int, default=42)
+    ap.add_argument('--out', default='results/allot_maintenance/diverse_embedder_probe.json')
     args = ap.parse_args()
 
     from allot_ours_repair import forward_window          # reuse loader+forward
@@ -91,7 +92,7 @@ def main():
         print(f'    diverse-minus-frozen: {pm-0.616:+.3f}  '
               f'=> {">> diversity helps (DATA problem)" if pm-0.616>0.03 else "~same (DOMAIN gap, fundamental)"}')
         json.dump(dict(rows=rows, probe_mean=float(pm), frozen=0.616, retrain=0.669),
-                  open(ROOT / 'results/allot_maintenance/diverse_embedder_probe.json', 'w'), indent=2)
+                  open(ROOT / args.out, 'w'), indent=2)
         print('saved results/allot_maintenance/diverse_embedder_probe.json')
 
 
