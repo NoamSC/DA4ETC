@@ -44,6 +44,7 @@ entered Table IV. Full critiques in `results/critics/*_baseline_critique.md`.
 | DANN | 0 | 0.650 | 0.575 | +1% | |
 | Self-training (chen2025drift recipe) | 0 | 0.615 | 0.536 | −16% | loses **all 36 weeks** |
 | DroidEvolver++ (labelless) | 0 | 0.302 | 0.147 | −183% | real self-poisoning |
+| UniAlign (training-time) | 0 | 0.664 | 0.577 | +2% | early +0.04 advantage decays |
 | OWAD (adapted) | 32,400 | 0.752 | 0.716 | **62%** | beats MEDIC, with caveats |
 | **MEDIC (ours)** | 32,890 | 0.726 | 0.700 | **55%** | |
 | Retrain every 6 months | 8.26M | 0.698 | 0.733 | 69%* | *retrain lands inside the FQ window |
@@ -89,10 +90,16 @@ Per-method notes:
   Our Related-Work sentence was corrected accordingly. (A first agent's
   port did run and scored *below* doing nothing, but the critic rejected it
   as an invention wearing HOLMES's name; it is not in the paper.)
-- **UniAlign** (your 2a): training-time alignment baseline — its retrain of
-  the source model is **still running** (SLURM 660537). Verdict and row (or
-  a not-applicable justification) will be added when it lands; nothing else
-  blocks on it.
+- **UniAlign** (your 2a): ran as a train-better-once baseline — the source
+  model retrained with its mean+covariance alignment objective, using the
+  reference week's seven days as the S=7 source domains (the paper needs
+  multiple labeled domains; days are the only deployment-legal split).
+  Result: a genuinely stronger starting model (+0.04 macro-F1 on the first
+  deployment weeks) whose advantage decays to +0.004 by the final quarter.
+  The paper's sentence attributes the early gain to "robustness bought at
+  training time" generically (the run also uses the method's epoch
+  ensemble, so alignment vs ensemble is not separated); its critic is
+  verifying faithfulness and that hedge.
 
 ## 3. Other changes from your todo
 
@@ -149,12 +156,13 @@ Per-method notes:
 
 ## 4. Open items
 
-1. **UniAlign**: training running; on completion → frozen inference →
-   verdict/row. (Watcher armed.)
-2. **NetTTT threshold-fragility control** (SLURM 660792, queued): fills the
-   one placeholder (§5) in its critique; direction already validated.
-3. **Push**: everything is committed locally in reviewable chunks (no
-   co-author lines); push happens when 1–2 land.
+1. **UniAlign critic** in flight; its row/sentence are in the paper hedged
+   accordingly and will be corrected if the critic objects.
+2. ~~NetTTT threshold-fragility control~~ — done: stricter threshold makes
+   the losses *worse* (up to −0.104), one-epoch variant still loses every
+   week; §5 of its critique is filled. Not fragile.
+3. **Push**: done after the UniAlign critic (all commits chunked, no
+   co-author lines).
 4. Camera-ready toggles unchanged: `\raggedbottom`, the terminology comment
    block, `TODO(camera-ready)` greps, and now the `% NOTE` blocks in the
    abstract and IV-B.

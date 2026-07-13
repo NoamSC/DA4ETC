@@ -675,6 +675,7 @@ CoTTA & 0 & 0.634 & 0.566 & $-3\%$ \\
 DANN$^{a}$ & 0 & 0.650 & 0.575 & $+1\%$ \\
 Self-training & 0 & 0.615 & 0.536 & $-16\%$ \\
 DroidEvolver++ (labelless) & 0 & 0.302 & 0.147 & $-183\%$ \\
+UniAlign (training-time) & 0 & 0.664 & 0.577 & $+2\%$ \\
 OWAD (adapted)$^{b}$ & 32,400 & 0.752 & 0.716 & 62\% \\
 \textbf{MEDIC (ours)} & 32,890 & 0.726 & 0.700 & 55\% \\
 Retrain every 6 months & 8.26M & 0.698 & 0.733 & 69\% \\
@@ -708,7 +709,15 @@ and the pool poisons itself from the first deployment week, falling to 0.15
 macro-$F_1$ by the final quarter. An ablation of the identical pool with
 its updates disabled ends at 0.51: the self-updates alone destroy
 two-thirds of what would otherwise survive, reproducing at 180 applications
-the self-poisoning Kan et al.\ report for the binary task.
+the self-poisoning Kan et al.\ report for the binary task. UniAlign
+\cite{wang2026unialign}, which acts before deployment rather than during
+it (we retrain the source model with its alignment objective, using the
+reference week's seven days as its source domains), does produce a
+stronger starting model: $+0.04$ macro-$F_1$ on the first deployment
+weeks. The advantage then decays as applications jump, to $+0.004$ by the
+final quarter. Robustness bought at training time helps against the
+variation the training week contains; it cannot repair a jump that
+happens afterward.
 
 The interesting
 comparison is OWAD, the strongest baseline we could build. Ported to this
@@ -753,7 +762,9 @@ dashed), at roughly 0.4\% of the labeling cost of a single retrain. CoTTA
 sits at or below the untouched model and DANN tracks it; self-training
 (gray) stays below the untouched model all year, and DroidEvolver++
 (brown) poisons itself on its own pseudo-labels and collapses
-(Sec.~\ref{sec:res_maint}). OWAD (teal), adapted to this task, spends a
+(Sec.~\ref{sec:res_maint}). UniAlign (yellow), retrained once for
+robustness, starts stronger and converges to the untouched curve. OWAD
+(teal), adapted to this task, spends a
 matching label budget every week whether or not anything drifted.
 Retraining on a six-month cadence (purple, dashed; its one retrain falls at
 week~42) recovers and degrades again, at a labeling cost 250 times

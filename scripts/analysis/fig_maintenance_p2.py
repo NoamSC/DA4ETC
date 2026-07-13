@@ -105,7 +105,8 @@ def main():
               'CoTTA': cotta, 'Untouched model': froz, 'MEDIC (ours)': medic}
     optional = [('OWAD (adapted)', 'results/inference/baseline_owad_w16', 'labeled_mask'),
                 ('Self-training', 'results/inference/baseline_netttt_st_w16', None),
-                ('DroidEvolver++', 'results/inference/baseline_droidevolver_w16', None)]
+                ('DroidEvolver++', 'results/inference/baseline_droidevolver_w16', None),
+                ('UniAlign', 'results/inference/baseline_unialign_w16', None)]
     for name, dirname, hk in optional:
         if len(list((ROOT / dirname).glob('WEEK-2022-*.npz'))) >= 30:
             curves[name], allnotes[name] = curve_dir(dirname, hk)
@@ -115,6 +116,7 @@ def main():
              'DANN': dict(ls='-', color='#2980b9', lw=1.4),
              'CoTTA': dict(ls='-', color='#e67e22', lw=1.3),
              'Self-training': dict(ls='-', color='#7f8c8d', lw=1.3),
+             'UniAlign': dict(ls='-', color='#d4ac0d', lw=1.3),
              'DroidEvolver++': dict(ls='-', color='#a04000', lw=1.3),
              'OWAD (adapted)': dict(ls='-', color='#16a085', lw=1.6),
              'Untouched model': dict(ls='-', color='#c0392b', lw=1.8),
