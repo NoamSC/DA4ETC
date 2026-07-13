@@ -166,9 +166,10 @@ Continuous unsup.\ fine-tuning & 0 & No$^{d}$ & No & No \\
 \footnotesize{$^{a}$Only via a full retrain; cannot say which application
 drifted. $^{b}$Under per-application drift; it can help against a global
 change. $^{c}$Except DANN, which trains a new model for every week of
-traffic, without labels. $^{d}$A drifted application is exactly where the
-model's own predictions are wrong, so updates built on those predictions
-cannot repair it (Sec.~\ref{sec:results}).}
+traffic, without labels. $^{d}$Drift is exactly what the model's own
+predictions cannot describe: confident predictions exclude the drifted
+applications and unfiltered ones mislabel them (measured in
+Sec.~\ref{sec:results}).}
 % TODO: reconcile footnote d with the measured self-training / DroidEvolver++
 % baseline numbers once their runs land.
 \end{table}
@@ -672,8 +673,8 @@ Method & Labels & Whole year & Final quarter & Gap closed \\
 Untouched model & 0 & 0.645 & 0.573 & -- \\
 CoTTA & 0 & 0.634 & 0.566 & $-3\%$ \\
 DANN$^{a}$ & 0 & 0.650 & 0.575 & $+1\%$ \\
-% TODO(pending): Self-training (NetTTT-style) and DroidEvolver++ rows once
-% their runs land and pass critics; both are label-free.
+Self-training & 0 & 0.615 & 0.536 & $-16\%$ \\
+% TODO(pending DE++ critic): DroidEvolver++ & 0 & 0.302 & 0.147 & -183% \\
 OWAD (adapted)$^{b}$ & 32,400 & 0.752 & 0.716 & 62\% \\
 \textbf{MEDIC (ours)} & 32,890 & 0.726 & 0.700 & 55\% \\
 Retrain every 6 months & 8.26M & 0.698 & 0.733 & 69\% \\
@@ -687,7 +688,18 @@ to this task; see the text for what the adaptation preserves.}
 \end{table}
 
 The label-free rows confirm Sec.~\ref{sec:adaptation} at year scale: CoTTA
-ends below doing nothing and DANN within a point of it. The interesting
+ends below doing nothing and DANN within a point of it. Self-training, the
+traffic-native recipe of \cite{chen2025drift} (fine-tune on the model's own
+predictions above a 0.997 confidence bar; we run it more gently than
+prescribed, with a per-week reset), loses to the untouched model in every
+one of the 36 weeks. The autopsy is instructive: its pseudo-labels are
+99.6\% correct, but the drifted applications almost never clear the
+confidence bar, so the update is trained on a slice of traffic in which
+nothing has drifted, and the refreshed boundaries erase or absorb exactly
+the applications that moved. Label-free updating fails here not because the
+labels it makes are wrong but because it cannot see where the drift is,
+which is the same selection problem MEDIC's detector exists to solve.
+The interesting
 comparison is OWAD, the strongest baseline we could build. Ported to this
 task, its label-free alarm turns out to carry no information here: it fires
 every single week, so the method degenerates to spending a fixed 900-label
