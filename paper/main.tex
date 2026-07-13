@@ -674,7 +674,7 @@ Untouched model & 0 & 0.645 & 0.573 & -- \\
 CoTTA & 0 & 0.634 & 0.566 & $-3\%$ \\
 DANN$^{a}$ & 0 & 0.650 & 0.575 & $+1\%$ \\
 Self-training & 0 & 0.615 & 0.536 & $-16\%$ \\
-% TODO(pending DE++ critic): DroidEvolver++ & 0 & 0.302 & 0.147 & -183% \\
+DroidEvolver++ (labelless) & 0 & 0.302 & 0.147 & $-183\%$ \\
 OWAD (adapted)$^{b}$ & 32,400 & 0.752 & 0.716 & 62\% \\
 \textbf{MEDIC (ours)} & 32,890 & 0.726 & 0.700 & 55\% \\
 Retrain every 6 months & 8.26M & 0.698 & 0.733 & 69\% \\
@@ -699,6 +699,17 @@ nothing has drifted, and the refreshed boundaries erase or absorb exactly
 the applications that moved. Label-free updating fails here not because the
 labels it makes are wrong but because it cannot see where the drift is,
 which is the same selection problem MEDIC's detector exists to solve.
+DroidEvolver++, run in its labelless mode
+\cite{xu2019droidevolver,kan2021investigating}, makes the point more
+violently: its pool of online linear models starts on par with the deployed
+model on the source week (0.87 versus 0.88 accuracy), but at 180
+applications only about half of the pseudo-labels it accepts are correct,
+and the pool poisons itself from the first deployment week, falling to 0.15
+macro-$F_1$ by the final quarter. An ablation of the identical pool with
+its updates disabled ends at 0.51: the self-updates alone destroy
+two-thirds of what would otherwise survive, reproducing at 180 applications
+the self-poisoning Kan et al.\ report for the binary task.
+
 The interesting
 comparison is OWAD, the strongest baseline we could build. Ported to this
 task, its label-free alarm turns out to carry no information here: it fires
@@ -739,11 +750,14 @@ untouched model (red); from about week~24 it separates and holds near 0.70
 while the untouched model sinks to 0.48. By the final quarter of the year
 MEDIC has closed 55\% of the gap to the retrain-every-week ceiling (gray,
 dashed), at roughly 0.4\% of the labeling cost of a single retrain. CoTTA
-sits at or below the untouched model and DANN tracks it. OWAD (teal),
-adapted to this task, spends a matching label budget every week whether or
-not anything drifted (Sec.~\ref{sec:res_maint}). Retraining on a six-month
-cadence (purple, dashed; its one retrain falls at week~42) recovers and
-degrades again, at a labeling cost 250 times MEDIC's.}
+sits at or below the untouched model and DANN tracks it; self-training
+(gray) stays below the untouched model all year, and DroidEvolver++
+(brown) poisons itself on its own pseudo-labels and collapses
+(Sec.~\ref{sec:res_maint}). OWAD (teal), adapted to this task, spends a
+matching label budget every week whether or not anything drifted.
+Retraining on a six-month cadence (purple, dashed; its one retrain falls at
+week~42) recovers and degrades again, at a labeling cost 250 times
+MEDIC's.}
 \label{fig:maint}
 \end{figure}
 

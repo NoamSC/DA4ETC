@@ -11,14 +11,14 @@ FIGS=$(grep -o '\\includegraphics\[[^]]*\]{[^}]*}' "$NAME.tex" | sed 's/.*{\(.*\
 missing=0
 for f in $FIGS; do
     found=""
-    for d in ../figs ../figs/repair ../figs/critics; do
+    for d in ../figs ../figs/repair ../figs/critics ../figs/wf_temporal; do
         if [ -f "$d/$f" ]; then found="$d/$f"; break; fi
     done
     if [ -n "$found" ]; then
         cp "$found" "figs/$(basename "$f")"
         echo "copied $found"
     else
-        echo "MISSING: $f (not found under ../figs{,/repair,/critics})" >&2
+        echo "MISSING: $f (not found under ../figs{,/repair,/critics,/wf_temporal})" >&2
         missing=1
     fi
 done
