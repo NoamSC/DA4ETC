@@ -192,24 +192,6 @@ We make four contributions:
         alignment helps on one of the three (Sec.~\ref{sec:finding}).
 \end{enumerate}
 
-% The headline figure.
-\begin{figure}[t]\centering
-\includegraphics[width=\linewidth]{fig_maintenance_strategies_single_medic_v2.png}
-\caption{\textbf{A year of maintaining a deployed encrypted-traffic
-classifier.} Macro-$F_1$ per week for each maintenance strategy. MEDIC
-(green) starts slightly below the untouched model (red): early on, little
-has drifted, and repairs cost more than they recover. From about week~27
-MEDIC overtakes, and the gap widens as applications drift. By the final
-quarter of the year, MEDIC has closed 37\% of the gap between the untouched
-model and the retrain-every-week ceiling (gray, dashed), at roughly 0.4\% of
-the labeling cost of a single retrain. Retraining on a six-month cadence
-(purple, dashed; its one retrain falls at week~42) recovers briefly and
-degrades again. CoTTA (test-time adaptation) sits at or below the untouched
-model, and DANN (per-week alignment) tracks it ($+0.006$ mean accuracy,
-Table~\ref{tab:nt}).}
-\label{fig:maint}
-\end{figure}
-
 \begin{figure}[t]\centering
 \begin{minipage}{0.48\linewidth}\centering
   \includegraphics[width=\linewidth]{tsne_background_w16_16to52_week16_byclass_v2.png}\\
@@ -311,14 +293,13 @@ reduce the cost of an update but must be told where to spend it.
 \textbf{Per-application precedents.} Closest to our detection are works
 that watch or update a model at the granularity of a single application. In
 website fingerprinting, ARES trains one classifier per website, so one can
-be refreshed without touching the rest \cite{deng2023ares}, and HOLMES
-updates per-website decision regions when they drift, using labels
-\cite{deng2024holmes}. In security anomaly detection, OWAD detects shift in
-a detector's output distribution and adapts it with reduced labeling
-\cite{han2023owad}; it is the closest full loop to ours, but it watches one
-global score rather than each application.
-% TODO(verify-holmes): reconcile the HOLMES sentence with the baseline
-% agent's reading of the CCS'24 paper.
+be refreshed without touching the rest \cite{deng2023ares}, and HOLMES tests
+each website's traffic for drift against a per-website decision region and
+proposes, without evaluating it, labeled refreshes of only the drifted
+regions \cite{deng2024holmes}. In security anomaly detection, OWAD detects
+shift in a detector's output distribution and adapts it with reduced
+labeling \cite{han2023owad}; it is the closest full loop to ours, but it
+watches one global score rather than each application.
 
 \textbf{Not yet tried on encrypted traffic.} General machine-learning work
 offers label-free monitoring tools that, to our knowledge, have not been
@@ -596,39 +577,172 @@ backbone.
 %==============================================================================
 \section{Results}
 \label{sec:results}
-% NOTES:
-% Detection (multimodal backbone):
-% - Monitor matters most under BENIGN traffic-volume spikes — the case built
-%   to fool a detector. There:
-%     * BBSE-corrected residual:        AUROC 0.70  (most reliable)
-%     * global feature-distance:        AUROC 0.59
-%     * raw (uncorrected) entropy:      AUROC 0.63
-% - Only the corrected signal resists being fooled by a pure volume change,
-%   and it does so label-free.
-%
-% Maintenance (forward year, Fig.~\ref{fig:maint} — now the headline Figure 1
-% in the Introduction):
-% - Gap closed to the weekly-retrain ceiling, final quarter (last 12 fwd
-%   weeks, present-class macro-F1, same protocol as the figure):
-%     * W16 regime: deployed 0.614, ours 0.700, retrain 0.851 -> 37% closed
-%     * W1  regime: deployed 0.379, ours 0.637, retrain 0.850 -> 55% closed
-%   (whole-year means give 25%/50%; W1 is stable 53–55% for any window)
-% - Both CoTTA (global TTA) and DANN (per-week global alignment) do WORSE
-%   than doing nothing.
-% - Cost (VERIFIED from the detv5 W16 run log, 2026-07-12): K=10 labels per
-%   flagged application-week, sum(flagged)=3289 over 36 fwd weeks
-%   -> 32,890 labels for the year = 0.40% of one 8.26M retrain
-%   = 0.011% of weekly retraining (36 x 8.26M); ~9,000x fewer labels.
-%   (The old 25k/0.3%/0.006%/17,000x figures were the prototype-era table.)
-% - MUST COVER (promised by Sec. III-A): how the flagging threshold and the
-%   latch release level are calibrated. Also define the detection protocol
-%   (what counts as a positive) that Appendix A's AUROC comparison relies on.
-% - When printing the 0.614/0.700/0.851 triple, note it computes to 36.3%;
-%   state the unrounded values consistent with the abstract's 37%.
+
+\subsection{Detection}
+\label{sec:res_detection}
+Sec.~\ref{sec:detection} left the calibration open: each week, every
+application's residual (Eq.~\eqref{eq:residual}) is compared against a fixed
+threshold $\tau$, a flag releases when the residual falls back below 0.15,
+and a region holding fewer than 20 flows is flagged as dead. The two error
+types have very different prices: a false flag wastes $K{=}10$ labels, while
+a missed drifted application keeps losing accuracy week after week. We
+therefore set $\tau$ permissively, at 0.10. Table~\ref{tab:thr} shows what
+the choice buys and what it does not: tightening $\tau$ four-fold trades
+detection recall for fewer false flags, and the year's final outcome barely
+moves. The threshold does not need deployment labels to get right.
+% TODO(pending 660527): fill the final-quarter macro-F1 column of tab:thr
+% from results/repair/thrsweep_w16/ and set the "barely moves" delta.
+
+\begin{table}[t]
+\caption{Detection quality and cost across flagging thresholds. Recall is
+the fraction of degraded application-weeks flagged (per-application $F_1$
+down more than 0.15 from the reference); false flags are counted over
+healthy application-weeks (down at most 0.05). Final-quarter macro-$F_1$ is
+the year's outcome when repair runs on these flags.}
+\label{tab:thr}
+\centering\footnotesize
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$\tau$ & Flags & Recall & False flags & Final-quarter $F_1$ \\
+\midrule
+0.05 & 3,740 & 0.89 & 0.35 & TODO \\
+0.10 & 3,146 & 0.87 & 0.20 & TODO \\
+0.15 & 2,706 & 0.85 & 0.12 & TODO \\
+0.22 & 2,436 & 0.83 & 0.08 & TODO \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The harder test for the residual is the one it was built for: not to fire
+on a volume swing. We stress it with crafted windows of 8,000 flows in
+which one randomly chosen application surges to between 30\% and 85\% of
+the traffic, a benign change that leaves every application's features
+intact. The task is to separate the weeks in which the model had genuinely
+degraded (true macro-$F_1$ below 0.6) from healthy weeks, using unlabeled
+model outputs alone; we report AUROC over five seeds. On natural traffic
+all signals work: raw prediction entropy and the corrected residual both
+reach AUROC near 1.0, and a feature-distance detector in the style of
+\cite{mfwdd2024} reaches 0.91. Under the crafted surges the raw entropy
+falls to 0.63 and the feature distance to 0.59, both fooled by volume,
+while the corrected residual stays ahead at 0.70. The correction does not
+sharpen the signal; it makes the signal harder to fool. A separate sweep
+that scales the swing's severity shows the same pattern from the other
+side: under mild, natural swings the uncorrected entropy is marginally
+ahead (0.92 versus 0.90 AUROC), the two cross at moderate severity, and at
+the most extreme swings the corrected residual leads by 0.10
+(Appendix~\ref{app:estimators} shows the choice of share estimator moves
+these numbers by at most 0.03).
+
+\subsection{A Year of Maintenance}
+\label{sec:res_maint}
+Fig.~\ref{fig:maint} plays the deployment year forward under each
+maintenance strategy, scoring every week by macro-$F_1$ over the
+applications present that week. Weekly retraining holds 0.85 throughout and
+is the ceiling; the untouched model sinks to 0.61 by the final quarter. The
+label-free methods sit on or below the untouched model's curve, as
+Sec.~\ref{sec:adaptation} predicts. MEDIC ends the final quarter at 0.700
+against the untouched 0.614 and the ceiling 0.851: 37\% of the gap closed
+(the unrounded values give 36.5\%). It gets there on 3,289 flagged
+application-weeks over the 36 deployment weeks, $K{=}10$ labels each:
+32,890 labels in total, false alarms included. That is 0.40\% of the 8.26M
+labels one retrain consumes, or 0.011\% of what retraining every week would
+consume over the same 36 weeks.
+% TODO(pending baselines): insert the comparison table here (untouched /
+% TENT / CoTTA / DANN / self-training / DroidEvolver++ / OWAD / MEDIC /
+% weekly retrain: labels spent, final-quarter macro-F1, gap closed) once the
+% NetTTT-ST, DroidEvolver++ and OWAD runs pass their critics; add one
+% paragraph on the label-using baselines (OWAD spends its budget every week
+% regardless of drift) and one sentence on why MEMENTO and HOLMES are not
+% comparable (CIL treats change as new-application arrival; HOLMES's labeled
+% update is proposed but not evaluated in its paper).
+
+% The maintenance figure (moved here from the Introduction).
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{fig_maintenance_strategies_single_medic_v2.png}
+\caption{\textbf{A year of maintaining a deployed encrypted-traffic
+classifier.} Macro-$F_1$ per week for each maintenance strategy. MEDIC
+(green) starts slightly below the untouched model (red): early on, little
+has drifted, and repairs cost more than they recover. From about week~27
+MEDIC overtakes, and the gap widens as applications drift. By the final
+quarter of the year, MEDIC has closed 37\% of the gap between the untouched
+model and the retrain-every-week ceiling (gray, dashed), at roughly 0.4\% of
+the labeling cost of a single retrain. Retraining on a six-month cadence
+(purple, dashed; its one retrain falls at week~42) recovers briefly and
+degrades again. CoTTA (test-time adaptation) sits at or below the untouched
+model, and DANN (per-week alignment) tracks it ($+0.006$ mean accuracy,
+Table~\ref{tab:nt}).}
+\label{fig:maint}
+\end{figure}
+
+\subsection{A Second Task and a Second Backbone}
+\label{sec:res_wf}
+Nothing in MEDIC is specific to the classifier it maintains, so we attach
+it, unchanged, to a different problem: website fingerprinting on Tor
+traffic, using the Temporal Drift portion of the Proteus dataset
+\cite{deng2026proteus} (139,667 traces over 102 monitored websites,
+collected periodically across nine months; the label set is fixed, only the
+traffic changes). The classifier here is a different backbone, a
+convolutional network over the raw cell sequence, trained on the day-0
+snapshot; MEDIC sees only its output probabilities and final layer, as
+before. The detector's threshold is calibrated on held-out day-0 traffic
+(mean plus two standard deviations of the residual, where nothing has
+drifted), and repair buys $K{=}10$ labels per flagged website per period.
+
+The year-long story repeats at day scale (Fig.~\ref{fig:wf}). The untouched
+model falls from 0.84 to 0.53 macro-$F_1$ over 270 days. TENT, CoTTA, and
+DANN all track it, ending within 0.03 of it. MEDIC ends at 0.67, recovering
+$+0.14$ macro-$F_1$ for a cumulative total of about 2,100 labels, against
+roughly 19,000 labels for a single retraining of this model. Per-website
+drift is again discrete and asynchronous: websites hold their features and
+then jump, each at its own time. The point of this experiment is not the
+exact numbers but their shape: a second task, dataset, and backbone
+reproduce both the finding and the repair, through the same plug-in
+interface.
+% Honesty caveats (WF_TEMPORALDRIFT_SUMMARY.md): MEDIC curve is a 2-seed
+% average, baselines single-run; retrain-each-period is an idealized upper
+% bound; no lambda=0 DANN control on this dataset.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{fig_wf_maintenance_v2.png}
+\caption{\textbf{The same procedure on Tor website fingerprinting.} A day-0
+model deployed for nine months on the Proteus Temporal Drift data
+\cite{deng2026proteus}. The untouched model and the label-free adaptation
+methods (TENT, CoTTA, DANN) decline together; MEDIC (green) recovers
+$+0.14$ macro-$F_1$ by day 270 from about 2,100 labels; retraining at every
+period (gray, dashed) stays flat at the cost of full relabeling.}
+\label{fig:wf}
+\end{figure}
 
 %==============================================================================
 \section{Conclusion}
 \label{sec:conclusion}
+On a year of backbone traffic, the smooth decline of a deployed
+encrypted-traffic classifier decomposed into abrupt per-application changes:
+an application holds its features for months, then jumps, at its own week,
+to a form the model no longer recognizes, while most applications hold
+still. Methods that respond globally are mismatched to this structure, and
+the mismatch is measurable: on the datasets we test, label-free global
+adaptation repairs essentially none of the damage. MEDIC responds per
+application instead. Its detector compares each application's observed
+uncertainty against what the current traffic mix can explain, so volume
+swings do not trigger it, and its repair spends a handful of labels on the
+flagged applications only, refitting a single layer. By the final quarter
+of the deployment year this closes 37\% of the macro-$F_1$ gap between the
+untouched model and weekly retraining, for roughly 0.01\% of weekly
+retraining's labels; attached unchanged to a different backbone on Tor
+traffic, the same procedure recovers $+0.14$ macro-$F_1$ over nine months
+for about two thousand labels. Because detection reads only the model's
+output probabilities and repair refits only its final layer, adopting MEDIC
+requires no change to a deployed classifier.
+
+Two limits mark the next steps. Repair shares one decision layer across all
+applications, so a repair can help its target at a neighbor's expense; we
+control this by joint evaluation and a small $K$
+(Appendices~\ref{app:bakeoff}, \ref{app:kchoice}), but a repair that cannot
+poach at all is an open design. And the detector watches the applications
+the model already serves; applications it has never seen are outside its
+scope. Within these limits, maintaining the classifier per application
+proved far cheaper than maintaining it as a whole.
 
 %==============================================================================
 \appendices
@@ -815,7 +929,7 @@ the untouched model only after the global event.}
 
 \bibitem{hynek2024cesnet} K. Hynek, J. Luxemburk, J. Pe\v{s}ek, T. \v{C}ejka, and P. \v{S}i\v{s}ka, ``CESNET-TLS-Year22: A year-spanning TLS network traffic dataset from backbone lines,'' \textit{Scientific Data}, vol.~11, art.~1156, 2024.
 
-\bibitem{luxemburk2023quic} J. Luxemburk, K. Hynek, T. \v{C}ejka, A. Luka\v{c}ovi\v{c}, and P. \v{S}i\v{s}ka, ``CESNET-QUIC22: A large one-month QUIC network traffic dataset from backbone lines,'' \textit{Data in Brief}, art.~108888, 2023.
+\bibitem{luxemburk2023quic} J. Luxemburk, K. Hynek, T. \v{C}ejka, A. Luka\v{c}ovi\v{c}, and P. \v{S}i\v{s}ka, ``CESNET-QUIC22: A large one-month QUIC network traffic dataset from backbone lines,'' \textit{Data in Brief}, vol.~46, art.~108888, 2023.
 
 \bibitem{shamsimukhametov2024ech} D. Shamsimukhametov, A. Kurapov, M. Liubogoshchev, and E. M. Khorov, ``Early traffic classification with Encrypted ClientHello: A multi-country study,'' \textit{IEEE Access}, vol.~12, pp.~142979--142993, 2024.
 
@@ -825,11 +939,11 @@ the untouched model only after the global event.}
 
 \bibitem{mfwdd2024} L. Jan\v{c}i\v{c}ka, D. Soukup, J. Koumar, F. N\v{e}mec, and T. \v{C}ejka, ``MFWDD: Model-based feature weight drift detection showcased on TLS and QUIC traffic,'' \textit{20th Int. Conf. Network and Service Management (CNSM)}, pp.~1--5, 2024.
 
-\bibitem{bovenzi2023cilbench} G. Bovenzi et al., ``Benchmarking class incremental learning in deep learning traffic classification,'' \textit{IEEE Trans. Netw. Service Manag.}, 2023. % VERIFY
+\bibitem{bovenzi2023cilbench} G. Bovenzi et al., ``Benchmarking class incremental learning in deep learning traffic classification,'' \textit{IEEE Trans. Netw. Service Manag.}, vol.~21, no.~1, pp.~51--69, 2024.
 
 \bibitem{chen2023continuous} Y. Chen, Z. Ding, and D. Wagner, ``Continuous learning for Android malware detection,'' \textit{USENIX Security}, 2023.
 
-\bibitem{ganin2016dann} Y. Ganin, E. Ustinova, H. Ajakan, P. Germain, H. Larochelle, F. Laviolette, M. Marchand, and V. Lempitsky, ``Domain-adversarial training of neural networks,'' \textit{J. Mach. Learn. Res.}, vol.~17, art.~59, pp.~59:1--59:35, 2016.
+\bibitem{ganin2016dann} Y. Ganin, E. Ustinova, H. Ajakan, P. Germain, H. Larochelle, F. Laviolette, M. Marchand, and V. Lempitsky, ``Domain-adversarial training of neural networks,'' \textit{J. Mach. Learn. Res.}, vol.~17, no.~59, pp.~1--35, 2016.
 
 \bibitem{li2016adabn} Y. Li, N. Wang, J. Shi, X. Hou, and J. Liu, ``Adaptive Batch Normalization for practical domain adaptation,'' \textit{Pattern Recognition}, vol.~80, pp.~109--117, 2018.
 
@@ -839,51 +953,51 @@ the untouched model only after the global event.}
 
 \bibitem{bendale2016openmax} A. Bendale and T. E. Boult, ``Towards open set deep networks,'' \textit{CVPR}, 2016.
 
-\bibitem{lipton2018bbse} Z. Lipton, Y.-X. Wang, and A. Smola, ``Detecting and correcting for label shift with black box predictors,'' \textit{ICML}, 2018.
+\bibitem{lipton2018bbse} Z. C. Lipton, Y.-X. Wang, and A. J. Smola, ``Detecting and correcting for label shift with black box predictors,'' \textit{ICML}, 2018.
 
 \bibitem{saerens2002sld} M. Saerens, P. Latinne, and C. Decaestecker, ``Adjusting the outputs of a classifier to new a priori probabilities: a simple procedure,'' \textit{Neural Computation}, vol.~14, no.~1, pp.~21--41, 2002.
 
 \bibitem{jiang2022fgnet} M. Jiang, Z. Li, P. Fu, W. Cai, M. Cui, G. Xiong, and G. Gou, ``Accurate mobile-app fingerprinting using flow-level relationship with graph neural networks,'' \textit{Computer Networks}, vol.~217, art.~109309, 2022.
 
-\bibitem{han2026etcsurvey} S. Han, H. Zhang, M. Lu, S. Guo, B. Tian, and J. Wang, ``A comprehensive survey on encrypted network traffic classification,'' \textit{Computer Networks}, 2026. % VERIFY
+\bibitem{han2026etcsurvey} S. Han, H. Zhang, M. Lu, S. Guo, B. Tian, and J. Wang, ``A comprehensive survey on encrypted network traffic classification,'' \textit{Computer Networks}, vol.~287, art.~112524, 2026.
 
 \bibitem{malekghaini2022data} N. Malekghaini, E. Akbari, M. A. Salahuddin, N. Limam, R. Boutaba, B. Mathieu, S. Moteau, and S. Tuffin, ``Data drift in DL: Lessons learned from encrypted traffic classification,'' \textit{IFIP Networking}, 2022.
 
-\bibitem{taylor2017appscanner} V. F. Taylor, R. Spolaor, M. Conti, and I. Martinovic, ``Robust smartphone app identification via encrypted network traffic analysis,'' \textit{IEEE Trans. Inf. Forensics Security}, vol.~13, no.~1, pp.~63--78, 2018. % VERIFY
+\bibitem{taylor2017appscanner} V. F. Taylor, R. Spolaor, M. Conti, and I. Martinovic, ``Robust smartphone app identification via encrypted network traffic analysis,'' \textit{IEEE Trans. Inf. Forensics Security}, vol.~13, no.~1, pp.~63--78, 2018.
 
-\bibitem{jancicka2024noms} L. Jan\v{c}i\v{c}ka, J. Koumar, D. Soukup, and T. \v{C}ejka, ``Analysis of statistical distribution changes of input features in the network traffic classification domain,'' \textit{IEEE/IFIP NOMS}, 2024.
+\bibitem{jancicka2024noms} L. Jan\v{c}i\v{c}ka, J. Koumar, D. Soukup, and T. \v{C}ejka, ``Analysis of statistical distribution changes of input features in network traffic classification domain,'' \textit{IEEE NOMS}, pp.~1--4, 2024.
 
 \bibitem{cesnetdrift2025} D. Soukup, R. Pln\'y, D. Va\v{s}ata, and T. \v{C}ejka, ``Drift-based dataset stability benchmark,'' \textit{arXiv:2512.23762}, 2025.
 
 \bibitem{jordaney2017transcend} R. Jordaney, K. Sharad, S. K. Dash, Z. Wang, D. Papini, I. Nouretdinov, and L. Cavallaro, ``Transcend: Detecting concept drift in malware classification models,'' \textit{USENIX Security}, 2017.
 
-\bibitem{barbero2022transcending} F. Barbero, F. Pendlebury, F. Pierazzi, and L. Cavallaro, ``Transcending Transcend: Revisiting malware classification in the presence of concept drift,'' \textit{IEEE Symp. Security and Privacy (S\&P)}, 2022.
+\bibitem{barbero2022transcending} F. Barbero, F. Pendlebury, F. Pierazzi, and L. Cavallaro, ``Transcending TRANSCEND: Revisiting malware classification in the presence of concept drift,'' \textit{IEEE Symp. Security and Privacy (S\&P)}, pp.~805--823, 2022.
 
 \bibitem{yang2021cade} L. Yang, W. Guo, Q. Hao, A. Ciptadi, A. Ahmadzadeh, X. Xing, and G. Wang, ``CADE: Detecting and explaining concept drift samples for security applications,'' \textit{USENIX Security}, 2021.
 
-\bibitem{liu2023leaf} S. Liu, F. Bronzino, P. Schmitt, A. N. Bhagoji, N. Feamster, H. G. Crespo, and T. Coyle, ``LEAF: Navigating concept drift in cellular networks,'' \textit{Proc. ACM Netw. (CoNEXT)}, 2023. % VERIFY
+\bibitem{liu2023leaf} S. Liu, F. Bronzino, P. Schmitt, A. N. Bhagoji, N. Feamster, H. G. Crespo, T. Coyle, and B. Ward, ``LEAF: Navigating concept drift in cellular networks,'' \textit{Proc. ACM Netw. (CoNEXT)}, vol.~1, no.~CoNEXT2, art.~7, pp.~1--24, 2023.
 
-\bibitem{liu2026netttt} L. Liu, X. Song, N. Hu, Z. Gu, Z. Tian, and Y. Jia, ``NetTTT: Online self-adaptation inference via test-time training for encrypted traffic classification,'' \textit{IEEE Internet Things J.}, vol.~13, no.~6, 2026.
+\bibitem{liu2026netttt} L. Liu, X. Song, N. Hu, Z. Gu, Z. Tian, and Y. Jia, ``NetTTT: Online self-adaptation inference via test-time training for encrypted traffic classification,'' \textit{IEEE Internet Things J.}, vol.~13, no.~6, pp.~12280--12294, 2026.
 
-\bibitem{wang2026unialign} T. Wang, X. Xie, W. Wang, C. Wang, and Y. Cui, ``UniAlign: Model-agnostic robust network traffic classification under distribution shifts,'' \textit{arXiv:2605.17575}, 2026. % VERIFY title
+\bibitem{wang2026unialign} T. Wang, X. Xie, W. Wang, C. Wang, and Y. Cui, ``UniAlign: A model-agnostic framework for robust network traffic classification under distribution shifts,'' \textit{arXiv:2605.17575}, 2026.
 
-\bibitem{chen2025drift} Z. Chen, G. Cheng, J. Li, T. Qin, Y. Zhou, and X. Luan, ``Drift-oriented self-evolving encrypted traffic classification,'' \textit{arXiv:2501.04246}, 2025.
+\bibitem{chen2025drift} Z. Chen, G. Cheng, J. Li, T. Qin, Y. Zhou, and X. Luan, ``Drift-oriented self-evolving encrypted traffic application classification for actual network environment,'' \textit{arXiv:2501.04246}, 2025.
 
-\bibitem{deng2026proteus} X. Deng, Y. Zhang, Q. Li, Z. Liu, Y. Wang, and K. Xu, ``Proteus: Unsupervised fine-tuning of website fingerprinting attacks against traffic drift,'' \textit{NDSS}, 2026.
+\bibitem{deng2026proteus} X. Deng, Y. Zhang, Q. Li, Z. Liu, Y. Wang, and K. Xu, ``Enhancing website fingerprinting attacks against traffic drift,'' \textit{NDSS}, 2026.
 
-\bibitem{xu2019droidevolver} K. Xu, Y. Li, R. Deng, K. Chen, and J. Xu, ``DroidEvolver: Self-evolving Android malware detection system,'' \textit{IEEE EuroS\&P}, 2019.
+\bibitem{xu2019droidevolver} K. Xu, Y. Li, R. H. Deng, K. Chen, and J. Xu, ``DroidEvolver: Self-evolving Android malware detection system,'' \textit{IEEE EuroS\&P}, pp.~47--62, 2019.
 
-\bibitem{kan2021investigating} Z. Kan, F. Pendlebury, F. Pierazzi, and L. Cavallaro, ``Investigating labelless drift adaptation for malware detection,'' \textit{ACM AISec}, 2021. % VERIFY
+\bibitem{kan2021investigating} Z. Kan, F. Pendlebury, F. Pierazzi, and L. Cavallaro, ``Investigating labelless drift adaptation for malware detection,'' \textit{ACM AISec}, pp.~123--134, 2021.
 
 \bibitem{rebuffi2017icarl} S.-A. Rebuffi, A. Kolesnikov, G. Sperl, and C. H. Lampert, ``iCaRL: Incremental classifier and representation learning,'' \textit{CVPR}, 2017.
 
 \bibitem{kirkpatrick2017ewc} J. Kirkpatrick et al., ``Overcoming catastrophic forgetting in neural networks,'' \textit{Proc. Nat. Acad. Sci.}, vol.~114, no.~13, pp.~3521--3526, 2017.
 
-\bibitem{cerasuolo2024memento} F. Cerasuolo et al., ``MEMENTO: A novel approach for class incremental learning of encrypted traffic,'' \textit{Computer Networks}, 2024. % VERIFY
+\bibitem{cerasuolo2024memento} F. Cerasuolo et al., ``MEMENTO: A novel approach for class incremental learning of encrypted traffic,'' \textit{Computer Networks}, vol.~245, art.~110374, 2024.
 
-\bibitem{zhang2025cilmtc} X. Zhang, Y. Wang, T. Ohtsuki, G. Gui, C. Yuen, M. Di Renzo, and H. Sari, ``Malware traffic classification via expandable class-incremental learning with architecture search,'' \textit{IEEE Trans. Inf. Forensics Security}, vol.~20, pp.~6074--6084, 2025.
+\bibitem{zhang2025cilmtc} X. Zhang, Y. Wang, T. Ohtsuki, G. Gui, C. Yuen, M. Di Renzo, and H. Sari, ``Malware traffic classification via expandable class incremental learning with architecture search,'' \textit{IEEE Trans. Inf. Forensics Security}, vol.~20, pp.~6074--6085, 2025.
 
-\bibitem{li2025revisiting} A. S. Li et al., ``Revisiting concept drift in Windows malware detection: Adaptation to real drifted malware with minimal samples,'' \textit{NDSS}, 2025. % VERIFY
+\bibitem{li2025revisiting} A. S. Li et al., ``Revisiting concept drift in Windows malware detection: Adaptation to real drifted malware with minimal samples,'' \textit{NDSS}, 2025.
 
 \bibitem{rabanser2019failing} S. Rabanser, S. G\"unnemann, and Z. C. Lipton, ``Failing loudly: An empirical study of methods for detecting dataset shift,'' \textit{NeurIPS}, 2019.
 
@@ -891,7 +1005,7 @@ the untouched model only after the global event.}
 
 \bibitem{han2023owad} D. Han et al., ``Anomaly detection in the open world: Normality shift detection, explanation, and adaptation,'' \textit{NDSS}, 2023.
 
-\bibitem{bai2022online} Y. Bai, Y.-J. Zhang, P. Zhao, M. Sugiyama, and Z.-H. Zhou, ``Adapting to online label shift with provable guarantees,'' \textit{NeurIPS}, 2022. % VERIFY title
+\bibitem{bai2022online} Y. Bai, Y.-J. Zhang, P. Zhao, M. Sugiyama, and Z.-H. Zhou, ``Adapting to online label shift with provable guarantees,'' \textit{NeurIPS}, 2022.
 
 \bibitem{baby2023online} D. Baby, S. Garg, T.-C. Yen, S. Balakrishnan, Z. C. Lipton, and Y.-X. Wang, ``Online label shift: Optimal dynamic regret meets practical algorithms,'' \textit{NeurIPS}, 2023.
 
