@@ -45,7 +45,8 @@ entered Table IV. Full critiques in `results/critics/*_baseline_critique.md`.
 | Self-training (chen2025drift recipe) | 0 | 0.615 | 0.536 | −16% | loses **all 36 weeks** |
 | DroidEvolver++ (labelless) | 0 | 0.302 | 0.147 | −183% | real self-poisoning |
 | UniAlign (training-time) | 0 | 0.664 | 0.577 | +2% | early +0.04 advantage decays |
-| OWAD (adapted) | 32,400 | 0.752 | 0.716 | **62%** | beats MEDIC, with caveats |
+| Flat weekly labeling | 32,400 | 0.745 | 0.728 | **66%** | strongest baseline; in the paper |
+| Hybrid (flags first, spill flat) | 32,400 | 0.732 | 0.704 | 56% | measured, not in the paper |
 | **MEDIC (ours)** | 32,890 | 0.726 | 0.700 | **55%** | |
 | Retrain every 6 months | 8.26M | 0.698 | 0.733 | 69%* | *retrain lands inside the FQ window |
 | Retrain weekly | 297M | 0.803 | 0.806 | 100% | |
@@ -67,18 +68,29 @@ Per-method notes:
   correct at 180 classes). The killer control: the identical pool with
   updates disabled ends at 0.51 FQ vs 0.15 updating. Reproduces Kan et
   al.'s binary-task finding at scale.
-- **OWAD** (your 2e): the port is faithful on detection (their exact
-  histogram/permutation test) but its adaptation had to become supervised
-  CE on the bought labels (original OWAD label-filters an *unsupervised*
-  update; our classifier has no such loss), i.e., it is deliberately an
-  "OWAD-selector + MEDIC-style head" hybrid. Result: **it narrowly beats
-  MEDIC** (0.716 vs 0.700 FQ) at matched budget. Two honest caveats are in
-  the paper: its alarm fired **all 36 weeks** (vacuous — it degenerates to
-  flat 900-labels/week spending and tells the operator nothing about which
-  applications drifted or when), and its week-52 point collapses (its
-  purchases are 25% of that week's small pool). The paper frames this as
-  encouraging: a small weekly budget recovers most of what matters; MEDIC's
-  flags are what make the spending targeted and explainable.
+- **OWAD (your 2e) → became the budget-decomposition story, the session's
+  second big finding.** The faithful-as-possible port beat MEDIC (0.716
+  FQ), but you ruled its required adaptations disqualifying, so we
+  decomposed it: a full grid over spending schedule (targeted-by-flags vs
+  flat 900/week) × flow selection (random vs uncertainty) × repair
+  machinery (our bank refit vs continual CE). Verdicts, all
+  canonical-protocol and independently recomputed (one agent's in-script
+  metric inflated its own log by ~0.06 — caught and discarded):
+  OWAD's own parts contribute nothing (alarm fires all 36 weeks, its
+  selection ≤ random); uncertainty-picking the K=10 shots *hurts* MEDIC
+  (0.677 FQ — boundary flows are a biased sketch of the drifted mode);
+  our bank refit is the best machinery (continual CE collapses to 0.651
+  with targeted purchases); and **flat coverage through our own refit is
+  the strongest label policy (0.728 FQ = 66%)**, with the flags-first
+  hybrid recovering none of the gap (0.704). The paper now says this
+  plainly in IV-B: on a dataset where half the applications drift each
+  week, knowing which ones barely narrows the problem; detection's value
+  is the per-application information and a bill that tracks drift, not
+  the calendar. OWAD is out of the table (credited in Related Work and
+  for the update variant we tested). One-page summary:
+  `paper/budget_decomposition_report.pdf`. **Open question for you:**
+  should the abstract also disclose that flat spending beats targeted
+  spending on this dataset, or is the IV-B treatment enough?
 - **MEMENTO** (your 2d): **not run — not applicable**, printed in IV-B:
   it is class-incremental learning; its rehearsal + distillation defend
   precisely the stale behavior a repair must overwrite, and its triggering

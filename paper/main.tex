@@ -680,7 +680,7 @@ DANN$^{a}$ & 0 & 0.650 & 0.575 & $+1\%$ \\
 Self-training & 0 & 0.615 & 0.536 & $-16\%$ \\
 DroidEvolver++ (labelless) & 0 & 0.302 & 0.147 & $-183\%$ \\
 UniAlign (training-time) & 0 & 0.664 & 0.577 & $+2\%$ \\
-OWAD (adapted)$^{b}$ & 32,400 & 0.752 & 0.716 & 62\% \\
+Flat weekly labeling$^{b}$ & 32,400 & 0.745 & 0.728 & 66\% \\
 \textbf{MEDIC (ours)} & 32,890 & 0.726 & 0.700 & 55\% \\
 Retrain every 6 months & 8.26M & 0.698 & 0.733 & 69\% \\
 Retrain weekly & 297M & 0.803 & 0.806 & 100\% \\
@@ -688,8 +688,9 @@ Retrain weekly & 297M & 0.803 & 0.806 & 100\% \\
 \end{tabular}
 \\[2pt]
 \footnotesize{$^{a}$DANN uses no deployment labels; it re-uses the
-reference week's labels to train a new model per week. $^{b}$OWAD ported
-to this task; see the text for what the adaptation preserves.}
+reference week's labels to train a new model per week. $^{b}$900 randomly
+chosen flows labeled each week, repaired with the same final-layer refit
+as MEDIC.}
 \end{table}
 
 The label-free rows confirm Sec.~\ref{sec:adaptation} at year scale: CoTTA
@@ -723,23 +724,30 @@ final quarter. Robustness bought at training time helps against the
 variation the training week contains; it cannot repair a jump that
 happens afterward.
 
-The interesting
-comparison is OWAD, the strongest baseline we could build. Ported to this
-task, its label-free alarm turns out to carry no information here: it fires
-every single week, so the method degenerates to spending a fixed 900-label
-budget weekly, chosen by its uncertainty-based sample selection and applied
-through the same final-layer update MEDIC uses. Given the same total budget,
-that flat spending closes 62\% of the final-quarter gap to MEDIC's 55\%.
-The two differ in what the operator learns: MEDIC's flags say which
-applications drifted and when, concentrate the labeling there, and stay
-quiet in quiet weeks, while the flat strategy needs its full budget every
-week and reports nothing. We read this result as encouraging rather than
-threatening: with a small weekly label budget, most of the gap that matters
-is recoverable, and the per-application flags are what make the spending
-explainable.
-% NOTE: OWAD's week-52 point collapses (its purchases are 25% of that small
-% week's pool); its FQ mean includes that week. Verified in
-% results/critics/owad_baseline_critique.md.
+The strongest baseline is also the simplest: label 900 randomly chosen
+flows every week and repair with the same final-layer refit MEDIC uses. At
+the same total budget, this flat coverage closes 66\% of the final-quarter
+gap to MEDIC's 55\%. We arrived at it by elimination. We first ported OWAD
+\cite{han2023owad}, the closest published loop, to this task; under
+decomposition its machinery dissolved: its shift alarm fired in every one
+of the 36 weeks, its uncertainty-based sample selection did no better than
+random, and its continual update underperformed our refit, so the ported
+method reduces to exactly this flat policy. Guiding the same budget by
+MEDIC's flags does not pay on this dataset, and a hybrid that serves the
+flagged applications first and spends the remainder as coverage recovers
+none of the difference. The reason is Sec.~\ref{sec:finding} taken to its
+extreme: drift here is so pervasive that MEDIC flags about half of the
+active applications each week, so knowing which applications drifted
+barely narrows where the labels should go, while blanket coverage also
+repairs the detector's misses and the week-specific rare-application
+droughts that even same-week retraining cannot fix. Detection earns its
+keep in what flat spending cannot provide: the flags say which
+applications drifted and when, and the labeling bill tracks drift rather
+than the calendar, so on a deployment with quiet stretches the same
+algorithm spends nothing while flat coverage keeps paying every week.
+% Decomposition evidence: results/critics/budget_selection_2x2.md,
+% schedule_machinery_bridge.md, hybrid_flags_spill.md; all cells verified
+% on the canonical protocol (all-180 macro-F1, shared subsample).
 
 Two published methods from Sec.~\ref{sec:related} are absent from
 Table~\ref{tab:maint} deliberately. MEMENTO \cite{cerasuolo2024memento}
@@ -767,9 +775,10 @@ sits at or below the untouched model and DANN tracks it; self-training
 (gray) stays below the untouched model all year, and DroidEvolver++
 (brown) poisons itself on its own pseudo-labels and collapses
 (Sec.~\ref{sec:res_maint}). UniAlign (yellow), retrained once for
-robustness, starts stronger and converges to the untouched curve. OWAD
-(teal), adapted to this task, spends a
-matching label budget every week whether or not anything drifted.
+robustness, starts stronger and converges to the untouched curve. Flat
+weekly labeling (teal) spends the same total budget as MEDIC, 900 labels
+every week regardless of drift, through the same repair
+(Sec.~\ref{sec:res_maint}).
 Retraining on a six-month cadence (purple, dashed; its one retrain falls at
 week~42) recovers and degrades again, at a labeling cost 250 times
 MEDIC's.}

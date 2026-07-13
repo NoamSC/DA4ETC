@@ -103,7 +103,11 @@ def main():
     medic = curve_log('logs/*discdetv5_637345*.out')
     curves = {'Retrain weekly': rt, 'Retrain every 6 months': rt26, 'DANN': dann,
               'CoTTA': cotta, 'Untouched model': froz, 'MEDIC (ours)': medic}
-    optional = [('OWAD (adapted)', 'results/inference/baseline_owad_w16', 'labeled_mask'),
+    # Flat weekly labeling = 900 random labels/week through the same bank
+    # refit as MEDIC (cell D of results/critics/schedule_machinery_bridge.md).
+    # The earlier 'OWAD (adapted)' baseline was dropped (author decision,
+    # 2026-07-13): its port degenerated to this flat policy.
+    optional = [('Flat weekly labeling', 'results/inference/baseline_flat_bankrefit_w16_sel42', 'labeled_mask'),
                 ('Self-training', 'results/inference/baseline_netttt_st_w16', None),
                 ('DroidEvolver++', 'results/inference/baseline_droidevolver_w16', None),
                 ('UniAlign', 'results/inference/baseline_unialign_w16', None)]
@@ -118,7 +122,7 @@ def main():
              'Self-training': dict(ls='-', color='#7f8c8d', lw=1.3),
              'UniAlign': dict(ls='-', color='#d4ac0d', lw=1.3),
              'DroidEvolver++': dict(ls='-', color='#a04000', lw=1.3),
-             'OWAD (adapted)': dict(ls='-', color='#16a085', lw=1.6),
+             'Flat weekly labeling': dict(ls='-', color='#16a085', lw=1.6),
              'Untouched model': dict(ls='-', color='#c0392b', lw=1.8),
              'MEDIC (ours)': dict(ls='-', color='#145a32', lw=2.2, marker='o', ms=3)}
     fig, ax = plt.subplots(figsize=(6.6, 4.2))

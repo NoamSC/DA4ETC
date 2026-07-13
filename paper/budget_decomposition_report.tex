@@ -36,7 +36,7 @@ Targeted (flags) & random & continual CE & 0.706 & 0.651 & 34\% & 30,895 \\
 Flat 900/week & uncertainty & continual CE \emph{(= ``OWAD'')} & 0.752 & 0.716 & 62\% & 32,400 \\
 Flat 900/week & random & continual CE & 0.750 & 0.722 & 64\% & 32,400 \\
 Flat 900/week & random & bank refit & \textbf{0.745} & \textbf{0.728} & \textbf{67\%} & 32,400 \\
-Flags first, spill flat & random & bank refit & \multicolumn{4}{c}{\emph{running (2 seeds)}} \\
+Flags first, spill flat & random & bank refit & 0.732 & 0.704 & 56\% & 32,400 \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -77,14 +77,18 @@ fix. What targeting retains is what flat spending cannot do: it says which
 applications drifted and when, and its bill scales with drift ($\to$ near
 zero on quiet deployments) while flat pays 900/week forever.
 
-\textbf{What is still open.} The hybrid row (serve the flagged applications
-first, spend the remainder as flat coverage, same 900/week cap) tests
-whether detection \emph{adds} to coverage at a fixed budget. If it matches
-or beats 0.728, the paper's operating point becomes detection-guided
-spending with coverage spill; if not, the paper reports flat coverage as
-the better budget policy on pervasively-drifting traffic and positions
-detection as the monitoring layer. Either way the paper states the
-measured truth.
+\textbf{Finding 5 (the hybrid): detection does not add to coverage at a
+fixed budget.} Serving the flagged applications first and spending the
+remainder as flat coverage lands at MEDIC's level (0.704 FQ), not flat's:
+in the final quarter the flags consume the whole 900/week cap, so the
+hybrid degenerates to targeted spending exactly where the metric is
+measured. \textbf{Bottom line for the paper (now in Sec.~IV-B):} on this
+pervasively-drifting dataset, flat coverage through MEDIC's own repair is
+the best label policy (67\% vs 55\%); detection's value is the
+per-application information itself and a labeling bill that tracks drift
+instead of the calendar. The OWAD row is dropped from the paper's
+comparison (the port reduces to flat labeling); OWAD is credited in
+Related Work and for the update variant we tested.
 
 {\small\emph{Artifacts:} \texttt{results/critics/budget\_selection\_2x2.md},
 \texttt{schedule\_machinery\_bridge.md}, \texttt{owad\_baseline\_critique.md},
