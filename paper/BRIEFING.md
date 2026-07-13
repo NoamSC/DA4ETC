@@ -1,196 +1,180 @@
-# MEDIC paper — briefing before your review
+# MEDIC paper — briefing (2026-07-13, baseline-campaign session)
 
-*Written 2026-07-13, after the Related-Work build-out and three critic rounds.
-Read this first; everything below is already reflected in `main.tex` /
-`main.pdf` (7 pages) and the Overleaf bundle.*
+*Read this first. Everything below is in `main.tex` / `main.pdf` (10 pages)
+and committed; the Overleaf bundle is refreshed. Your 17-item todo drove this
+session; every item is resolved or explicitly statused at the bottom.*
 
 ---
 
-## 1. Where the paper stands
+## 1. The one thing to review first: the headline moved from 37% to 55%
 
-| Section | State |
-|---|---|
-| Abstract | Final draft, three critic rounds applied |
-| I. Introduction | Final draft (spectrum framing, Table I, 4 contributions, Figs. 1–2) |
-| II. Key Finding | Final draft (Setting / Anatomy / Decomposition / Adaptation, Figs. 3–7, Table II) |
-| III. MEDIC | Final draft (Detection with Eq. 1, Targeted Repair) |
-| IV. Results | **Empty — yours to write.** Notes block inside lists everything it must cover |
-| V. Related Work | Final draft (5 paragraphs, ~30 citations) |
-| VI. Conclusion | **Empty — yours to write** |
-| App. A (estimators), B (joint evaluation), C (case study), D (week-10) | Written |
+While putting the OWAD baseline on the paper's protocol, its critic found
+that **our own 37% mixed two metrics**: MEDIC's 0.700 came from the repair
+log (macro-F1 over **all 180 applications**, on the shared 10% evaluation
+subsample), but the 0.614/0.851 anchors were **present-application-mask,
+full-sample** numbers. Mixed division gave 37% and understated MEDIC by
+about 0.04 macro-F1 relative to the other curves.
 
-## 2. The important changes of this session
+The paper now uses **one protocol everywhere**: macro-F1 over all 180
+applications, every method scored on the identical flows, a buyer's
+purchased flows excluded from its evaluation. On it:
 
-**Method renamed** DART → **MEDIC (Minimal Effort Drift Identification and
-Correction)** everywhere, including regenerated figure legends.
+- untouched 0.573 / **MEDIC 0.700** / weekly retrain 0.806 → **54.8% ≈ 55%**
+- Appendix D regime (crosses the week-10 event): 0.354 / 0.637 / 0.806 → **63%**
 
-**Honest-numbers corrections** (the ones you'd want to know about):
-- The Fig. 1 "Ours" run uses **K=10** labels per flagged application-week
-  (not "a few dozen"), totaling **32,890 labels over the 36 deployment
-  weeks** = **0.4% of one 8.26M retrain** = **~0.01% of weekly retraining**.
-  The old 25k / 0.3% / 0.006% figures came from the prototype-era cost table
-  and are gone.
-- The 77%/80% step statistics **include** the 13 week-50 holiday steps; the
-  paper now also reports the holiday-excluded variant (**89/133 = 67%,
-  carrying 71%**), computed from `results/critics/step_vs_ramp_fits.json`.
-- The step/ramp fits are on **per-application F1**, not recall (the figure's
-  colorbar was right; the prose was wrong and is fixed).
-- Fig. 1's caption claimed MEDIC and the untouched model "start together" —
-  false; MEDIC **starts below** and overtakes around week 27. Caption now
-  says so (this is the "starts lower" honesty item from the professor-summary
-  round; it had regressed).
-- Table II's DANN rows are not column-subtractable (paired Δ over different
-  week coverage: TLS DANN covers 52/53 weeks, QUIC 3/4); the caption now
-  explains this instead of hiding it.
-- Appendix D's "global alignment gained only across this global event" is
-  scoped to this dataset (QUIC's +0.053 has no such event and is disclosed
-  in II-D).
+Verified twice (independent recompute + the critic's stricter paired mask,
+which gives 56%). Sources: `results/critics/owad_baseline_critique.md`,
+`figs/repair/maintenance_p2_metrics.json`, generator
+`scripts/analysis/fig_maintenance_p2.py`. A `% NOTE` next to the abstract
+documents the change in-file. Both maintenance figures were regenerated on
+this protocol (`fig_maintenance_p2.png`, `fig_maintenance_p2_both.png`);
+the old `fig_maintenance_strategies*.py` scripts hard-code the metric mix —
+don't source numbers from them again.
 
-**Scope decisions**
-- Main text = single clean regime; the **week-10 sensor event, the second
-  regime, the λ=0 control, and the 55% number live in Appendix D**, framed as
-  a natural control ("does global correction succeed when the change is
-  global?"). Grep `TODO(week10)` for restoration points; the abstract's 37%
-  would become 37–55%.
-- The reference week is never named in prose (your call); all figures were
-  regenerated so they no longer leak it.
+## 2. The baseline campaign (your item 2), all critic-validated
 
-**Terminology** (enforced paper-wide; the canon lives in the comment block at
-the top of main.tex): application (never class/service), features (never
-signature), feature shift vs. volume swing (label shift), untouched model
-(never frozen), applications drift / performance degrades / only the model
-breaks, "jump" for the phenomenon ("teleported" once, Fig. 2, your choice).
-Figures were regenerated to obey the same vocabulary (9 images + the
-two-panel Appendix D figure).
+Every implemented baseline ran on the frozen-W16 protocol (weeks 17–52,
+same flows); each was then attacked by an adversarial critic before its row
+entered Table IV. Full critiques in `results/critics/*_baseline_critique.md`.
 
-## 3. Papers added to the bibliography (with why)
+| Method | Labels | Whole year | Final quarter | Gap closed | Verdict |
+|---|---:|---:|---:|---:|---|
+| Untouched model | 0 | 0.645 | 0.573 | — | |
+| CoTTA | 0 | 0.634 | 0.566 | −3% | |
+| DANN | 0 | 0.650 | 0.575 | +1% | |
+| Self-training (chen2025drift recipe) | 0 | 0.615 | 0.536 | −16% | loses **all 36 weeks** |
+| DroidEvolver++ (labelless) | 0 | 0.302 | 0.147 | −183% | real self-poisoning |
+| OWAD (adapted) | 32,400 | 0.752 | 0.716 | **62%** | beats MEDIC, with caveats |
+| **MEDIC (ours)** | 32,890 | 0.726 | 0.700 | **55%** | |
+| Retrain every 6 months | 8.26M | 0.698 | 0.733 | 69%* | *retrain lands inside the FQ window |
+| Retrain weekly | 297M | 0.803 | 0.806 | 100% | |
 
-**Cited from the Introduction**
-- **Bovenzi et al., TNSM 2023** — benchmark of class-incremental learning for
-  traffic classification; the "middle of the spectrum" (labeled incremental
-  updates) example.
-- **Chen, Ding & Wagner, USENIX Sec 2023** — active learning keeps an Android
-  malware detector current on a 1–2% label budget; the strongest
-  label-efficiency result in the security-maintenance line.
+Per-method notes:
 
-**Related Work ¶1 — evidence of degradation**
-- **Han et al., Computer Networks 2026** — first ETC survey treating drift as
-  a deployment concern (anchor citation).
-- **Malekghaini et al., IFIP Networking 2022** — two SOTA DL classifiers lose
-  33–41 accuracy points over two years of real ISP traffic.
-- **Taylor et al., TIFS 2018 (AppScanner)** — smartphone-app fingerprints age
-  measurably within six months.
-- (Existing: TESSERACT, the dataset paper, Jančička NOMS'24, Soukup arXiv'25
-  — the last finds 83/159 applications drifted, a third never did.)
+- **Self-training** (your 2b; NetTTT's literal mechanism is
+  architecture-bound to transformer adapters, so the benchmarked recipe is
+  chen2025drift's silver-sample fine-tuning, run *gentler* than prescribed).
+  The autopsy is the best part: pseudo-labels were **99.6% correct**, yet it
+  loses every week — drifted applications never clear the 0.997 confidence
+  bar, so the update trains on a drift-free slice and then erases/poaches
+  exactly the drifted applications. That is the paper's selection argument,
+  measured. (A threshold-fragility control on 4 weeks is still queued;
+  the critic pre-verified the direction is not threshold-sensitive.)
+- **DroidEvolver++** (your 2c): faithful port with Kan et al.'s exact
+  hyperparameters; pool starts healthy (0.868 vs deep head 0.882 on week
+  16) and self-poisons from week 17 (only ~51% of accepted pseudo-labels
+  correct at 180 classes). The killer control: the identical pool with
+  updates disabled ends at 0.51 FQ vs 0.15 updating. Reproduces Kan et
+  al.'s binary-task finding at scale.
+- **OWAD** (your 2e): the port is faithful on detection (their exact
+  histogram/permutation test) but its adaptation had to become supervised
+  CE on the bought labels (original OWAD label-filters an *unsupervised*
+  update; our classifier has no such loss), i.e., it is deliberately an
+  "OWAD-selector + MEDIC-style head" hybrid. Result: **it narrowly beats
+  MEDIC** (0.716 vs 0.700 FQ) at matched budget. Two honest caveats are in
+  the paper: its alarm fired **all 36 weeks** (vacuous — it degenerates to
+  flat 900-labels/week spending and tells the operator nothing about which
+  applications drifted or when), and its week-52 point collapses (its
+  purchases are 25% of that week's small pool). The paper frames this as
+  encouraging: a small weekly budget recovers most of what matters; MEDIC's
+  flags are what make the spending targeted and explainable.
+- **MEMENTO** (your 2d): **not run — not applicable**, printed in IV-B:
+  it is class-incremental learning; its rehearsal + distillation defend
+  precisely the stale behavior a repair must overwrite, and its triggering
+  event (new-application arrival) never occurs in our fixed-application
+  year.
+- **HOLMES** (your 2f): **not run — nothing to run.** The critic read the
+  CCS'24 paper: the "labeled per-website region update" is a one-sentence
+  *proposal* in their discussion section, never implemented or evaluated.
+  Our Related-Work sentence was corrected accordingly. (A first agent's
+  port did run and scored *below* doing nothing, but the critic rejected it
+  as an invention wearing HOLMES's name; it is not in the paper.)
+- **UniAlign** (your 2a): training-time alignment baseline — its retrain of
+  the source model is **still running** (SLURM 660537). Verdict and row (or
+  a not-applicable justification) will be added when it lands; nothing else
+  blocks on it.
 
-**Related Work ¶2 — detection-triggered retraining**
-- **Jordaney et al., USENIX Sec 2017 (Transcend)** + **Barbero et al., S&P
-  2022 (Transcendent)** — conformal evaluation flags an aging classifier and
-  quarantines untrustworthy decisions for labeling.
-- **Yang et al., USENIX Sec 2021 (CADE)** — detects and explains individual
-  drifting samples via a contrastive embedding.
-- **Liu et al., CoNEXT 2023 (LEAF)** — detect/explain/mitigate for cellular
-  KPI models; observes frequent naive retraining can hurt (their negative
-  transfer).
+## 3. Other changes from your todo
 
-**Related Work ¶3 — label-free adaptation**
-- **Liu et al., IoT-J 2026 (NetTTT)** — first test-time training for ETC;
-  never evaluated under real temporal drift (single-snapshot splits).
-- **Chen et al., arXiv 2025** — self-evolving ETC via high-confidence
-  pseudo-labels; per-category drift counters (the one that *does* localize),
-  no feature/volume separation.
-- **Deng et al., NDSS 2026 (Proteus)** — continuous unsupervised fine-tuning
-  of WF attacks; its per-website drift analysis independently confirms
-  asynchronous per-application drift.
-- **Wang et al., arXiv 2026 (UniAlign)** — training-time global statistics
-  alignment (kept out of the "updates from live traffic" claim — it is
-  domain generalization, not deployment-time adaptation).
-- **Xu et al., EuroS&P 2019 (DroidEvolver)** + **Kan et al., AISec 2021** —
-  the self-updating detector and the follow-up that showed it poisons itself
-  (the poisoning is Kan's finding, not DroidEvolver's).
+- **Table I** now uses the related-work categories (detection-triggered
+  retraining / label-free adaptation / self-training / continuous
+  unsupervised fine-tuning / MEDIC) on a **per-year** basis (~48k for
+  MEDIC, your item 16). Footnote d states the measured pseudo-label
+  mechanism.
+- **Related Work moved to Section II** and restructured: each family leads
+  with what was tried on traffic/security, general-ML methods are marked as
+  such, and a closing paragraph collects the tools **not yet tried on
+  encrypted traffic** (two-sample tests, label-free accuracy estimation,
+  online label shift) with BBSE named as the component we import.
+- **Model-agnostic claim** added without breaking flow: abstract ("MEDIC
+  reads only the model's output probabilities and refits only its final
+  layer, so it attaches to any deployed classifier"), Sec. III-B, and the
+  Conclusion; the WF result is its empirical support.
+- **Maintenance figure moved to Results** (your item: "figure 1 to the
+  results section"); the t-SNE jumps figure is now Figure 1.
+- **Results section written in full**: IV-A detection (threshold/latch
+  calibration + the τ-insensitivity table + the viral-spike AUROC test
+  0.70/0.63/0.59 + the severity sweep, honestly noting raw entropy is
+  marginally ahead under mild natural swings); IV-B maintenance (table
+  above); IV-C the new dataset.
+- **WF TemporalDrift (your item 11) is IV-C**: Proteus NDSS'26 Tor data,
+  102 websites, 9 months, different backbone; MEDIC attached unchanged
+  recovers +0.14 macro-F1 by day 270 for ~2,100 labels while TENT/CoTTA/DANN
+  track the untouched model. Figure regenerated with paper vocabulary
+  (TENT added, "Untouched model", "MEDIC (ours)", no repo jargon).
+- **Appendix E (choice of K)** from a fresh K-sweep: K=1 already closes
+  42%, saturation at K≈5–10 (55%), and K=25/50 slightly *hurt* — consistent
+  with Appendix B's poaching. The bottleneck is which applications get
+  flagged, not labels per application.
+- **Detection threshold table (IV-A)**: pure detector (exactly what
+  Sec. III describes) rerun end-to-end at τ ∈ {0.05, 0.10, 0.15, 0.22}:
+  final outcome moves <0.02 macro-F1 across the four-fold range; the
+  operating run's two legacy auxiliary rules add 4% flags and +0.004 (one
+  disclosure sentence in IV-A).
+- **Conclusion written** (55%, WF result, plug-and-play, honest limits:
+  shared-layer poaching, no new-application scope).
+- **"Repair bank" purged**; abstract says "a handful of labeled flows"; the
+  three "too-AI" sentences you flagged are rephrased and the sweep found no
+  others; week-10 TODOs resolved (Appendix D final, referenced twice).
+- **Bibliography verified entry-by-entry** (your item 14): 30 OK, **16
+  fixed** — substantive: the Proteus title (official NDSS title has no
+  "Proteus:" prefix), bovenzi's year (2024), LEAF's missing 8th author,
+  UniAlign/chen2025drift truncated titles, zhang2025 wrong end page,
+  jancicka's venue/title. All nine % VERIFY tags resolved. Table:
+  `results/critics/bib_verification.md`.
+- **Forks statused (your item 10)**: the 6-month-retrain placement study's
+  inference had run but its figures were never rendered — I rendered them;
+  weeks 41/42/43 only shift the purple spike, week 42 stays. The
+  high-quality t-SNE refit produced no artifacts — it never finished.
 
-**Related Work ¶4 — label-efficient updates**
-- **iCaRL (CVPR 2017)**, **EWC (PNAS 2017)** — CIL classics.
-- **Cerasuolo et al., Computer Networks 2024 (MEMENTO)**, **Zhang et al.,
-  TIFS 2025** — CIL ported to encrypted/malware traffic; change = new-class
-  arrival with curated labels.
-- **Li et al., NDSS 2025** — few-shot adaptation to drifted malware.
+## 4. Open items
 
-**Related Work ¶5 — label-free monitoring (closest to our detection)**
-- **Rabanser et al., NeurIPS 2019 (Failing Loudly)** — two-sample tests on the
-  model's own outputs as the practical shift detector (BBSE's companion).
-- **Garg et al., ICLR 2022 (ATC)** — estimates a model's accuracy from
-  unlabeled data.
-- **Han et al., NDSS 2023 (OWAD)** — normality-shift detection + adaptation
-  with reduced labeling; the closest full-loop analogue, in anomaly
-  detection.
-- **Bai et al., NeurIPS 2022**, **Baby et al., NeurIPS 2023** — online label
-  shift: reweight a deployed classifier as shares change, features assumed
-  fixed (exactly the benign axis MEDIC ignores).
-- **Deng et al., S&P 2023 (ARES)** — one classifier per website (targeted
-  update precedent); **Deng et al., CCS 2024 (HOLMES)** — per-website
-  drift-triggered region updates, but supervised.
+1. **UniAlign**: training running; on completion → frozen inference →
+   verdict/row. (Watcher armed.)
+2. **NetTTT threshold-fragility control** (SLURM 660792, queued): fills the
+   one placeholder (§5) in its critique; direction already validated.
+3. **Push**: everything is committed locally in reviewable chunks (no
+   co-author lines); push happens when 1–2 land.
+4. Camera-ready toggles unchanged: `\raggedbottom`, the terminology comment
+   block, `TODO(camera-ready)` greps, and now the `% NOTE` blocks in the
+   abstract and IV-B.
+5. Fig. 4 (drift onset) still uses `fig_drift_onset_single.png` and Fig. 5
+   caption still says "102 of 133 (77%)" etc. — those anatomy analyses are
+   present-mask by design (per-application curves) and were NOT touched by
+   the protocol fix, which affects only the maintenance comparison.
 
-The positioning sentence all of this feeds: nobody combines label-free
-**per-application** detection with label spending targeted by that detection.
-
-## 4. What the three critic rounds caught (and fixed)
-
-- **Round 1** (109 findings): banned-word purge into captions, jargon at
-  first encounter (feature space, embedding, entropy, BBSE, t-SNE,
-  closed-world, TTA), the wrong figure cited for the "new region" claim, the
-  "several times more than label-free methods" misframing (they achieve ~0),
-  em-dashes rendered by `---` in Table II, five "exactly"s, "catalogue".
-- **Round 2** (67 findings): the K=10/holiday-inclusion/F1-vs-recall honesty
-  items above; figures not obeying the prose vocabulary (9 regenerated);
-  Appendices A/B were bare headings cited as evidence (now written);
-  Related-Work factual slips (UniAlign, DroidEvolver, cesnetdrift).
-- **Round 3** (49 findings): Fig. 1 "start together" falsehood; caption/image
-  mismatches (purple 6-month line, Fig. 5's three-band taxonomy vs. the
-  102/133 fit, t-SNE color-encodes time); phrase refrains ("by the final
-  quarter" ×5, "gains almost nothing" ×4); Appendix A's straw-man paragraph;
-  the two-panel Appendix D figure leaking week identities (regenerated).
-
-Round 3's style critic judged the remaining prose "authored"; its named
-most-human paragraph is Appendix C's vendor-coincidence hedging.
-
-## 5. Open items (in rough priority order)
-
-1. **Write Section IV (Results).** The notes block in main.tex lists what it
-   must cover, including two promises the text already makes: threshold/latch
-   calibration (promised by III-A) and the detection protocol behind
-   Appendix A's AUROC numbers. Also: when printing the 0.614/0.700/0.851
-   triple, the rounding must reconcile with the abstract's 37% (raw division
-   gives 36.3%). Detection headline available: AUROC 0.70 (MEDIC) vs. 0.63
-   (raw entropy) vs. 0.59 (feature distance) under benign volume spikes.
-2. **Write Section VI (Conclusion).**
-3. **Contribution 2 has no numeric support until Results lands** (the AUROC
-   evidence exists only in comments).
-4. **Nine `% VERIFY` tags in the bibliography** (bovenzi2023cilbench,
-   han2026etcsurvey, taylor2017appscanner, liu2023leaf, wang2026unialign,
-   kan2021investigating, cerasuolo2024memento, li2025revisiting,
-   bai2022online) — check venue/year/authors before submission.
-5. **`TODO(week10)` decision** — keep the degraded regime in Appendix D or
-   restore to the body (abstract becomes 37–55%).
-6. **Table I time-basis nit** — retrain rows are per-year, MEDIC's 33k is
-   36 weeks (caption discloses; a per-year normalization would be ~48k).
-7. **Camera-ready toggles** — remove `\raggedbottom`, the terminology comment
-   block, and remaining TODO comments (grep `TODO(camera-ready)`).
-8. **Git** — the entire rewrite is uncommitted working-tree state.
-9. Two forks from earlier are still un-adjudicated: the Fig. 1
-   6-month-retrain placement study (week 41/42/43) and the high-quality
-   t-SNE refit; neither blocks anything.
-
-## 6. Numbers you can quote (all verified against run artifacts)
+## 5. Numbers you can quote (all on the single protocol, verified)
 
 | Claim | Value | Source |
 |---|---|---|
-| Gap closed, final quarter (last 12 weeks) | 37% (0.614 / 0.700 / 0.851) | detv5 W16 log + weekly-retrain diagonal |
-| Same, Appendix D regime | 55% | detv5 W1 log |
-| Whole-year means | 25% / 50% | same |
-| Label cost | K=10 × 3,289 flagged app-weeks = 32,890 | detv5 W16 log |
-| = of one retrain / of weekly retraining | 0.4% / 0.011% | 8.26M ref-week labels |
-| Step-like degraded apps | 102/133 (77%), 80% of lost F1 | step_vs_ramp_fits.json |
-| Holiday-excluded | 89/133 (67%), 71% | same |
-| Detection AUROC (volume-spike stress) | 0.70 vs 0.63 vs 0.59 | isolation sweep (for Sec. IV) |
-| DANN deltas | +0.006 TLS / +0.053 QUIC / +0.011 CW; App. D +0.067 (+0.007 retrain, +0.001 pre / +0.071 post) | Table II runs, λ=0 control |
+| Gap closed, final quarter | 55% (0.573 / 0.700 / 0.806) | maintenance_p2_metrics.json |
+| Same, Appendix D regime | 63% (0.354 / 0.637 / 0.806) | same recompute, W1 log |
+| Label cost | 3,289 app-weeks × K=10 = 32,890 = 0.40% of one retrain = 0.011% of weekly | detv5 log |
+| K sweep (FQ gap) | K=1: 42%, K=5: 53%, K=10: 55%, K=50: 51% | ksweep logs, App. E |
+| τ sweep (FQ F1) | 0.685–0.702 across τ 0.05–0.22 | thrsweep logs, Table VI |
+| Detection AUROC, viral spikes | ours 0.70 / raw entropy 0.63 / feature-dist 0.59 | auroc_anomaly_results_ref16_mm.json |
+| Detection recall / false flags (τ=0.10) | 0.87 / 0.20 | isolation cache |
+| OWAD (adapted) | 62% FQ on 32,400 labels, alarm fires 36/36 weeks | owad critique |
+| Self-training | −16% FQ, loses 36/36 weeks, 99.6% PL precision | netttt critique |
+| DroidEvolver++ | −183% FQ; static-pool ablation 0.51 | droidevolver critique |
+| WF TemporalDrift | +0.14 macro-F1 at day 270, ~2,100 labels | WF_TEMPORALDRIFT_SUMMARY.md |
