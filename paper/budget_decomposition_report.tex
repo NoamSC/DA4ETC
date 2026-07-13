@@ -1,0 +1,95 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1.9cm]{geometry}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\pagestyle{empty}
+\setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Where should the labeling budget go?}\\[2pt]
+{\large A decomposition of targeted vs.\ flat label spending for MEDIC}\\[2pt]
+{\small July 13, 2026 --- all numbers on the paper's canonical protocol:
+macro-$F_1$ over all 180 applications, identical evaluation flows for every
+method, a buyer's same-week purchases excluded. FQ $=$ final quarter
+(weeks 41--52). Untouched model 0.573 FQ, weekly retraining 0.806 FQ.}
+\end{center}
+
+\textbf{The question.} The adapted OWAD baseline narrowly beat MEDIC at a
+matched budget ($\sim$32.5k labels over 36 weeks). Its port, however, mixed
+three ingredients: a \emph{flat} spending schedule (900 labels every week),
+\emph{uncertainty-based} flow selection, and a \emph{continual} head
+updater. MEDIC differs on all three axes (flag-targeted spending, arbitrary
+flows, weekly head refit from a bank). We ran every combination to find out
+which axis actually matters.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lllcccc@{}}
+\toprule
+Schedule & Flow selection & Repair machinery & Whole year & FQ & Gap closed & Labels \\
+\midrule
+Targeted (flags) & random & bank refit \emph{(= MEDIC)} & 0.726 & 0.700 & 55\% & 32,890 \\
+Targeted (flags) & uncertainty & bank refit & 0.710 & 0.677 & 45\% & 32,890 \\
+Targeted (flags) & random & continual CE & 0.706 & 0.651 & 34\% & 30,895 \\
+Flat 900/week & uncertainty & continual CE \emph{(= ``OWAD'')} & 0.752 & 0.716 & 62\% & 32,400 \\
+Flat 900/week & random & continual CE & 0.750 & 0.722 & 64\% & 32,400 \\
+Flat 900/week & random & bank refit & \textbf{0.745} & \textbf{0.728} & \textbf{67\%} & 32,400 \\
+Flags first, spill flat & random & bank refit & \multicolumn{4}{c}{\emph{running (2 seeds)}} \\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small Two selection seeds per stochastic cell; seed spread $\le$0.003 FQ,
+an order of magnitude below the axis effects. Every number above was
+recomputed independently from the saved per-week predictions (one agent's
+in-script metric averaged only over present applications and inflated its
+own log by $\sim$0.06; those logs were discarded).}
+
+\textbf{Finding 1: the ``OWAD'' row was never OWAD.} Its shift alarm fired
+in all 36 weeks (a constant, not a signal) and its uncertainty selection
+adds nothing over random ($-0.006$ FQ). The number is produced by the two
+ingredients we supplied: flat spending and a head updater. The baseline is
+therefore renamed for what it is, flat weekly labeling, and OWAD is
+credited for the machinery we borrowed, not compared against.
+
+\textbf{Finding 2: flow selection does not matter, and hurts MEDIC.}
+Picking the $K{=}10$ most-uncertain flows per flagged application is
+\emph{worse} than random ($0.677$ vs $0.700$ FQ): max-entropy flows are
+boundary cases, a biased sketch of where the application moved. At 900
+flows/week the sample is large enough that selection washes out.
+
+\textbf{Finding 3: MEDIC's repair machinery is the best one.} The bank
+refit beats the continual updater in both schedules; with targeted, narrow
+purchases the continual CE update is disastrous ($0.651$ FQ), plausibly
+because fine-tuning on $\sim$100 applications' flows distorts the head for
+the other 80. The strongest cell overall is flat spending through
+\emph{our} refit.
+
+\textbf{Finding 4: on this dataset, the schedule decides, and flat wins.}
+Same machinery, same budget: flat coverage beats flag-targeted spending by
+$+0.028$ FQ (67\% vs 55\% of the gap closed). Context: CESNET-TLS drifts
+pervasively (MEDIC flags $\sim$91 applications per week, half the active
+set), so ``which applications'' barely narrows the problem here, and flat
+coverage also catches the detector's $\sim$13\% misses and the
+week-specific rare-class droughts that even same-week retraining cannot
+fix. What targeting retains is what flat spending cannot do: it says which
+applications drifted and when, and its bill scales with drift ($\to$ near
+zero on quiet deployments) while flat pays 900/week forever.
+
+\textbf{What is still open.} The hybrid row (serve the flagged applications
+first, spend the remainder as flat coverage, same 900/week cap) tests
+whether detection \emph{adds} to coverage at a fixed budget. If it matches
+or beats 0.728, the paper's operating point becomes detection-guided
+spending with coverage spill; if not, the paper reports flat coverage as
+the better budget policy on pervasively-drifting traffic and positions
+detection as the monitoring layer. Either way the paper states the
+measured truth.
+
+{\small\emph{Artifacts:} \texttt{results/critics/budget\_selection\_2x2.md},
+\texttt{schedule\_machinery\_bridge.md}, \texttt{owad\_baseline\_critique.md},
+\texttt{early\_weeks\_vs\_retrain.md}; scripts under
+\texttt{scripts/baselines/}; canonical metrics
+\texttt{figs/repair/maintenance\_p2\_metrics.json}.}
+
+\end{document}
