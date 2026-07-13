@@ -651,7 +651,11 @@ maintenance strategy. Every method is scored on the same flows, by
 macro-$F_1$ over all 180 applications; a method that buys labels does not
 get scored on the flows it bought that week. Weekly retraining holds about
 0.81 throughout and is the ceiling; the untouched model sinks to 0.573 over
-the final quarter. MEDIC ends that quarter at 0.700: 55\% of the gap
+the final quarter. The ceiling is one of labeling cost rather than of
+achievable accuracy: in the first weeks, while little has drifted, a
+better-trained variant of the source model can sit slightly above it, and
+it becomes a strict upper envelope only once drift accumulates, from about
+week~26. MEDIC ends that quarter at 0.700: 55\% of the gap
 closed. It gets there on 3,289 flagged application-weeks over the 36
 deployment weeks, $K{=}10$ labels each: 32,890 labels in total, false
 alarms included. That is 0.40\% of the 8.26M labels one retrain consumes,
