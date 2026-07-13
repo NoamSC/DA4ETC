@@ -98,8 +98,11 @@ Per-method notes:
   deployment weeks) whose advantage decays to +0.004 by the final quarter.
   The paper's sentence attributes the early gain to "robustness bought at
   training time" generically (the run also uses the method's epoch
-  ensemble, so alignment vs ensemble is not separated); its critic is
-  verifying faithfulness and that hedge.
+  ensemble, so alignment vs ensemble is not separated). Its critic PASSED
+  the port (losses literal to the paper's equations, days-as-domains is the
+  paper's own CICIDS2017 recipe, the ensemble is a core module, numbers
+  verified to machine precision) and confirmed the generic attribution is
+  honest; the in-text parenthetical now names the full recipe.
 
 ## 3. Other changes from your todo
 
@@ -156,13 +159,13 @@ Per-method notes:
 
 ## 4. Open items
 
-1. **UniAlign critic** in flight; its row/sentence are in the paper hedged
-   accordingly and will be corrected if the critic objects.
+1. ~~UniAlign critic~~ — PASSED; wording fix applied. All six methods of
+   your item 2 are closed: four ran (each critic-validated), two excluded
+   with printed justifications.
 2. ~~NetTTT threshold-fragility control~~ — done: stricter threshold makes
    the losses *worse* (up to −0.104), one-epoch variant still loses every
    week; §5 of its critique is filled. Not fragile.
-3. **Push**: done after the UniAlign critic (all commits chunked, no
-   co-author lines).
+3. ~~Push~~ — done (all commits chunked, no co-author lines).
 4. Camera-ready toggles unchanged: `\raggedbottom`, the terminology comment
    block, `TODO(camera-ready)` greps, and now the `% NOTE` blocks in the
    abstract and IV-B.

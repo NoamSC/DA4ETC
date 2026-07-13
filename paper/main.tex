@@ -711,9 +711,9 @@ its updates disabled ends at 0.51: the self-updates alone destroy
 two-thirds of what would otherwise survive, reproducing at 180 applications
 the self-poisoning Kan et al.\ report for the binary task. UniAlign
 \cite{wang2026unialign}, which acts before deployment rather than during
-it (we retrain the source model with its alignment objective, using the
-reference week's seven days as its source domains), does produce a
-stronger starting model: $+0.04$ macro-$F_1$ on the first deployment
+it (we retrain the source model with its full recipe, feature-statistics
+alignment plus its checkpoint ensemble, using the reference week's seven
+days as its source domains), does produce a stronger starting model: $+0.04$ macro-$F_1$ on the first deployment
 weeks. The advantage then decays as applications jump, to $+0.004$ by the
 final quarter. Robustness bought at training time helps against the
 variation the training week contains; it cannot repair a jump that
