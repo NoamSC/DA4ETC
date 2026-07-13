@@ -596,10 +596,12 @@ types have very different prices: a false flag wastes $K{=}10$ labels, while
 a missed drifted application keeps losing accuracy week after week. We
 therefore set $\tau$ permissively, at 0.10. Table~\ref{tab:thr} shows what
 the choice buys and what it does not: tightening $\tau$ four-fold trades
-detection recall for fewer false flags, and the year's final outcome barely
-moves. The threshold does not need deployment labels to get right.
-% TODO(pending 660527): fill the final-quarter macro-F1 column of tab:thr
-% from results/repair/thrsweep_w16/ and set the "barely moves" delta.
+detection recall for fewer false flags, and the year's final outcome moves
+by less than 0.02 macro-$F_1$ across the whole range. The threshold does
+not need deployment labels to get right. (The operating run of
+Fig.~\ref{fig:maint} adds two auxiliary flag rules retained from
+development; they contribute 4\% more flags and $+0.004$ final-quarter
+macro-$F_1$ over the $\tau{=}0.10$ row.)
 
 \begin{table}[t]
 \caption{Detection quality and cost across flagging thresholds. Recall is
@@ -613,10 +615,10 @@ the year's outcome when repair runs on these flags.}
 \toprule
 $\tau$ & Flags & Recall & False flags & Final-quarter $F_1$ \\
 \midrule
-0.05 & 3,740 & 0.89 & 0.35 & TODO \\
-0.10 & 3,146 & 0.87 & 0.20 & TODO \\
-0.15 & 2,706 & 0.85 & 0.12 & TODO \\
-0.22 & 2,436 & 0.83 & 0.08 & TODO \\
+0.05 & 3,740 & 0.89 & 0.35 & 0.702 \\
+0.10 & 3,146 & 0.87 & 0.20 & 0.696 \\
+0.15 & 2,706 & 0.85 & 0.12 & 0.692 \\
+0.22 & 2,436 & 0.83 & 0.08 & 0.685 \\
 \bottomrule
 \end{tabular}
 \end{table}
