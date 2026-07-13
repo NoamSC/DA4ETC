@@ -49,7 +49,15 @@
 
 %==============================================================================
 \begin{abstract}
-Deep learning models for Encrypted Traffic Classification (ETC) reach high accuracy at deployment but degrade as traffic changes over time. Deployments lack ground-truth labels, so operators cannot tell whether the model has degraded, by how much, or which applications are affected. On a year-spanning dataset, we find that much of this degradation is an accumulation of abrupt, per-application jumps: an application's traffic looks unchanged to the model for months, then jumps, at its own time, to a form the model no longer recognizes. In this dataset only a few applications jump at once, suggesting a targeted, per-application fix. We build MEDIC (Minimal Effort Drift Identification and Correction), a per-application method that needs almost no labels. It identifies the drifted applications and repairs only them, from a handful of labeled flows per flagged application each week. MEDIC reads only the model's output probabilities and refits only its final layer, so it attaches to any deployed classifier. By the final quarter of the year, MEDIC has closed 37\% of the macro-$F_1$ gap between leaving the model untouched and retraining it from scratch every week, at roughly 0.01\% of the labels weekly retraining would require (0.4\% of a single retrain); the label-free methods we test close essentially none of that gap.
+Deep learning models for Encrypted Traffic Classification (ETC) reach high accuracy at deployment but degrade as traffic changes over time. Deployments lack ground-truth labels, so operators cannot tell whether the model has degraded, by how much, or which applications are affected. On a year-spanning dataset, we find that much of this degradation is an accumulation of abrupt, per-application jumps: an application's traffic looks unchanged to the model for months, then jumps, at its own time, to a form the model no longer recognizes. In this dataset only a few applications jump at once, suggesting a targeted, per-application fix. We build MEDIC (Minimal Effort Drift Identification and Correction), a per-application method that needs almost no labels. It identifies the drifted applications and repairs only them, from a handful of labeled flows per flagged application each week. MEDIC reads only the model's output probabilities and refits only its final layer, so it attaches to any deployed classifier. By the final quarter of the year, MEDIC has closed 55\% of the macro-$F_1$ gap between leaving the model untouched and retraining it from scratch every week, at roughly 0.01\% of the labels weekly retraining would require (0.4\% of a single retrain); the label-free methods we test close essentially none of that gap.
+% NOTE(2026-07-13, protocol fix): the earlier 37% divided MEDIC's score
+% (macro-F1 over all 180 applications, on the shared evaluation subsample)
+% by anchors computed under a DIFFERENT convention (present-application mask,
+% full sample) -- a metric mix that understated MEDIC. On one consistent
+% protocol (all-180 macro-F1, same flows for every method):
+% untouched 0.573 / MEDIC 0.700 / weekly retrain 0.806 -> 54.8%.
+% Independently verified twice (critic + recompute); see
+% results/critics/owad_baseline_critique.md and figs/repair/maintenance_p2_metrics.json.
 \end{abstract}
 
 % \begin{IEEEkeywords}
@@ -182,7 +190,7 @@ We make four contributions:
         (Secs.~\ref{sec:method}, \ref{sec:results}).
   \item \textbf{A targeted repair technique.} About ten labels per flagged
         application each week recover, by the last twelve evaluation weeks,
-        37\% of the gap to weekly retraining at roughly 0.01\% of its
+        55\% of the gap to weekly retraining at roughly 0.01\% of its
         labeling cost, while label-free adaptation recovers essentially
         nothing (Fig.~\ref{fig:maint}; Secs.~\ref{sec:method},
         \ref{sec:results}).
@@ -636,41 +644,92 @@ these numbers by at most 0.03).
 \subsection{A Year of Maintenance}
 \label{sec:res_maint}
 Fig.~\ref{fig:maint} plays the deployment year forward under each
-maintenance strategy, scoring every week by macro-$F_1$ over the
-applications present that week. Weekly retraining holds 0.85 throughout and
-is the ceiling; the untouched model sinks to 0.61 by the final quarter. The
-label-free methods sit on or below the untouched model's curve, as
-Sec.~\ref{sec:adaptation} predicts. MEDIC ends the final quarter at 0.700
-against the untouched 0.614 and the ceiling 0.851: 37\% of the gap closed
-(the unrounded values give 36.5\%). It gets there on 3,289 flagged
-application-weeks over the 36 deployment weeks, $K{=}10$ labels each:
-32,890 labels in total, false alarms included. That is 0.40\% of the 8.26M
-labels one retrain consumes, or 0.011\% of what retraining every week would
-consume over the same 36 weeks.
-% TODO(pending baselines): insert the comparison table here (untouched /
-% TENT / CoTTA / DANN / self-training / DroidEvolver++ / OWAD / MEDIC /
-% weekly retrain: labels spent, final-quarter macro-F1, gap closed) once the
-% NetTTT-ST, DroidEvolver++ and OWAD runs pass their critics; add one
-% paragraph on the label-using baselines (OWAD spends its budget every week
-% regardless of drift) and one sentence on why MEMENTO and HOLMES are not
-% comparable (CIL treats change as new-application arrival; HOLMES's labeled
-% update is proposed but not evaluated in its paper).
+maintenance strategy. Every method is scored on the same flows, by
+macro-$F_1$ over all 180 applications; a method that buys labels does not
+get scored on the flows it bought that week. Weekly retraining holds about
+0.81 throughout and is the ceiling; the untouched model sinks to 0.573 over
+the final quarter. MEDIC ends that quarter at 0.700: 55\% of the gap
+closed. It gets there on 3,289 flagged application-weeks over the 36
+deployment weeks, $K{=}10$ labels each: 32,890 labels in total, false
+alarms included. That is 0.40\% of the 8.26M labels one retrain consumes,
+or 0.011\% of what retraining every week would consume over the same 36
+weeks. Table~\ref{tab:maint} collects all strategies.
 
-% The maintenance figure (moved here from the Introduction).
+\begin{table}[t]
+\caption{A year of maintenance, all methods on identical flows (macro-$F_1$
+over the 180 applications; a buyer's purchased flows are excluded from its
+evaluation). Gap closed is over the final quarter, untouched $\to$ weekly
+retraining. The six-month retrain's final quarter starts one week before
+its retrain lands, which flatters that window.}
+\label{tab:maint}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrccc@{}}
+\toprule
+Method & Labels & Whole year & Final quarter & Gap closed \\
+\midrule
+Untouched model & 0 & 0.645 & 0.573 & -- \\
+CoTTA & 0 & 0.634 & 0.566 & $-3\%$ \\
+DANN$^{a}$ & 0 & 0.650 & 0.575 & $+1\%$ \\
+% TODO(pending): Self-training (NetTTT-style) and DroidEvolver++ rows once
+% their runs land and pass critics; both are label-free.
+OWAD (adapted)$^{b}$ & 32,400 & 0.752 & 0.716 & 62\% \\
+\textbf{MEDIC (ours)} & 32,890 & 0.726 & 0.700 & 55\% \\
+Retrain every 6 months & 8.26M & 0.698 & 0.733 & 69\% \\
+Retrain weekly & 297M & 0.803 & 0.806 & 100\% \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\footnotesize{$^{a}$DANN uses no deployment labels; it re-uses the
+reference week's labels to train a new model per week. $^{b}$OWAD ported
+to this task; see the text for what the adaptation preserves.}
+\end{table}
+
+The label-free rows confirm Sec.~\ref{sec:adaptation} at year scale: CoTTA
+ends below doing nothing and DANN within a point of it. The interesting
+comparison is OWAD, the strongest baseline we could build. Ported to this
+task, its label-free alarm turns out to carry no information here: it fires
+every single week, so the method degenerates to spending a fixed 900-label
+budget weekly, chosen by its uncertainty-based sample selection and applied
+through the same final-layer update MEDIC uses. Given the same total budget,
+that flat spending closes 62\% of the final-quarter gap to MEDIC's 55\%.
+The two differ in what the operator learns: MEDIC's flags say which
+applications drifted and when, concentrate the labeling there, and stay
+quiet in quiet weeks, while the flat strategy needs its full budget every
+week and reports nothing. We read this result as encouraging rather than
+threatening: with a small weekly label budget, most of the gap that matters
+is recoverable, and the per-application flags are what make the spending
+explainable.
+% NOTE: OWAD's week-52 point collapses (its purchases are 25% of that small
+% week's pool); its FQ mean includes that week. Verified in
+% results/critics/owad_baseline_critique.md.
+
+Two published methods from Sec.~\ref{sec:related} are absent from
+Table~\ref{tab:maint} deliberately. MEMENTO \cite{cerasuolo2024memento}
+addresses class-incremental learning: its update consumes a curated labeled
+set for newly arriving applications, and its rehearsal and distillation
+mechanisms are built to preserve the old behavior of the applications
+already deployed, which is precisely what a repair must overwrite; in our
+fixed-application year the event it handles never occurs. HOLMES
+\cite{deng2024holmes} detects drift per website, but the labeled region
+update our related work describes is proposed in its paper's discussion and
+never evaluated, so there is no defined mechanism to run.
+
+% The maintenance figure (moved here from the Introduction; regenerated on
+% the single consistent protocol, scripts/analysis/fig_maintenance_p2.py).
 \begin{figure}[t]\centering
-\includegraphics[width=\linewidth]{fig_maintenance_strategies_single_medic_v2.png}
+\includegraphics[width=\linewidth]{fig_maintenance_p2.png}
 \caption{\textbf{A year of maintaining a deployed encrypted-traffic
-classifier.} Macro-$F_1$ per week for each maintenance strategy. MEDIC
-(green) starts slightly below the untouched model (red): early on, little
-has drifted, and repairs cost more than they recover. From about week~27
-MEDIC overtakes, and the gap widens as applications drift. By the final
-quarter of the year, MEDIC has closed 37\% of the gap between the untouched
-model and the retrain-every-week ceiling (gray, dashed), at roughly 0.4\% of
-the labeling cost of a single retrain. Retraining on a six-month cadence
-(purple, dashed; its one retrain falls at week~42) recovers briefly and
-degrades again. CoTTA (test-time adaptation) sits at or below the untouched
-model, and DANN (per-week alignment) tracks it ($+0.006$ mean accuracy,
-Table~\ref{tab:nt}).}
+classifier.} Macro-$F_1$ per week for each maintenance strategy, all scored
+on the same flows. While little has drifted, MEDIC (dark green) tracks the
+untouched model (red); from about week~24 it separates and holds near 0.70
+while the untouched model sinks to 0.48. By the final quarter of the year
+MEDIC has closed 55\% of the gap to the retrain-every-week ceiling (gray,
+dashed), at roughly 0.4\% of the labeling cost of a single retrain. CoTTA
+sits at or below the untouched model and DANN tracks it. OWAD (teal),
+adapted to this task, spends a matching label budget every week whether or
+not anything drifted (Sec.~\ref{sec:res_maint}). Retraining on a six-month
+cadence (purple, dashed; its one retrain falls at week~42) recovers and
+degrades again, at a labeling cost 250 times MEDIC's.}
 \label{fig:maint}
 \end{figure}
 
@@ -727,13 +786,14 @@ application instead. Its detector compares each application's observed
 uncertainty against what the current traffic mix can explain, so volume
 swings do not trigger it, and its repair spends a handful of labels on the
 flagged applications only, refitting a single layer. By the final quarter
-of the deployment year this closes 37\% of the macro-$F_1$ gap between the
+of the deployment year this closes 55\% of the macro-$F_1$ gap between the
 untouched model and weekly retraining, for roughly 0.01\% of weekly
 retraining's labels; attached unchanged to a different backbone on Tor
 traffic, the same procedure recovers $+0.14$ macro-$F_1$ over nine months
 for about two thousand labels. Because detection reads only the model's
 output probabilities and repair refits only its final layer, adopting MEDIC
 requires no change to a deployed classifier.
+% (Conclusion headline updated 37% -> 55% with the protocol fix.)
 
 Two limits mark the next steps. Repair shares one decision layer across all
 applications, so a repair can help its target at a neighbor's expense; we
@@ -788,25 +848,25 @@ application-weeks in this regime).
 
 \begin{table}[h]
 \caption{Effect of $K$ on repair (same protocol and final-quarter window as
-Fig.~\ref{fig:maint}; untouched model 0.614, weekly retraining 0.851).}
+Fig.~\ref{fig:maint}; untouched model 0.573, weekly retraining 0.806).}
 \label{tab:kchoice}
 \centering\footnotesize
 \begin{tabular}{@{}rrcc@{}}
 \toprule
 $K$ & Labels (36 weeks) & Final-quarter macro-$F_1$ & Gap closed \\
 \midrule
-1  & 3,289   & 0.671 & 24\% \\
-3  & 9,867   & 0.689 & 32\% \\
-5  & 16,445  & 0.697 & 35\% \\
-10 & 32,890  & 0.700 & 37\% \\
-25 & 82,225  & 0.696 & 35\% \\
-50 & 164,450 & 0.691 & 33\% \\
+1  & 3,289   & 0.671 & 42\% \\
+3  & 9,867   & 0.689 & 50\% \\
+5  & 16,445  & 0.697 & 53\% \\
+10 & 32,890  & 0.700 & 55\% \\
+25 & 82,225  & 0.696 & 53\% \\
+50 & 164,450 & 0.691 & 51\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 Two things stand out (Table~\ref{tab:kchoice}). First, the repair saturates
-early: a single label per flagged application already closes 24\% of the
+early: a single label per flagged application already closes 42\% of the
 gap, $K{=}5$ comes within 0.004 macro-$F_1$ of the operating point, and the
 entire range from $K{=}1$ to $K{=}50$ moves final-quarter macro-$F_1$ by
 less than 0.03 while the label bill grows fifty-fold. What limits the
@@ -892,10 +952,10 @@ pays are the weeks of this one global event. (Same evaluation setup and 10\%
 sample as Sec.~\ref{sec:adaptation}.)
 
 MEDIC operates unchanged in this regime. Over the same final-quarter window
-as the main text, it
-closes 55\% of the macro-$F_1$ gap between the untouched model and weekly
-retraining (Fig.~\ref{fig:maint_both}), against 37\% in the main regime; the
-event's damage, like the per-application jumps, is repaired application by
+and protocol as the main text, it closes 63\% of the macro-$F_1$ gap
+between the untouched model and weekly retraining
+(Fig.~\ref{fig:maint_both}), against 55\% in the main regime; the event's
+damage, like the per-application jumps, is repaired application by
 application from a label budget of the same order as the main regime's.
 
 \begin{figure}[t]\centering
@@ -907,10 +967,10 @@ curve reproduces the crash while the label-only curve stays benign.}
 \end{figure}
 
 \begin{figure}[t]\centering
-\includegraphics[width=\linewidth]{fig_maintenance_strategies_v2.png}
+\includegraphics[width=\linewidth]{fig_maintenance_p2_both.png}
 \caption{\textbf{Maintenance in both regimes.} Left: the main regime,
 repeated from Fig.~\ref{fig:maint} for comparison. Right: the regime whose
-weeks cross the week-10 event; MEDIC (green) closes 55\% of the gap to
+weeks cross the week-10 event; MEDIC (green) closes 63\% of the gap to
 weekly retraining over the final-quarter window, and DANN (blue) sits above
 the untouched model only after the global event.}
 \label{fig:maint_both}
