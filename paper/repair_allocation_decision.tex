@@ -1,0 +1,122 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage{booktabs}\usepackage{graphicx}\usepackage{amsmath}\usepackage{xcolor}
+\graphicspath{{figs/}{../figs/repair/}{../figs/wf_temporal/}}
+\pagestyle{empty}
+\setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
+\newcommand{\hd}[1]{\vspace{2pt}\textbf{#1}\\[-2pt]}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Should MEDIC's label budget be targeted or spread?}\\[2pt]
+{\large A decision document: everything we measured, and what it means for the paper}\\[3pt]
+{\small July 14, 2026. All numbers use the canonical protocol: macro-$F_1$ over all
+180 applications, identical evaluation flows for every method, a buyer's same-week
+purchases excluded; FQ $=$ final quarter (weeks 41--52). Every figure below was
+independently recomputed from saved predictions; the frozen (untouched) model is
+0.573 FQ and weekly retraining is 0.806.}
+\end{center}
+
+\hd{The question}
+MEDIC detects which applications drifted, label-free, and repairs them by buying a few
+labels per flagged application and refitting the final layer. Is that targeting worth
+it, or does spending the same label budget on random flows (flat coverage) do as well?
+We tested this exhaustively because the honest answer decides how the paper is framed.
+
+\hd{The core result (CESNET-TLS, the primary dataset)}
+At a matched budget, \textcolor{red}{flat coverage matches or beats detection-guided
+targeting at every budget we tried}. This is not a tuning artifact and not a detection
+problem:
+\begin{center}\small
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+Comparison & targeted & flat & winner & note \\
+\midrule
+Full budget ($\sim$32k labels) & 0.700 & \textbf{0.728} & flat & main maintenance result \\
+Hyperparameter sweep (18 configs) & $\le$0.716 & \textbf{0.728} & flat & best targeted = coverage-like \\
+Perfect oracle detection + repair & 0.710 & \textbf{0.728} & flat & even a genie loses \\
+Efficient budget, buy-once ($\sim$1.3k) & 0.607 & 0.600 & tie & within seed noise \\
+\quad same, achievable detector & 0.593 & \textbf{0.610} & flat & real detector loses \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\hd{Why (mechanism, verified twice, then confirmed by every experiment above)}
+CESNET-TLS drifts \emph{broadly}: about 54\% of applications are in a degraded state in
+any given week (they accumulate, because jumps do not revert). When half the population
+needs repair, three things sink targeting, all measured:
+(1)~a flag is not a shortlist, so a random budget already lands labels on 84\% of flagged
+application-weeks plus the rest for free;
+(2)~repairing one application with a shared classification head pulls decisions away from
+its confusers on the other side of the boundary (targeting buys one side, flat buys both);
+(3)~about 41\% of flat's advantage is applications the flags correctly exclude but that
+still benefit from a label (rare applications, detector misses, healthy anchoring).
+The oracle ceiling confirms this is structural: perfect knowledge of which applications
+drifted (0.68), even spending the full budget only on them (0.67, the \emph{worst}), even
+labeling both sides of the boundary (0.71), even labeling the exact misclassified flows
+(0.71) --- none crosses flat 0.728. The only thing that does is spending on the
+$\sim$95 applications per week outside the drifted set, which is what flat is.
+
+\hd{Where targeting DOES win --- this is the paper's real claim}
+Targeting is the right policy when drift is \emph{sparse}, and this is shown on real data,
+not just argued:
+\begin{itemize}\setlength\itemsep{0pt}
+\item \textbf{WF TemporalDrift (real, Tor website fingerprinting, 102 fixed sites).}
+At matched budget, targeting beats flat at \emph{every} point over nine months
+($+0.016$ to $+0.057$ on the drifted set), even when 72\% of sites are flagged --- because
+this benchmark has no rare/churn tail for flat to pick up for free.
+\item \textbf{Synthetic sparse-drift CESNET.} Holding all but $k$ applications at their
+reference traffic, targeting beats flat on the drifted applications by $+0.075$ / $+0.057$
+at $k{=}5$ / $15$, crossing over near $k^*\approx44$ concurrently-drifting applications.
+Full CESNET at $\sim$90/week sits far into the flat regime.
+\item \textbf{Label efficiency (a separate axis).} Buying an application's labels once at
+its jump, rather than every week it stays flagged, is 7$\times$ more label-efficient
+(1.3k vs 32.9k labels for 27\% of the gain). It does not beat flat, but it reframes the
+cost story.
+\end{itemize}
+The determining factor is therefore \emph{drift breadth $\times$ uncovered tail}, not
+breadth alone, and we can state where the boundary is.
+
+\hd{Drift anatomy check (the thesis holds, with a nuance)}
+A worry surfaced: if repaired applications keep drifting after their jump, the
+``discrete teleportation'' story would be wrong. Aligning each of 121 degraded applications
+to its own onset week (which removes the accumulation confound in the aggregate curve):
+per-application $F_1$ is \textbf{flat for the first eight weeks after onset}
+($-0.0016$/week, within noise) and then declines slowly ($-0.0032$/week thereafter). So
+applications do teleport discretely and hold for about two months; there is a smaller
+second-order creep at long horizons. The thesis is intact; the creep is why repeated
+refresh (and not one-time repair) recovers the last few points of accuracy.
+
+\hd{What survives for the paper, and what does not}
+\textcolor{red}{Does not survive:} ``targeted repair beats retraining / flat coverage on
+CESNET.'' Flat is as good or better there, at every budget, even under perfect detection.
+The paper should not claim it.
+
+\textcolor{blue}{Survives, and is strong:}
+\begin{enumerate}\setlength\itemsep{0pt}
+\item \textbf{A label-free per-application drift detector} (AUROC $\sim$0.9, robust to
+volume swings). Its value is monitoring --- which applications degraded and when --- and is
+independent of how labels are then spent. Flat repair gives the operator none of this.
+\item \textbf{An anatomy of ETC drift}: discrete, asynchronous, per-application jumps that
+hold for months (verified above).
+\item \textbf{A repair that wins under sparse drift} (WF real data; synthetic below
+$k^*\approx44$) and is highly label-efficient, with a measured boundary for when flat
+coverage overtakes it.
+\end{enumerate}
+
+\hd{Recommended framing}
+Lead with the detector as the robust contribution (monitoring). Present the drift anatomy.
+Position targeted repair honestly: it wins under sparse drift and on label efficiency, and
+we map exactly where broad drift makes flat coverage the better repair policy. This turns
+the flat-beats-targeting result from a wound into a mapped phase boundary with a real-data
+winner (WF) on the targeting side. It is more defensible than a ``we beat everything''
+claim and it is what the evidence supports.
+
+{\footnotesize\emph{Source artifacts (all under results/critics/):} why\_flat\_beats\_targeting.md,
+hparam\_sweep\_proxy.md, oracle\_detection\_ceiling.md, sparse\_drift\_crossover.md,
+wf\_flat\_vs\_targeted.md, buy\_once\_onset.md. Figures: fig\_sparse\_crossover\_v2,
+fig\_oracle\_ceiling, fig\_buy\_once, fig\_wf\_flat\_vs\_targeted. Onset-alignment check
+recomputed for this document.}
+
+\end{document}
