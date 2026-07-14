@@ -1,0 +1,101 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1.7cm]{geometry}
+\usepackage{graphicx}\usepackage{amsmath}\usepackage{xcolor}\usepackage{float}
+\graphicspath{{figs/}{../figs/error_anatomy/}}
+\pagestyle{empty}
+\setlength{\parskip}{3pt}\setlength{\parindent}{0pt}
+\newcommand{\fcap}[1]{{\footnotesize #1}\\[4pt]}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries What actually causes the degradation?}\\[2pt]
+{\large An error anatomy of the deployed CESNET-TLS classifier}\\[3pt]
+{\small July 14, 2026. Frozen week-16 model, forward weeks 17--52. All figures
+recomputed and independently verified; names are real application labels.}
+\end{center}
+
+\hrule
+\vspace{4pt}
+\textbf{The four-sentence answer.} Applications drift in the model's feature space:
+their packet-size and timing patterns change, so a flow's embedding leaves the region
+the model learned for it and, in about a third of cases, lands squarely in another
+application's region. This is genuine feature drift (pre- versus post-jump flows separate
+at AUC~0.92 on packet features alone), it is discrete and per-application (Fig.~6), and it
+propagates: when a drifted application's flows collide with a specific other application,
+that second application, which never drifted, is flooded with impostor flows and loses
+precision. The total loss decomposes into 44\% recall loss on the applications that
+drifted, \textbf{28\% precision loss on ``victim'' applications that did not drift}, and
+28\% residual (Fig.~5). Detection therefore matters not only to find the drifted
+applications but because their drift damages their neighbors through a shared classifier.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.62\linewidth]{fig5_error_budget.png}
+\end{figure}
+\fcap{\textbf{Fig.~5 (the headline). Error budget.} Macro-$F_1$ falls 0.829~$\to$~0.615 over
+the final quarter. 44\% is drifted applications losing their own flows (recall), 28\% is
+non-drifting applications flooded with mislabeled impostor flows (precision), 28\%
+residual. Over a quarter of the degradation is collateral damage to applications that never
+changed.}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.72\linewidth]{fig6_embedding_collision.png}
+\end{figure}
+\fcap{\textbf{Fig.~6. A literal teleport.} eset-edf's mean embedding sits on top of its own
+reference region (red $\approx$0) until week~34, then jumps to distance $\approx$9 from its
+own region and simultaneously moves closer to instagram's region (blue drops
+12~$\to$~9.7), in a single week. The application's traffic has moved to look like a
+different application.}
+
+\newpage
+\begin{figure}[H]\centering
+\includegraphics[width=0.90\linewidth]{fig1_destination_breakdown.png}
+\end{figure}
+\fcap{\textbf{Fig.~1. Where do the flows go?} For the ten biggest-degrading applications,
+the fraction of their flows predicted as themselves (green) versus specific other named
+applications. Some have one dominant wrong destination (docker-registry~$\to$~adobe-cloud,
+teamviewer-client~$\to$~microsoft-settings, visualstudio-insights~$\to$~skype); others
+scatter across many. Across all 55 degraded applications, \textbf{35\% are
+``collision-type''} (over 40\% of lost flows go to a single other application) and 65\%
+scatter diffusely.}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.82\linewidth]{fig2_collision_network.png}
+\end{figure}
+\fcap{\textbf{Fig.~2. Collisions have structure.} Directed graph of drifted applications
+(red) to the applications their flows land on (blue), late-year, edges $>$0.10. The
+collisions are not random: a few ``attractor'' applications absorb flows from many
+different drifters (office365 receives from opera-autoupdate, xbox-live and alza-logapi;
+tiktok from four sources; the adobe cluster from docker-registry and adobe-notifications).
+Drift collapses ambiguous traffic toward a small set of broad, high-volume applications.}
+
+\newpage
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\linewidth]{fig3_victim_precision.png}
+\end{figure}
+\fcap{\textbf{Fig.~3. The victims.} The applications that receive the most impostor flows.
+Their recall (blue) holds, but their precision (red) erodes as drifted flows are
+misassigned to them; adobe-cloud collapses from 0.85 to below 0.1 precision while its own
+recall stays high. Independently, 35 applications show this signature (recall drop
+$\le$0.05, precision drop $\approx$0.27): they did not drift, they were hit by others that
+did.}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.72\linewidth]{fig4_confident_wrong.png}
+\end{figure}
+\fcap{\textbf{Fig.~4. Are the errors confident?} Distribution of the model's top-class
+confidence on misclassified post-jump flows, collision-type versus scatter-type drifters.
+Both are moderate (medians 0.42 and 0.46); the model is not wildly overconfident on either.
+The errors reflect genuinely ambiguous traffic rather than a calibration failure, which is
+why an uncertainty signal alone is a weak drift detector and the volume-corrected residual
+is needed.}
+
+\vfill
+{\footnotesize\emph{Artifacts:} \texttt{results/critics/error\_anatomy\_data.json},
+\texttt{scripts/analysis/error\_anatomy.py}, figures in \texttt{figs/error\_anatomy/}.
+Victim count, collision fraction, and error budget independently re-derived for this
+document. Relates to the confuser/shared-head coupling in
+\texttt{why\_flat\_beats\_targeting.md} and the repair poaching in Appendix~B --- the same
+coupling, here shown as the root cause of the degradation.}
+
+\end{document}
