@@ -1,0 +1,7 @@
+\ProvidesPackage{grfext}[2026/07/14 offline stub: graphics.sty already defines the basics]
+\providecommand\Gin@extensions{}
+\providecommand*\AppendGraphicsExtensions[1]{%
+  \edef\Gin@extensions{\Gin@extensions,\zap@space#1 \@empty}}
+\providecommand*\PrependGraphicsExtensions[1]{%
+  \edef\Gin@extensions{\zap@space#1 \@empty,\Gin@extensions}}
+\endinput

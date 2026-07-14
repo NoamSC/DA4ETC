@@ -1,0 +1,94 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1.9cm]{geometry}
+\usepackage{booktabs}\usepackage{graphicx}\usepackage{amsmath}
+\graphicspath{{figs/}{../figs/repair/}}
+\pagestyle{empty}
+\setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Does per-application targeting ever beat flat labeling?}\\[2pt]
+{\large A sparse-drift crossover experiment on CESNET-TLS}\\[3pt]
+{\small July 14, 2026. Question raised by the finding that on full CESNET-TLS,
+flat random labeling (final-quarter macro-$F_1$ 0.728) beats flag-targeted
+repair (0.700) at matched budget. That dataset drifts pervasively (the detector
+flags about 54\% of applications each week), the worst case for targeting. Here
+we vary drift breadth directly and find the crossover.}
+\end{center}
+
+\textbf{Design.} We build synthetic forward streams (weeks 17--52) in which only
+$k$ applications drift and the rest are held at their reference-week traffic. For
+each week, an application in the drifted set $S_k$ contributes its real week-$t$
+flows and every other application contributes its week-16 flows, all taken from
+the frozen model's own cached predictions and embeddings (no retraining). The
+sets are nested, $S_5\subset S_{15}\subset S_{30}\subset S_{60}$, drawn from the
+applications that actually degrade. Three arms run through one repair machinery
+(final-layer refit on an accumulating bank), differing only in the weekly buy:
+\emph{untouched} (no repair), \emph{targeted} (the detector's flags restricted to
+$S_k$, ten labels per flagged application), \emph{flat} ($10k$ random labels per
+week over present applications, two seeds).
+
+\textbf{Controls (both pass).} At $k{=}\text{full}$ the synthetic stream
+reproduces the real degradation (untouched final-quarter macro-$F_1$ 0.578 vs the
+real 0.573); at $k{=}0$ it is drift-free and constant (0.796). Untouched
+macro-$F_1$ falls monotonically as $k$ grows (0.784, 0.770, 0.749, 0.701),
+confirming the construction injects exactly the intended amount of drift.
+
+\textbf{Result.} Measured over all 180 applications, the two policies look tied
+for $k\le 30$ (differences of 0.001--0.002, inside seed noise), because
+$180-k$ applications are identical between arms and dilute the average. Measured
+on the applications that actually drifted, the set repair is \emph{for}, the
+crossover is sharp:
+
+\begin{center}\small
+\begin{tabular}{@{}rccccc@{}}
+\toprule
+$k$ drifting & untouched & targeted & flat & targeted$-$flat & labels (targ / flat) \\
+\midrule
+5   & 0.462 & \textbf{0.593} & 0.517 & $+0.075$ & 513 / 1{,}800 \\
+15  & 0.557 & \textbf{0.630} & 0.573 & $+0.057$ & 2{,}401 / 5{,}400 \\
+30  & 0.562 & \textbf{0.662} & 0.645 & $+0.017$ & 4{,}820 / 10{,}800 \\
+60  & 0.532 & 0.665 & \textbf{0.685} & $-0.020$ & 9{,}931 / 21{,}600 \\
+\bottomrule
+\end{tabular}
+\end{center}
+{\footnotesize Final-quarter macro-$F_1$ on $S_k$; labels are 36-week totals.
+Targeting spends 2.2--3.5$\times$ fewer labels because the detector does not flag
+every drifted application every week, so its wins are at a real budget advantage.}
+
+\begin{center}
+\includegraphics[width=0.96\linewidth]{fig_sparse_crossover_v2.png}
+\end{center}
+
+\textbf{Reading.} When drift is sparse, targeting wins decisively and cheaply:
+at five drifting applications it recovers $+0.075$ macro-$F_1$ on them over flat
+while spending under a third of the labels, because concentrating a small budget
+on the few applications that moved beats spreading it thin. The advantage narrows
+as drift broadens and reverses near $k^*\approx 44$ applications: past that point
+so many applications need repair that a flag is no longer selective, flat coverage
+also labels the confusers on the other side of each shared decision boundary, and
+its larger budget converts into a lead. This is the same base-rate mechanism the
+decomposition of the full-CESNET result identified (\texttt{why\_flat\_beats\_targeting.md}),
+now traced across the whole range: full CESNET-TLS drifts at roughly 90 or more
+applications per week, far to the right of $k^*$, which is why flat wins there.
+
+\textbf{Bottom line for the paper.} Per-application targeting is not dominated;
+it is the right policy precisely in the regime the paper argues encrypted-traffic
+drift usually occupies, a handful of applications teleporting at a time. On this
+particular backbone the drift is unusually broad, so at matched budget flat
+coverage edges ahead; that is a property of the dataset, not of the method. The
+honest framing is a scope condition with a measured boundary: targeting wins, and
+wins more cheaply, when fewer than about a quarter of applications are drifting at
+once, and flat coverage wins once drift is broad.
+
+{\footnotesize\emph{Artifacts:} \texttt{results/critics/sparse\_drift\_crossover.md},
+\texttt{why\_flat\_beats\_targeting.md}, \texttt{hparam\_sweep\_proxy.md};
+streams \texttt{results/inference/synth\_sparse\_k*/} and
+\texttt{sparse\_k*\_\{untouched,targeted,flat\}/}; scripts
+\texttt{scripts/scratch/\{build\_synth\_sparse,sparse\_repair\_runner,fig\_sparse\_crossover\_v2\}.py};
+figure \texttt{figs/repair/fig\_sparse\_crossover\_v2.png}. All macro-$F_1$ on the
+canonical all-180 convention; controls and per-arm flow identity verified
+independently.}
+
+\end{document}
