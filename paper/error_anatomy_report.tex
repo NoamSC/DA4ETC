@@ -83,18 +83,23 @@ did.}
 \begin{figure}[H]\centering
 \includegraphics[width=0.72\linewidth]{fig4_confident_wrong.png}
 \end{figure}
-\fcap{\textbf{Fig.~4. Are the errors confident?} Distribution of the model's top-class
-confidence on misclassified post-jump flows, collision-type versus scatter-type drifters.
-Both are moderate (medians 0.42 and 0.46); the model is not wildly overconfident on either.
-The errors reflect genuinely ambiguous traffic rather than a calibration failure, which is
-why an uncertainty signal alone is a weak drift detector and the volume-corrected residual
-is needed.}
+\fcap{\textbf{Fig.~4. Are the errors confident? It depends on the application.} Distribution
+of the model's top-class confidence on misclassified post-jump flows. The two collision
+sub-types differ sharply: eset-edf genuinely resembles instagram and is \emph{confidently}
+wrong (median 0.71, 61\% of errors above 0.7), whereas docker-registry lands on adobe-cloud
+by argmax only, with diffuse \emph{low} confidence (median 0.40). No single confidence
+threshold catches both failure modes, which is why a plain uncertainty signal is a weak
+drift detector and the volume-corrected residual is needed.}
 
 \vfill
 {\footnotesize\emph{Artifacts:} \texttt{results/critics/error\_anatomy\_data.json},
 \texttt{scripts/analysis/error\_anatomy.py}, figures in \texttt{figs/error\_anatomy/}.
-Victim count, collision fraction, and error budget independently re-derived for this
-document. Relates to the confuser/shared-head coupling in
+Victim count and collision fraction independently re-derived for this document (35 victim
+applications: recall drop $\le$0.05, precision drop $\approx$0.27, from actual predictions).
+The error-budget recall/precision split (Fig.~5) is a well-motivated attribution using a
+balanced reference proxy, not an exact identity, because the cache stores only reference
+$F_1$; the victim finding itself is confirmed directly and does not rely on it. Relates to
+the confuser/shared-head coupling in
 \texttt{why\_flat\_beats\_targeting.md} and the repair poaching in Appendix~B --- the same
 coupling, here shown as the root cause of the degradation.}
 
