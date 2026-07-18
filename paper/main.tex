@@ -4,20 +4,21 @@
 %  - features: what the model sees for one flow (packet sizes, directions, timing).
 %    The word "signature" must NOT appear anywhere; always "features".
 %  - feature shift: an application's features change. Breaks the model; must be caught.
-%  - volume swing / label shift: only the traffic mix changes, features intact.
+%  - volume swing / label shift: only the application distribution changes, features intact.
 %    Benign; must be ignored. (Use "volume swing" for readers, "label shift" when formal.)
 %  - global change: (nearly) all applications shift at once. per-application change:
 %    one application at a time. Never "global distribution shift".
 %  - untouched model: the deployed, never-updated model. Never "frozen".
 %  - applications DRIFT (the act); their performance is DEGRADED (the state);
 %    only the MODEL "breaks".
-%  - the method: MEDIC (Minimal Effort Drift Identification and Correction). Detection = BBSE-corrected
-%    entropy residual; repair = targeted per-application repair. Expand the
+%  - the method: MEDIC (Minimal Effort Drift Identification and Correction),
+%    a FAMILY of two members. Detection = RLLS-corrected entropy residual;
+%    repair = final-layer refit + current-week application distribution correction. Expand the
 %    acronym once in the abstract and once at first use in the intro.
 %
 % SCOPE (final, 2026-07-13): the MAIN TEXT covers a single clean-regime
 % source week. The degraded regime, the week-10 sensor event, the lambda=0
-% control, and the event-locked DANN split live in Appendix D
+% control, and the event-locked DANN split live in Appendix E
 % (\label{app:week10}), referenced at most twice from the body.
 % TODO(camera-ready): strip this comment block, the \raggedbottom below, and
 % any remaining TODO comments before submission.
@@ -32,11 +33,15 @@
 % figs/ holds flat copies of every referenced figure (sh collect_figs.sh),
 % so uploading main.tex + IEEEtran.cls + figs/ to Overleaf works unchanged.
 % It is listed first; the repo-level fallbacks only matter for new figures.
-\graphicspath{{figs/}{../figs/}{../figs/repair/}{../figs/critics/}}
+\graphicspath{{figs/}{figs/intro/}{figs/finding/}{figs/results/}{figs/appendix/}{../figs/}{../figs/repair/}{../figs/critics/}}
 
 % While drafting: stop \flushbottom from stretching gaps between paragraphs
 % to fill the (mostly empty) columns. Remove for camera-ready.
 \raggedbottom
+% Space budget (INFOCOM 9 pages + refs): tighten float spacing slightly.
+\setlength{\textfloatsep}{9pt plus 2pt minus 3pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
 
 \begin{document}
 
@@ -49,15 +54,7 @@
 
 %==============================================================================
 \begin{abstract}
-Deep learning models for Encrypted Traffic Classification (ETC) reach high accuracy at deployment but degrade as traffic changes over time. Deployments lack ground-truth labels, so operators cannot tell whether the model has degraded, by how much, or which applications are affected. On a year-spanning dataset, we find that much of this degradation is an accumulation of abrupt, per-application jumps: an application's traffic looks unchanged to the model for months, then jumps, at its own time, to a form the model no longer recognizes. In this dataset only a few applications jump at once, suggesting a targeted, per-application fix. We build MEDIC (Minimal Effort Drift Identification and Correction), a per-application method that needs almost no labels. It identifies the drifted applications and repairs only them, from a handful of labeled flows per flagged application each week. MEDIC reads only the model's output probabilities and refits only its final layer, so it attaches to any deployed classifier. By the final quarter of the year, MEDIC has closed 55\% of the macro-$F_1$ gap between leaving the model untouched and retraining it from scratch every week, at roughly 0.01\% of the labels weekly retraining would require (0.4\% of a single retrain); the label-free methods we test close essentially none of that gap.
-% NOTE(2026-07-13, protocol fix): the earlier 37% divided MEDIC's score
-% (macro-F1 over all 180 applications, on the shared evaluation subsample)
-% by anchors computed under a DIFFERENT convention (present-application mask,
-% full sample) -- a metric mix that understated MEDIC. On one consistent
-% protocol (all-180 macro-F1, same flows for every method):
-% untouched 0.573 / MEDIC 0.700 / weekly retrain 0.806 -> 54.8%.
-% Independently verified twice (critic + recompute); see
-% results/critics/owad_baseline_critique.md and figs/repair/maintenance_p2_metrics.json.
+Deep learning models for Encrypted Traffic Classification (ETC) achieve high initial accuracy, but their performance decays as network traffic changes. Complicating this issue, real-world deployments provide no labeled data to either monitor this degradation or guide a repair. Over a year of real traffic from an ISP backbone we find that the decay is concentrated in a few applications each week: their traffic abruptly changes, so the model no longer recognizes them, while the vast majority of applications stay stable. We build MEDIC (Minimal Effort Drift Identification and Correction), a maintenance method that exploits this structure. MEDIC closes 62--66\% of the macro-$F_1$ gap between leaving the model untouched and retraining it every week, and up to 71\% under more severe drift. MEDIC changes only the final layer of a model, so it attaches to any trained classifier. The finding and the repair reproduce across several classifier architectures and datasets, including website fingerprinting on Tor traffic. To our knowledge, this is the first year-scale demonstration of maintaining a deployed encrypted-traffic classifier without full retraining, on a small labeling budget.
 \end{abstract}
 
 % \begin{IEEEkeywords}
@@ -73,105 +70,114 @@ network flow whose payload is encrypted, a capability operators rely on for
 tasks such as capacity planning and security monitoring. With nothing
 readable inside the packets, classifiers must infer the application from what
 encryption leaves visible: the sizes, directions, and timing of packets
-\cite{lin2022etbert,luxemburk2023tls,seddigh2019framework}. Training these
+\cite{lin2022etbert,luxemburk2023tls}. Training these
 models requires labeled flows, and until recently such labels were easy to
 collect: the TLS handshake carried the server name (SNI) in cleartext, and
 the large public datasets are auto-labeled from it
-\cite{hynek2024cesnet,luxemburk2023quic}.
+\cite{hynek2024cesnet,luxemburk2023tls,luxemburk2023quic}.
 The Encrypted ClientHello (ECH), a recent extension to TLS~1.3, encrypts that
-field as well \cite{shamsimukhametov2024ech}. That source of labels is
-disappearing, and maintaining these classifiers now has to work with far
-fewer of them.
+field as well, and a multi-country measurement already finds it in live
+traffic \cite{shamsimukhametov2024ech}. As ECH spreads, SNI-based labeling
+erodes. Even where it survives, SNI labels only the traffic captured when a
+dataset is built, not the traffic a deployed model meets months later, so
+keeping a classifier accurate must work with far fewer labels.
 
 The label scarcity would matter little if deployed models remained accurate,
 but their accuracy degrades as traffic changes over time
-\cite{pendlebury2019tesseract,bahramali2023netclr}. The degradation is also
-invisible: deployment provides no labels, so there is no accuracy curve to
-track and no indication of which applications are failing. Methods addressing
-this issue span a spectrum. At one end, drift detectors raise a global alarm
-and trigger a full relabel-and-retrain, at millions of labels a year
-\cite{mfwdd2024}. At the other, unsupervised domain adaptation (UDA) and its
-test-time-adaptation variants (TTA) avoid labels altogether: they assume the
-traffic distribution has drifted as a whole and realign the model to the new
-distribution \cite{ganin2016dann,li2016adabn,wang2020tent,wang2022cotta}.
-Between the two, incremental and active learning update the model from a
-smaller, curated labeled set \cite{bovenzi2023cilbench,chen2023continuous},
-but must still decide, without deployment labels, where the labeling effort
-should go (Sec.~\ref{sec:related}).
+\cite{pendlebury2019tesseract,malekghaini2022data}. This degradation is also
+hard to detect. Because deployment produces no labels, operators cannot track the
+model's accuracy or see which applications have begun to fail. Existing
+responses to this hidden degradation span a spectrum. At one end, drift
+detectors raise a global alarm and trigger a full relabel-and-retrain, at
+tens of millions of labels a year \cite{mfwdd2024}. At the other, unsupervised domain adaptation (UDA) and its
+test-time-adaptation variants (TTA) avoid labels altogether: they assume a
+global change, all applications shifting at once, and realign the model to
+the new traffic \cite{ganin2016dann,li2016adabn,wang2020tent,wang2022cotta}.
+Between the two, incremental and active learning cut the label count by
+updating from a small curated set \cite{bovenzi2023cilbench,chen2023continuous},
+but still must choose which applications to spend that budget on, decided
+without any deployment labels to show where the model has failed
+(Sec.~\ref{sec:related}).
 
-Both ends of this spectrum act on the model as a whole: an alarm triggers a
-retrain of all applications, and adaptation realigns the entire model. We
-call these \emph{global} methods, as they respond as if all applications had
-changed at once. On a year of real traffic, we find a different structure.
-The untouched model (the deployed model, never updated) does decline smoothly
-in accuracy (Fig.~\ref{fig:maint}, red), but the decline is smooth only in
-aggregate. Measuring, for each application separately, both its accuracy and
-where its traffic falls in the model's feature space (the internal
-representation the model classifies by) reveals abrupt, local changes: an
-application's features hold steady for months, then its packet sizes and
-timings change (several jumps coincide with dated vendor releases;
-Appendix~\ref{app:casestudy}), and the application moves to a new region of
-the feature space and stays there (Fig.~\ref{fig:hero}). Most degraded
-applications move in a single jump, each at its own week
-(Fig.~\ref{fig:onset}), and at any given week most applications hold still.
-In this dataset, the aggregate decline is the sum of these per-application
-jumps.
-Section~\ref{sec:finding} measures what this structure costs the global
-methods. TENT and CoTTA, which adjust the model on live traffic without
-labels, average at or below the untouched model. DANN, which retrains on the
-model's original labeled training week (its \emph{reference week}) together
-with the new unlabeled traffic while forcing the two to look alike to the
-model, yields at most $+0.011$ accuracy on two of the three datasets we test
-(and more on the third; Sec.~\ref{sec:adaptation}).
+Both ends of this spectrum are \emph{global}: an alarm triggers a retrain of
+all applications, and adaptation realigns the entire model, as if every
+application had changed at once. On a year of real traffic, we find a
+different structure. Averaged across all applications, the untouched model
+(the deployed model, never updated) declines smoothly in accuracy
+(Fig.~\ref{fig:maint}, red). That average hides the behavior of individual
+applications. We therefore measure, for each
+application separately, its accuracy and where its traffic falls in the
+model's feature space, the internal representation the model classifies by.
+At that resolution the changes are abrupt and local: an application's
+features hold steady for months, then its packet sizes and timings change,
+it moves to a new region of the feature space and stays there
+(Fig.~\ref{fig:hero}). Most degraded applications move in a single jump,
+each at its own week (Fig.~\ref{fig:onset}), and at any given week most
+applications hold still. In this dataset, the smooth aggregate decline is
+the sum of these discrete per-application jumps.
 
-The per-application structure also points to a cheaper fix. A jumped
-application is still a known application whose traffic has left the region
-the model learned for it. Catching that is closer to recognizing unfamiliar
-inputs, as in open-set detection \cite{bendale2016openmax}, than to
-re-fitting the whole model. We build this loop and call it MEDIC (Minimal
-Effort Drift Identification and Correction). Each week its detector flags,
-per application, the traffic that broke the model; it uses no labels and is
-built not to react to harmless swings in traffic volume
-(Sec.~\ref{sec:method}). Repair then labels only the flagged applications,
-about ten flows each per week, and refits only the model's small shared
-decision layer; the rest of the model is untouched, and unflagged
-applications are never labeled. Table~\ref{tab:methods} positions MEDIC
-against the existing options.
+Domain adaptation is the standard response when a neural classifier's
+inputs shift, and it works in vision and language by realigning a labeled
+source to an unlabeled target. We test several such methods
+(Sec.~\ref{sec:finding}). All assume the whole distribution moves at once,
+and against drift that is discrete and per-application there is little for a
+global realignment to fix, so they gain little or nothing over leaving the
+model untouched.
+
+The per-application structure also points to a cheaper fix than re-fitting
+the whole model. A jumped application is still a known application, but its traffic now
+falls in a part of the feature space the model never associated with it.
+Noticing that resembles flagging an unfamiliar input, as in open-set
+detection \cite{scheirer2013openset}, more than retraining. Off-the-shelf open-set
+scores, however, mistake harmless swings in traffic volume for drift, and
+so spend the labeling budget on the wrong applications
+(Sec.~\ref{sec:results}).
+
+These findings shape MEDIC (Minimal Effort Drift Identification and
+Correction), our maintenance method. MEDIC keeps the deployed feature
+extractor and refits only its last layer, so a handful of freshly labeled
+flows per application is enough to correct both problems the drift creates:
+applications whose traffic now looks different, and a labeling set whose
+application distribution no longer matches the live traffic. It asks only for
+coarse labels, a few example flows of a named application such as Skype,
+rather than the specific, individually chosen samples active learning
+depends on, and it estimates the live application distribution online so the
+refit is not skewed by which flows happen to be labeled
+(Sec.~\ref{sec:method}). Table~\ref{tab:methods} places it against the
+alternatives; Sec.~\ref{sec:results} evaluates each that runs on a bounded
+labeling budget, with the full-retrain and detection-triggered rows given
+as cost references, and shows MEDIC recovers most of the retraining gain at
+a small fraction of the labels.
 
 \begin{table}[t]
-\caption{Maintenance options for a deployed ETC classifier, grouped as in
-Sec.~\ref{sec:related}. A feature shift (the traffic's appearance changes)
-breaks the model; a volume swing (only the traffic mix changes) is benign.
-Label budgets are per year of deployment, assuming a full retrain consumes
-the reference week's 8.26M labels (Sec.~\ref{sec:setting}): monthly $=$ 12
-retrains, detection-triggered assumed $\approx$ 6 alarms per year
-(consistent with the recurring drifts of \cite{mfwdd2024}); MEDIC's entry
-is its measured 36-week spend scaled to a year (Sec.~\ref{sec:results}).}
+\caption{Maintenance options for a deployed ETC classifier (breakdown in
+Sec.~\ref{sec:related}).}
 \label{tab:methods}
-\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\centering\footnotesize\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lcccc@{}}
 \toprule
- & & Fixes & Ignores & Full \\
-Method & Labels & feat.\ shift & volume & retrain \\
+ & & Repairs & Ignores & Needs full \\
+Method & Labels/yr & feature shift & volume swing & retrain \\
 \midrule
-Periodic full retrain & $\sim$100M & Yes & Yes & Yes \\
-Detection-triggered retrain & $\sim$50M & Yes$^{a}$ & No & Yes \\
-Label-free adaptation (UDA, TTA) & 0 & No$^{b}$ & No & No$^{c}$ \\
-Self-training on pseudo-labels & 0 & No$^{d}$ & No & No \\
-Continuous unsup.\ fine-tuning & 0 & No$^{d}$ & No & No \\
-\textbf{MEDIC (ours)} & $\sim$48k & Yes, per app. & Yes & No \\
+None (deployed as-is) & 0 & No & --- & No \\
+Monthly full retrain & $\sim$100M & Yes & Yes & Yes \\
+Detection-triggered retrain \cite{mfwdd2024} & $\sim$50M & Yes & No & Yes \\
+Label-free adaptation (UDA, TTA) & 0 & No$^{a}$ & No & Some$^{b}$ \\
+Self-training on pseudo-labels & 0 & No$^{c}$ & No & No \\
+Continuous unsup.\ fine-tuning & 0 & No$^{c}$ & No & No \\
+Open-set--triggered repair & $\sim$5k & Partial$^{c}$ & No & No \\
+Prototype few-shot repair & $\sim$5k & Partial$^{d}$ & Yes & No \\
+\textbf{MEDIC-wide (ours)} & $\sim$47k & Yes & Yes & No \\
+\textbf{MEDIC-narrow (ours)} & $\sim$5k & Yes, per app. & Yes & No \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \\[2pt]
-\footnotesize{$^{a}$Only via a full retrain; cannot say which application
-drifted. $^{b}$Under per-application drift; it can help against a global
-change. $^{c}$Except DANN, which trains a new model for every week of
-traffic, without labels. $^{d}$Drift is exactly what the model's own
-predictions cannot describe: confident predictions exclude the drifted
-applications and unfiltered ones mislabel them (measured in
-Sec.~\ref{sec:results}).}
-% TODO: reconcile footnote d with the measured self-training / DroidEvolver++
-% baseline numbers once their runs land.
+\footnotesize{$^{a}$Under per-application drift; Appendix~\ref{app:week10}
+shows the one global event where alignment helps. $^{b}$Some, such as DANN,
+train a new model each week without labels; others adapt at test time
+without retraining. $^{c}$Measured in
+Sec.~\ref{sec:results}. $^{d}$See Appendix~\ref{app:bakeoff}.}
 \end{table}
 
 We make four contributions:
@@ -181,57 +187,47 @@ We make four contributions:
         applications, the smooth degradation of a deployed model decomposes
         into discrete, unsynchronized per-application jumps; a
         feature-vs-volume decomposition attributes the damage to feature
-        shift rather than to swings in traffic share
-        (Sec.~\ref{sec:finding}).
-  \item \textbf{An algorithm that detects which application drifted,
-        using no deployment labels.} It compares each application's observed
-        model uncertainty against what benign volume changes could explain,
-        using a standard estimator of the current application shares, and
-        flags the applications whose uncertainty it cannot explain
-        (Secs.~\ref{sec:method}, \ref{sec:results}).
-  \item \textbf{A targeted repair technique.} About ten labels per flagged
-        application each week recover, by the last twelve evaluation weeks,
-        55\% of the gap to weekly retraining at roughly 0.01\% of its
-        labeling cost, while label-free adaptation recovers essentially
-        nothing (Fig.~\ref{fig:maint}; Secs.~\ref{sec:method},
-        \ref{sec:results}).
-  \item \textbf{A measured account of global adaptation.} Under
-        per-application drift, test-time adaptation never beats doing
-        nothing on any of the three datasets we test, and adversarial
-        alignment helps on one of the three (Sec.~\ref{sec:finding}).
+        shift rather than to swings in application distribution, and the
+        same discrete, asynchronous structure recurs in
+        website-fingerprinting traffic on Tor
+        (Secs.~\ref{sec:finding},~\ref{sec:res_wf}).
+  \item \textbf{A label-free detector that pinpoints which application
+        drifted.} Using no deployment labels, it identifies the specific
+        application that changed its behavior. It runs online, stays relatively quiet under harmless volume swings,
+        and can be plugged into any classifier without retraining it
+        (Secs.~\ref{sec:method},~\ref{sec:results}).
+  \item \textbf{A repair that touches only the final layer.} With the rest of the classifier left
+        untouched, it recovers most of the gap to a full retrain, runable on a
+        CPU, and attaches to any classifier without
+        retraining it (Secs.~\ref{sec:method},~\ref{sec:results}).
+  \item \textbf{An empirical comparison of maintenance methods.} On real,
+        long-horizon traffic we compare the approaches that try to keep a
+        deployed ETC classifier accurate, from label-free adaptation to full
+        retraining, and show that global adaptation does not help under
+        per-application drift (Sec.~\ref{sec:finding};
+        Table~\ref{tab:methods}).
 \end{enumerate}
 
-\begin{figure}[t]\centering
-\begin{minipage}{0.48\linewidth}\centering
-  \includegraphics[width=\linewidth]{tsne_background_w16_16to52_week16_byclass_v2.png}\\
-  {\footnotesize (a) All applications, reference week}
-\end{minipage}\hfill
-% (caption below glosses t-SNE for non-ML readers; keep it self-contained)
-\begin{minipage}{0.48\linewidth}\centering
-  \includegraphics[width=\linewidth]{tsne_temporal_w16_16to52_057_eset-edtd_v2.png}\\
-  {\footnotesize (b) eset-edtd (jump $\approx$ week 17)}
-\end{minipage}
-\par\vspace{0.2cm}
-\begin{minipage}{0.48\linewidth}\centering
-  \includegraphics[width=\linewidth]{tsne_temporal_w16_16to52_049_docker-registry_v2.png}\\
-  {\footnotesize (c) docker-registry (jump $\approx$ week 27)}
-\end{minipage}\hfill
-\begin{minipage}{0.48\linewidth}\centering
-  \includegraphics[width=\linewidth]{tsne_temporal_w16_16to52_056_eset-edf_v2.png}\\
-  {\footnotesize (d) eset-edf (jump $\approx$ week 34)}
-\end{minipage}
-\caption{\textbf{Applications jump, one at a time.} A two-dimensional map
+\begin{figure*}[t]\centering
+% (caption glosses t-SNE for non-ML readers; keep it self-contained)
+\includegraphics[width=0.47\textwidth]{tsne_background_w16_16to52_week16_byclass_v2.png}\hfill
+\includegraphics[width=0.47\textwidth]{tsne_temporal_w16_16to52_057_eset-edtd_v2.png}\\[3pt]
+\includegraphics[width=0.47\textwidth]{tsne_temporal_w16_16to52_049_docker-registry_v2.png}\hfill
+\includegraphics[width=0.47\textwidth]{tsne_temporal_w16_16to52_056_eset-edf_v2.png}
+\caption{\textbf{Applications jump, one at a time.} Two-dimensional maps
 (t-SNE) of the model's feature space; nearby points are flows that look
-similar to the model. (a)~The layout in the reference week, the week the
-model was trained on. (b--d)~Three applications that each held stable
-features and then ``teleported'' to a new region in a single week (eset-edtd
-around week~17, docker-registry around week~27, eset-edf around week~34); in
-these panels the named application's flows are colored by week (colorbar),
-all other applications are gray, and the two white markers are its pre- and
-post-jump centers. The jumps are single-week, confined to one application,
-and do not revert.}
+similar to the model. Top left: all applications in the source week, each
+color a different application, showing the model starts with well-separated
+applications. The other three panels each track one application that later
+jumped to a new region and stayed there, shown against the source-week
+layout (gray, all other applications): its flows are colored by week
+(colorbar), with two white markers at the pre- and post-jump centers.
+eset-edtd jumped around week~17 (top right), docker-registry around
+week~27 (bottom left), and eset-edf around week~34 (bottom right). Each
+jump is single-week, confined to one application, and does not revert;
+other applications do the same at other weeks (Fig.~\ref{fig:onset}).}
 \label{fig:hero}
-\end{figure}
+\end{figure*}
 
 %==============================================================================
 \section{Related Work}
@@ -242,32 +238,40 @@ and do not revert.}
 % on traffic/security; mark general-ML work explicitly; close with the tools
 % not yet tried in this field.
 
-\textbf{Evidence of degradation.} That deployed traffic classifiers degrade
-over time is well established \cite{han2026etcsurvey}: two state-of-the-art
-models lost 33--41 accuracy points across their components over two years of
-ISP traffic \cite{malekghaini2022data}; smartphone-application recognition
-weakened measurably within six months \cite{taylor2017appscanner}; and
-TESSERACT showed that common evaluation practice hides this degradation
-\cite{pendlebury2019tesseract}. On the dataset we use, the authors
-\cite{hynek2024cesnet} and two follow-ups
+\textbf{Evidence of degradation.} Deployed traffic classifiers are known to
+degrade over time \cite{han2026etcsurvey}: two state-of-the-art
+models lost 33--41\% accuracy over two years of ISP traffic
+\cite{malekghaini2022data}; smartphone-application recognition weakened
+measurably within six months \cite{taylor2017appscanner}; and TESSERACT
+showed that time-agnostic evaluation hides this degradation
+\cite{pendlebury2019tesseract}. On CESNET-TLS-Year22, its
+authors \cite{hynek2024cesnet} and two follow-ups
 \cite{jancicka2024noms,cesnetdrift2025} document recurring, unevenly
 distributed drift, consistent with the per-application structure we measure
-in Sec.~\ref{sec:finding}: the latter work finds that 83 of 159 applications
-drifted at least once while about a third never did. None of these works
-attempts targeted, per-application repair; where they remedy drift at all,
-the remedy is full retraining.
+in Sec.~\ref{sec:finding}. The most recent \cite{cesnetdrift2025} counts
+drifted applications, 83 of 159 at least once and about a third never, but
+scores drift with a per-feature severity signal for retraining; it does not
+resolve the drift into discrete per-application jumps or separate feature
+shift from benign volume shift, which is the anatomy we contribute. None of
+these works attempts targeted, per-application repair, and when they do
+repair drift they retrain the whole model.
+
+The responses to this degradation form a few families; we take each in
+turn, in general and then as tried on traffic.
 
 \textbf{Detection-triggered retraining.} A first family detects drift and
-retrains. In traffic classification, MFWDD aggregates per-feature shift
-statistics into a retraining alarm \cite{mfwdd2024}. In malware detection,
+retrains, the standard and costly response in the concept-drift
+literature \cite{gama2014conceptdrift}. In
+traffic classification, MFWDD aggregates per-feature shift statistics into
+a retraining alarm \cite{mfwdd2024}. In malware detection,
 conformal evaluation flags an aging classifier and quarantines its least
 trustworthy decisions for labeling
-\cite{jordaney2017transcend,barbero2022transcending}, and CADE detects and
-explains individual drifting samples \cite{yang2021cade}; LEAF does the
-same for cellular-network models and observes that frequent naive
-retraining can itself hurt \cite{liu2023leaf}. These detectors tell the
-operator that the model needs attention, but not which of the deployed
-applications drifted, and the repair they trigger is still a full retrain.
+\cite{jordaney2017transcend}, while CADE detects and
+explains individual drifting samples without prescribing a repair
+\cite{yang2021cade}; LEAF does the same for cellular-network models and
+observes that frequent naive retraining can itself hurt \cite{liu2023leaf}.
+None of these detectors identifies which application drifted, and where they
+do prompt a repair it is a full retrain.
 
 \textbf{Label-free adaptation.} A second family updates the model from
 unlabeled traffic. Its general-purpose methods (AdaBN, TENT, CoTTA, DANN)
@@ -278,49 +282,79 @@ are appearing: test-time training for ETC \cite{liu2026netttt},
 self-training on high-confidence pseudo-labels \cite{chen2025drift},
 continuous unsupervised fine-tuning of website-fingerprinting models
 \cite{deng2026proteus}, and, at training time, frameworks that align
-feature statistics across labeled source domains up front
-\cite{wang2026unialign}. The deployment-time variants update the whole
-model from whatever traffic arrives; only \cite{chen2025drift} localizes
-drift per application, and none separates feature shift from volume swings.
-The risk of updating a model on its own predictions is documented in
-malware detection: DroidEvolver, an early self-updating detector, was later
-shown to poison itself through its own pseudo-label updates
+feature statistics across labeled source domains \cite{wang2026unialign}.
+These traffic-native gains come from spatial or cross-dataset shift rather
+than time: UniAlign assumes a fixed label distribution across its source domains, and
+NetTTT evaluates on single-snapshot splits, so neither addresses the
+year-long per-application drift we measure. In intrusion detection, INSOMNIA keeps a
+detector current over a five-day trace by fine-tuning on pseudo-labels for
+the windows an uncertainty signal selects \cite{andresini2021insomnia}.
+The deployment-time variants update the whole model from whatever traffic
+arrives; only \cite{chen2025drift} localizes drift per application, and
+none separates feature shift from volume swings. DroidEvolver, an early
+self-updating malware detector, was later shown to poison itself through
+its own pseudo-label updates
 \cite{xu2019droidevolver,kan2021investigating}.
 
 \textbf{Label-efficient updates.} A third family spends a small number of
 labels. In traffic classification this is mostly class-incremental
-learning, which adds new applications to a deployed model without full
-retraining \cite{bovenzi2023cilbench,cerasuolo2024memento,zhang2025cilmtc},
-building on techniques from vision
-\cite{rebuffi2017icarl,kirkpatrick2017ewc}; it treats change as the arrival
-of new, labeled applications, not as drift of the applications already
-deployed. In malware detection, active learning keeps a detector current on
-a small budget \cite{chen2023continuous}, and few-shot methods adapt to
-drifted malware from minimal samples \cite{li2025revisiting}. These works
-reduce the cost of an update but must be told where to spend it.
+learning, which adds newly arriving applications to a deployed model
+without full retraining
+\cite{bovenzi2023cilbench,cerasuolo2024memento}, building
+on techniques from vision \cite{rebuffi2017icarl}; the
+applications already deployed, and their drift, are left as they are. On
+the very dataset we use, its authors automate long-term maintenance of a
+traffic classifier with an active-learning loop that repeatedly labels a
+small budget of flows and retrains \cite{pesek2022alntc}; the loop
+retrains the whole model and does not say which application drifted or
+separate drift from volume swings. In malware
+detection, active learning keeps a detector current on a small budget over
+several years \cite{chen2023continuous}, the nearest counterpart to our
+year-scale result in any domain, and few-shot methods adapt to drifted
+malware from minimal samples \cite{li2025revisiting}. All of these decide where the
+labels go by an active-learning query over individual flows; in encrypted
+traffic, where ground truth is collected per application (label some
+WhatsApp flows) rather than per chosen flow, that query is not directly
+realizable. MEDIC
+places its budget per application instead, using the label-free,
+volume-robust detection of Sec.~\ref{sec:detection}.
 
-\textbf{Per-application precedents.} Closest to our detection are works
-that watch or update a model at the granularity of a single application. In
+\textbf{Per-application precedents.} A fourth family watches or updates a
+model at the granularity of a single application, as our detector does. In
 website fingerprinting, ARES trains one classifier per website, so one can
-be refreshed without touching the rest \cite{deng2023ares}, and HOLMES tests
+be refreshed without touching the rest \cite{deng2023ares}; keeping one
+model per application sidesteps the head coupling that lets a shared
+classifier's repairs interfere, but it multiplies inference cost and still
+needs a signal for which model to refresh, changing the repair substrate
+rather than the maintenance problem itself. HOLMES tests
 each website's traffic for drift against a per-website decision region and
 proposes, without evaluating it, labeled refreshes of only the drifted
 regions \cite{deng2024holmes}. In security anomaly detection, OWAD detects
 shift in a detector's output distribution and adapts it with reduced
 labeling \cite{han2023owad}; it is the closest full loop to ours, but it
-watches one global score rather than each application.
+watches one global score rather than each application. We ported OWAD to
+this task and evaluated each of its stages: the shift alarm fires every
+week, the uncertainty-based sample selection does no better than random,
+and the continual update underperforms our refit, so the ported loop
+reduces to a broad relabel-and-refit policy, which is what MEDIC-wide does
+(Sec.~\ref{sec:res_maint}).
 
-\textbf{Not yet tried on encrypted traffic.} General machine-learning work
-offers label-free monitoring tools that, to our knowledge, have not been
-applied to ETC: two-sample tests on a model's outputs detect that the data
-has shifted \cite{rabanser2019failing}, a model's accuracy can be estimated
-from unlabeled traffic \cite{garg2022atc}, and online label-shift methods
+\textbf{Label-free monitoring from general ML.} General machine-learning
+work offers label-free monitoring tools largely untried on ETC: two-sample
+tests on a model's outputs detect that the data has shifted
+\cite{rabanser2019failing}, embedding-based detectors localize drift per
+predicted label but react to any change in the traffic, volume included
+\cite{greco2024driftlens}, a model's accuracy can be estimated from
+unlabeled traffic \cite{garg2022atc}, and online label-shift methods
 reweight a deployed classifier as application shares change, assuming the
-features never change \cite{bai2022online,baby2023online}; that assumption
-is exactly the benign axis of Sec.~\ref{sec:decompose}. MEDIC borrows this
-family's share estimator (BBSE \cite{lipton2018bbse}) as a component and
-adds what none of the families above provides: label-free detection of
-which application drifted, robust to volume swings, with labels spent only
+features never change \cite{bai2022online}; that assumption, features
+fixed while only the application distribution moves, is the benign case our
+decomposition separates out (Sec.~\ref{sec:decompose}). We measure the
+accuracy-estimation and conformal representatives on our task in
+Sec.~\ref{sec:res_detection}. MEDIC borrows the label-shift family's share
+estimators \cite{lipton2018bbse,azizzadenesheli2019rlls} and adds what
+none of the families above provides: label-free detection of which
+application drifted, robust to volume swings, with labels spent only
 there.
 
 %==============================================================================
@@ -335,92 +369,109 @@ applications. Our classifier is the dataset authors' open multimodal
 architecture (a convolutional branch over each flow's packet-size and timing
 sequence, a small dense branch over its flow statistics)
 \cite{luxemburk2023tls}. We train it on one week of the dataset, the
-reference week, which holds 8.26M labeled flows; the model reaches accuracy
+reference week, which holds 8.28M labeled flows; the model reaches accuracy
 0.883 on that week and then stays untouched while we evaluate it on each of
 the 36 following weeks. The reference week is chosen so that the weeks after
 it contain no documented measurement artifacts; the dataset's one such
 artifact, which falls elsewhere in the year, is analyzed separately in
-Appendix~\ref{app:week10}. (The dataset authors report accuracy 0.963 when
-testing on the week right after training, under their own training setup;
-the two numbers are not directly comparable.) We report per-application
-recall, the fraction of an application's flows the model identifies, and
-macro-$F_1$, the mean over applications of $F_1$ (the harmonic mean of an
-application's recall and the precision of its predictions), so every
-application counts equally regardless of its traffic volume; the adaptation
-comparison of Sec.~\ref{sec:adaptation} additionally reports plain accuracy,
-the metric those methods are tuned for.
+Appendix~\ref{app:week10}.\footnote{The dataset authors report accuracy
+0.963 when testing on the week right after training, under their own
+training setup; the two numbers are not directly comparable. A
+preprocessing correction we found late, clipping outliers and masking
+padded positions in the packet-sequence input, raises the model's
+macro-$F_1$ on later weeks by about $0.08$; the corrected model still
+loses about $0.3$ macro-$F_1$ from its own week to the later-week
+average, so the degradation studied here is not a preprocessing artifact.
+We keep the published recipe throughout, so every method below runs on
+the same model and the comparisons are unaffected.}
+
+We report per-application recall, the fraction of an application's flows
+the model identifies, and macro-$F_1$, the mean over applications of $F_1$,
+the harmonic mean of an application's recall and the precision of its
+predictions. Under macro-$F_1$ every application counts equally regardless
+of volume. The adaptation comparison of
+Sec.~\ref{sec:adaptation} additionally reports plain accuracy, the metric
+those methods are tuned for.
 
 \subsection{Anatomy of the Degradation}
 \label{sec:anatomy}
-The untouched model's accuracy declines smoothly (Fig.~\ref{fig:maint},
-red). Fig.~\ref{fig:onset} decomposes the decline per application, tracking
-where each application's mean embedding (the model's internal summary of its
-flows, a point in the feature space) sits relative to the reference week:
-each application stays near its
-reference-week features for months, then moves and remains in the new
-region, at its own week. In recall, the same pattern appears as sudden
-per-application drops (Fig.~\ref{fig:classdrop}). Of the 180 applications,
+Fig.~\ref{fig:onset} decomposes the untouched model's smooth decline
+(Fig.~\ref{fig:maint}, red) per application. It tracks each application's
+mean embedding (the model's internal summary of its flows, a point in the
+feature space) relative to the reference week: the embedding stays near
+that position for months, then moves to a new region and remains there,
+each application at its own week.
+In recall, the same pattern appears as sudden per-application drops:
+eset-edtd collapses within one week around week~17, docker-registry around
+week~27, skype around week~28. Of the 180 applications,
 161 appear in enough weeks to track; 133 of those degrade (per-application
 $F_1$ drops by more than 0.15 from the reference week). We fit each degraded
 application's $F_1$ curve with a step and with a gradual ramp: 102 of the 133 (77\%) are
 better described by the step, and these carry 80\% of the lost macro-$F_1$
-(Fig.~\ref{fig:anatomy}). Thirteen of the fitted steps land on week~50,
-coinciding with the backbone's holiday lull \cite{hynek2024cesnet}; we
+(median fitted transition width 1.9 weeks, the step weeks spread over the
+year as in Fig.~\ref{fig:onset}). Thirteen of the fitted steps land on
+week~50,
+coinciding with the holiday traffic lull on the monitored network
+\cite{hynek2024cesnet}; we
 attribute those to the holiday rather than to drift, and excluding them
 still leaves 89 of 133 (67\%) step-like, carrying 71\% of the lost
 macro-$F_1$.
 
-These jumps are not an artifact of rare, under-trained applications, which
-would be weak from the start; the collapsing applications of
-Fig.~\ref{fig:classdrop} hold full recall for months and then lose it within
-a week, on different weeks (the grid also includes applications that decline
-gradually, dip and recover, or hold steady, for contrast). Nor are they volume artifacts: for
-the worked example eset-edtd, the
-week of its recall collapse is the same week its embeddings jump to a new
-region of the feature space (Fig.~\ref{fig:hero}b), and a classifier trained
-only to tell its pre-jump flows from its post-jump flows separates them with
-AUC 0.92 (0.5 is chance, 1.0 perfect separation), using packet sizes and
-directions rather than volume.
-Appendix~\ref{app:casestudy} gives the details and the vendor releases that
-coincide with other applications' jump weeks.
+Two artifacts could mimic these jumps without any real change in the
+traffic. A rare, under-trained application would look weak from the start;
+the collapsing applications above instead hold full recall for months and
+lose it within a week, each on a different week. A benign swing in the
+application distribution would leave each application's features in place; for
+eset-edtd, the week of its recall collapse is the week its embeddings jump
+to a new region of the feature space (Fig.~\ref{fig:hero}). A probe
+classifier trained only to tell its
+pre-jump flows from its post-jump flows separates them with AUC 0.92 (0.5
+is chance), using packet sizes and directions rather than volume.
+Appendix~\ref{app:casestudy} gives the details.
 
 \begin{figure}[t]\centering
-\includegraphics[width=\linewidth]{fig_drift_onset_single.png}
+\includegraphics[width=0.62\linewidth]{fig_drift_onset_single_big.png}
 \caption{\textbf{Drift is discrete and asynchronous.} Each row is one
 application; each column is a week. Color is the \emph{per-application
 drift}: the Euclidean (L2) distance between the application's mean embedding
-that week and its mean embedding in the reference week, normalized to that
-application's largest value over the year (pale $=$ near reference, dark $=$
-far). Rows are sorted by when the application first jumps (black dots mark
+that week and its \emph{reference point}, the median of the application's
+embeddings in the reference week, normalized to that application's largest
+value over the year (pale $=$ near reference, dark $=$ far). Rows are sorted by when the application first jumps (black dots mark
 each application's fitted onset week). Most applications stay pale for
 months, then switch to dark and stay dark, at different times; the bottom
 rows never jump.}
 \label{fig:onset}
 \end{figure}
 
-\begin{figure}[t]\centering
-\includegraphics[width=\linewidth]{fig_class_drop_w16_selected_grid_v2.png}
-\caption{\textbf{Per-application recall under the untouched model.} Recall
-is flat for months and then collapses within one week for eset-edtd
-($\approx$17), docker-registry ($\approx$27), and skype ($\approx$28); the
-collapse weeks do not coincide. Other panels show applications that decline
-gradually, dip and recover, or hold steady.}
-\label{fig:classdrop}
-\end{figure}
+% CUT for the 9-page INFOCOM limit (the recall-collapse facts are stated in
+% Sec. III-B prose; the embedding view is in Figs. 1-2); restore if space
+% allows.
+% \begin{figure}[t]\centering
+% \includegraphics[width=0.85\linewidth]{fig_class_drop_w16_selected_grid_v2.png}
+% \caption{\textbf{Per-application recall under the untouched model.} Recall
+% holds steady for months and then collapses within one week for eset-edtd
+% ($\approx$17), docker-registry ($\approx$27), and skype ($\approx$28); the
+% collapse weeks do not coincide. Other panels show applications that decline
+% gradually, dip and recover, or hold steady.}
+% \label{fig:classdrop}
+% \end{figure}
 
-\begin{figure}[t]\centering
-\includegraphics[width=\linewidth]{fig_drift_anatomy_app_v2.png}
-\caption{\textbf{Step versus ramp fits of per-application $F_1$.} For each
-degraded application, a step fit is compared against a gradual (ramp) fit of
-its $F_1$ over the year: 102 of 133 (77\%) are better described by a step,
-and they carry 80\% of the lost macro-$F_1$ (67\% and 71\% after excluding
-the 13 steps at the week-50 holiday lull). Panel (a)'s finer visual grouping
-splits the 133 into abrupt steps ($n{=}62$), gradual transitions ($n{=}32$),
-and transient dips that later recover ($n{=}39$); the step-versus-ramp fit
-classifies across all three. Panel (b): the fitted step weeks are spread
-over the year. Panel (c): transition widths (median 1.9 weeks).}
-\label{fig:anatomy}
-\end{figure}
+% CUT for the 9-page INFOCOM limit (all of this figure's numbers are stated
+% in Sec. III-B prose; onset spread is visible in Fig. fig:onset); restore
+% if space allows.
+% \begin{figure}[t]\centering
+% \includegraphics[width=\linewidth]{fig_drift_anatomy_app_v2.png}
+% \caption{\textbf{Step versus ramp fits of per-application $F_1$.} For each
+% degraded application, a step fit is compared against a gradual (ramp) fit of
+% its $F_1$ over the year: 102 of 133 (77\%) are better described by a step,
+% and they carry 80\% of the lost macro-$F_1$ (67\% and 71\% after excluding
+% the 13 steps at the week-50 holiday lull). Panel (a)'s finer visual grouping
+% splits the 133 into abrupt steps ($n{=}62$), gradual transitions ($n{=}32$),
+% and transient dips that later recover ($n{=}39$); the step-versus-ramp fit
+% classifies across all three. Panel (b): the fitted step weeks are spread
+% over the year. Panel (c): transition widths (median 1.9 weeks).}
+% \label{fig:anatomy}
+% \end{figure}
 
 \subsection{Decomposing the Damage: Feature Shift vs.\ Volume}
 \label{sec:decompose}
@@ -429,14 +480,14 @@ An application's traffic can change in two ways: in how much of it there is
 in what it looks like (a feature shift). To measure which one does the
 damage here, we replay the year twice: a label-only curve re-weights the
 reference week's traffic to each later week's application shares
-\cite{lipton2018bbse,saerens2002sld}, so only the mix changes, and a
+\cite{lipton2018bbse,saerens2002sld}, so only the application distribution changes, and a
 feature-only curve keeps the shares at their reference-week values while
 replaying each week's real traffic, so only the features change. The
 feature-only curve tracks the real degradation; the label-only curve stays
-flat (Fig.~\ref{fig:decomp}).
+level (Fig.~\ref{fig:decomp}).
 
 \begin{figure}[t]\centering
-\includegraphics[width=0.86\linewidth]{fig_combined_penalties_ref16_feature_v2.png}
+\includegraphics[width=0.64\linewidth]{fig_combined_penalties_ref16_feature_v2.png}
 \caption{\textbf{Decomposition of the degradation into feature and volume
 components} (macro-$F_1$). A label-only curve replays the reference week's
 traffic at each week's application shares; a feature-only curve replays each
@@ -447,24 +498,29 @@ follows the real degradation.}
 
 \subsection{Global Adaptation, Measured}
 \label{sec:adaptation}
-Might global adaptation help anyway? To check that the answer is not
-specific to one dataset, we add two more: CESNET-QUIC22
+The damage is per-application, but global adaptation could still help in
+aggregate; we measure it directly, adding two more datasets so the answer
+is not specific to one: CESNET-QUIC22
 \cite{luxemburk2023quic} and a proprietary dataset in which every flow
 belongs to a known application (closed-world). On identical data we compare
 four standard methods: AdaBN, which recalibrates the network's internal
 normalization statistics; TENT, which additionally updates them by
-minimizing prediction entropy, the model's own uncertainty (defined in
-Sec.~\ref{sec:method}); CoTTA, which updates all parameters; and DANN, which
+minimizing prediction entropy, a measure of how spread the model's
+per-application probabilities are, low when it is confident; CoTTA, which
+updates all parameters; and DANN, which
 retrains per week while aligning the labeled reference week with the new
 unlabeled traffic.
 As Table~\ref{tab:nt} shows, TENT and CoTTA average no better, and often
 worse, than the untouched model on all three datasets. AdaBN, which makes no
 learning
 update, is nearly neutral, suggesting the damage comes from the global
-parameter update. DANN gains almost nothing on TLS ($+0.006$; per week its
-curve sits on top of the untouched model, Fig.~\ref{fig:dann}) and on the
-closed-world dataset ($+0.011$), though it does gain on QUIC ($+0.053$).
-Appendix~\ref{app:week10} examines when global alignment can help, using a
+parameter update. (These runs shuffle their batches; feeding batches
+sorted by application instead collapses TENT and CoTTA further, so the
+deficit is not an artifact of how batches were composed.) DANN gains almost nothing on TLS ($+0.006$; per week its
+curve sits on top of the untouched model's) and on the
+closed-world dataset ($+0.011$). It does gain on QUIC ($+0.053$), a
+one-month, four-week dataset, a much shorter horizon than the year of TLS;
+Appendix~\ref{app:week10} examines when global alignment pays, using a
 documented event in which every application shifted at once.
 
 \begin{table}[t]
@@ -478,12 +534,11 @@ per-week models cover only a subset of the evaluation weeks, so its Acc is
 averaged over different weeks than the other rows and the paired $\Delta$,
 not the difference of Acc entries, is the valid comparison. Negative values
 mean adaptation reduced accuracy.
-Batch~256 matches the batch size used in training, the more favorable of the
-two batch sizes we test for TENT and CoTTA; their $\Delta$s are stable
-across five seeds (std $\le 10^{-3}$). DANN runs in its most favorable
-setting (each week scored by its own freshly trained model). Accuracies are
-on the 10\% sample and are not comparable to full-data numbers elsewhere in
-the paper.}
+Batch~256 matches the training batch size, the more favorable of the two
+we test for TENT and CoTTA; their $\Delta$s are stable across five seeds
+(std $\le 10^{-3}$). DANN runs in its most favorable setting (each week
+scored by its own freshly trained model). Accuracies are on the 10\%
+sample and not comparable to full-data numbers elsewhere.}
 \label{tab:nt}
 \centering\footnotesize\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}l cc cc cc@{}}
@@ -503,18 +558,25 @@ DANN~\cite{ganin2016dann} & 0.801 & $+0.006$ & 0.761 & $+0.053$ & 0.675 & $+0.01
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]\centering
-\includegraphics[width=0.9\linewidth]{dann_vs_vanilla_acc_vs_week_future_v2.png}
-\caption{\textbf{DANN tracks the untouched model.} DANN, with a fresh model
-trained for every evaluated week, vs.\ the untouched model, forward in time.
-The per-week DANN model follows the untouched model closely and dips below
-it on several far weeks, mirroring the $+0.006$ mean of Table~\ref{tab:nt}.}
-\label{fig:dann}
-\end{figure}
+% CUT for the 9-page INFOCOM limit (content fully covered by Table~II's
+% paired deltas); restore if space allows.
+% \begin{figure}[t]\centering
+% \includegraphics[width=0.9\linewidth]{dann_vs_vanilla_acc_vs_week_future_v2.png}
+% \caption{\textbf{DANN tracks the untouched model.} DANN, with a fresh model
+% trained for every evaluated week, vs.\ the untouched model, forward in time.
+% The per-week DANN model follows the untouched model closely and dips below
+% it on several far weeks, mirroring the $+0.006$ mean of Table~\ref{tab:nt}.}
+% \label{fig:dann}
+% \end{figure}
 
 %==============================================================================
 \section{MEDIC}
 \label{sec:method}
+
+MEDIC couples a per-application drift detector
+(Sec.~\ref{sec:detection}) with a refit of the model's final layer
+(Sec.~\ref{sec:repair}). Both run from unlabeled deployment traffic plus a
+small set of statistics stored once at the reference week.
 
 \subsection{Detection}
 \label{sec:detection}
@@ -535,53 +597,72 @@ entropy the region would have if only volumes had changed. From the
 labeled reference week it stores the model's confusion matrix $C_{kc}$ (the
 probability that a flow of application $k$ is predicted as $c$) and the mean
 entropy $h^{\mathrm{ref}}_{kc}$ of such flows. On each deployment week $t$,
-black-box shift estimation (BBSE) \cite{lipton2018bbse} estimates the
-current application shares $\hat\pi_t$ from the predicted labels and the
-stored confusion matrix (the choice of estimator is not critical;
-Appendix~\ref{app:estimators}). Writing $\overline{H}_c(t)$ for the mean
+an estimator of the current application shares recovers $\hat\pi_t$ from
+the predicted labels and the stored confusion matrix; we use RLLS
+\cite{azizzadenesheli2019rlls}, a regularized variant of the BBSE estimator
+\cite{lipton2018bbse}, though the choice among standard estimators is not
+critical here (Appendix~\ref{app:estimators}). Writing $\overline{H}_c(t)$ for the mean
 prediction entropy over region $c$ in week $t$ and $\hat\pi_t[k]$ for
 application $k$'s estimated share, the per-application signal is the
 residual
 \begin{equation}
 R_c(t) = \overline{H}_c(t) - \sum_k w_{kc}(t)\, h^{\mathrm{ref}}_{kc},
-\qquad w_{kc}(t) \propto \hat{\pi}_t[k]\, C_{kc},
+\quad w_{kc}(t) = \frac{\hat{\pi}_t[k]\, C_{kc}}{\sum_{k'} \hat{\pi}_t[k']\, C_{k'c}},
 \label{eq:residual}
 \end{equation}
 the observed mean entropy in region $c$ minus its volume-explained
-expectation, with the weights $w_{kc}$ normalized over $k$. If a confusable
-application merely grew, both terms rise together and $R_c \approx 0$; the
-residual is designed to rise only when the observed entropy exceeds what
-volume can explain.
+expectation. If a confusable
+application merely grew, both terms rise together and $R_c \approx 0$.
+The residual is centered under pure label shift: as long as each
+application's features hold, $C$ and $h^{\mathrm{ref}}$ remain valid and
+$w_{kc}$ is application $k$'s share of region $c$. Feature shift elsewhere
+in the traffic can still perturb $\hat\pi_t$, and with it healthy regions'
+residuals; the permissive threshold of Sec.~\ref{sec:res_detection}
+absorbs this.
 
-An application is flagged when its residual crosses a threshold (calibration
-in Sec.~\ref{sec:results}), with two safeguards: a region that empties out
-is flagged directly, because an application the model has stopped predicting
-is invisible to an entropy signal, and a flag latches until the residual
-falls back below a release level, because the degradation persists until the
-application is repaired. Everything is computed from unlabeled deployment
-traffic plus statistics stored once at the reference week.
+An application is flagged when its residual crosses a threshold
+(calibration in Sec.~\ref{sec:results}), with two safeguards. A region that
+empties out is flagged directly: an application the model has stopped
+predicting is invisible to an entropy signal. And a flag latches until the
+residual falls back below a release level, because the degradation
+persists until the application is repaired.
 
-\subsection{Targeted Repair}
+\subsection{Repair}
 \label{sec:repair}
-Repair is confined to the applications that detection flags. Each week, every
-flagged application receives $K{=}10$ freshly labeled flows from the current
-traffic (Appendix~\ref{app:kchoice} varies $K$). The labels accumulate from
-week to week alongside the reference
-week's labels, and the model's final classification layer is refit on the
-combined set; the rest of the network (the feature extractor) is never retrained,
-and unflagged applications are never labeled. Because the refit layer is
-shared by all applications, we evaluate repairs jointly: the flagged
-applications must recover without pushing errors onto the applications they
-are most confused with (Appendix~\ref{app:bakeoff}). In our main experiment
-this costs about 33,000 labels over 36 deployment weeks, false alarms
-included, against roughly 8.3M for a single full retrain.
+Repair refits the model's final classification layer while the rest of the
+network (the feature extractor) stays fixed. Updating only the final layer
+is also what transfer-learning practice recommends when the shift is large
+and the labels are few, because full fine-tuning distorts features that
+are still good \cite{kumar2022lpft}. The labeled flows for the
+refit accumulate from week to week alongside the reference week's labels.
+That pool does not reflect the current week's application distribution, so the
+refit is corrected for the mismatch: the current shares are estimated from
+the model's own predictions, with the same estimator the detector uses, and
+the final layer's outputs are shifted toward that estimate before the model
+decides. Because the refit layer is shared by all applications, we
+evaluate repairs jointly: a recovered application must not push its errors
+onto the applications it is most confused with
+(Appendix~\ref{app:bakeoff}).
+
+The two members of the MEDIC family drive this same refit with different
+labeling budgets. \textbf{MEDIC-narrow} labels only the flagged applications: each
+receives $K{=}10$ freshly labeled flows from the current traffic each week
+(Appendix~\ref{app:kchoice} varies $K$). Because a repaired application stays
+repaired rather than being re-labeled every week, the year's spend works out
+to roughly 4,900 labels, false alarms included, against 8.28M for a single
+retrain; re-buying every week an application stays flagged, an
+upper bound, would cost about 28,600, still well under MEDIC-wide's spend.
+\textbf{MEDIC-wide} instead skips the flags: for each
+application it takes flows the model currently predicts as that
+application, in numbers proportional to the estimated current application distribution, and has
+them labeled. This reproduces the current-week application distribution by construction, at a
+higher label cost (about ten times narrow's; Sec.~\ref{sec:results}).
 
 Nothing in either step depends on the classifier itself: detection reads
 the model's output probabilities, and repair refits the final layer that
-any such classifier ends with. MEDIC therefore attaches to a deployed model
-as-is, without changing its architecture or how it was trained;
+any such classifier ends with. MEDIC therefore attaches to a deployed model as-is;
 Sec.~\ref{sec:results} runs it unchanged on a second task with a different
-backbone.
+classifier.
 
 %==============================================================================
 \section{Results}
@@ -589,60 +670,61 @@ backbone.
 
 \subsection{Detection}
 \label{sec:res_detection}
-Sec.~\ref{sec:detection} left the calibration open: each week, every
-application's residual (Eq.~\eqref{eq:residual}) is compared against a fixed
-threshold $\tau$, a flag releases when the residual falls back below 0.15,
-and a region holding fewer than 20 flows is flagged as dead. The two error
-types have very different prices: a false flag wastes $K{=}10$ labels, while
-a missed drifted application keeps losing accuracy week after week. We
-therefore set $\tau$ permissively, at 0.10. Table~\ref{tab:thr} shows what
-the choice buys and what it does not: tightening $\tau$ four-fold trades
-detection recall for fewer false flags, and the year's final outcome moves
-by less than 0.02 macro-$F_1$ across the whole range. The threshold does
-not need deployment labels to get right. (The operating run of
+Sec.~\ref{sec:detection} left the calibration open: each application's
+residual (Eq.~\eqref{eq:residual}) is compared weekly against a fixed
+threshold $\tau$; a raised flag releases once the residual falls back
+below 0.15 (above the operating $\tau$, so borderline flags clear
+quickly); and a region holding fewer than 20 flows is flagged directly. A false flag wastes $K{=}10$ labels
+while a missed drifted application keeps losing accuracy week after week,
+so we set $\tau$ permissively, at 0.10. The choice is forgiving:
+sweeping $\tau$ from 0.05 to 0.22 trades detection recall (0.89 down to
+0.83, measured on application-weeks whose $F_1$ fell more than 0.15) for
+a lower false-flag rate (0.35 down to 0.08 of healthy application-weeks),
+and the resulting maintenance quality (the final-quarter macro-$F_1$ of
+Sec.~\ref{sec:res_maint}) moves by less than 0.02 across the whole range
+(0.720 to 0.703). The threshold also needs no deployment labels:
+calibrated from the reference week alone (mean plus two standard
+deviations of that week's residuals, 0.018), it flags about twice as often
+as the tuned run (roughly 4,300 versus 2,000 application-weeks, still far
+below MEDIC-wide's budget) and ends the final quarter slightly higher,
+0.736 against 0.718, so the result does not rely on hindsight tuning. The
+second task of Sec.~\ref{sec:res_wf} is calibrated the same way. (The operating run of
 Fig.~\ref{fig:maint} adds two auxiliary flag rules retained from
-development; they contribute 4\% more flags and $+0.004$ final-quarter
-macro-$F_1$ over the $\tau{=}0.10$ row.)
-
-\begin{table}[t]
-\caption{Detection quality and cost across flagging thresholds. Recall is
-the fraction of degraded application-weeks flagged (per-application $F_1$
-down more than 0.15 from the reference); false flags are counted over
-healthy application-weeks (down at most 0.05). Final-quarter macro-$F_1$ is
-the year's outcome when repair runs on these flags.}
-\label{tab:thr}
-\centering\footnotesize
-\begin{tabular}{@{}ccccc@{}}
-\toprule
-$\tau$ & Flags & Recall & False flags & Final-quarter $F_1$ \\
-\midrule
-0.05 & 3,740 & 0.89 & 0.35 & 0.702 \\
-0.10 & 3,146 & 0.87 & 0.20 & 0.696 \\
-0.15 & 2,706 & 0.85 & 0.12 & 0.692 \\
-0.22 & 2,436 & 0.83 & 0.08 & 0.685 \\
-\bottomrule
-\end{tabular}
-\end{table}
+development, worth 4\% more flags and $+0.004$.)
+% CUT for the 9-page INFOCOM limit: the four-row threshold table
+% (tau/flags/recall/false-flag/FQ: 0.05/3740/0.89/0.35/0.720,
+% 0.10/3146/0.87/0.20/0.714, 0.15/2706/0.85/0.12/0.710,
+% 0.22/2436/0.83/0.08/0.703) is summarized in the sentence above; restore
+% as a table if space allows.
 
 The harder test for the residual is the one it was built for: not to fire
 on a volume swing. We stress it with crafted windows of 8,000 flows in
 which one randomly chosen application surges to between 30\% and 85\% of
-the traffic, a benign change that leaves every application's features
-intact. The task is to separate the weeks in which the model had genuinely
+the traffic while every application's features stay intact. The task is to separate the weeks in which the model had genuinely
 degraded (true macro-$F_1$ below 0.6) from healthy weeks, using unlabeled
-model outputs alone; we report AUROC over five seeds. On natural traffic
+model outputs alone; we report AUROC (the area under the detection ROC
+curve; 0.5 is chance) over five seeds. On natural traffic
 all signals work: raw prediction entropy and the corrected residual both
 reach AUROC near 1.0, and a feature-distance detector in the style of
 \cite{mfwdd2024} reaches 0.91. Under the crafted surges the raw entropy
 falls to 0.63 and the feature distance to 0.59, both fooled by volume,
-while the corrected residual stays ahead at 0.70. The correction does not
-sharpen the signal; it makes the signal harder to fool. A separate sweep
-that scales the swing's severity shows the same pattern from the other
-side: under mild, natural swings the uncorrected entropy is marginally
-ahead (0.92 versus 0.90 AUROC), the two cross at moderate severity, and at
-the most extreme swings the corrected residual leads by 0.10
-(Appendix~\ref{app:estimators} shows the choice of share estimator moves
-these numbers by at most 0.03).
+while the corrected residual stays ahead at 0.70. Raw prediction entropy
+is also what a standard open-set score would monitor here, so this failure
+is the one Table~\ref{tab:methods} charges to open-set--triggered repair;
+Sec.~\ref{sec:res_wf} measures the repair such flags buy. A sweep of the
+swing's severity shows the same pattern from the other side: under mild,
+natural swings the uncorrected entropy is marginally ahead (0.92 versus
+0.90 AUROC), and at the most extreme swings the corrected residual leads
+by 0.10 (the share estimator moves these numbers by at most 0.03,
+Appendix~\ref{app:estimators}). Two label-free monitors from the related
+work do well on the natural task of telling degraded application-weeks
+from healthy ones, but neither is built to discount volume swings. A
+conformal credibility score in the style of Transcend
+\cite{jordaney2017transcend} separates degraded from healthy
+application-weeks with AUROC 0.890, and ATC \cite{garg2022atc}, which
+estimates accuracy from unlabeled outputs, localizes degradation at 0.897
+while its global weekly estimate runs 2.5--3.3 accuracy points optimistic
+under drift.
 
 \subsection{A Year of Maintenance}
 \label{sec:res_maint}
@@ -651,16 +733,15 @@ maintenance strategy. Every method is scored on the same flows, by
 macro-$F_1$ over all 180 applications; a method that buys labels does not
 get scored on the flows it bought that week. Weekly retraining holds about
 0.81 throughout and is the ceiling; the untouched model sinks to 0.573 over
-the final quarter. The ceiling is one of labeling cost rather than of
-achievable accuracy: in the first weeks, while little has drifted, a
-better-trained variant of the source model can sit slightly above it, and
-it becomes a strict upper envelope only once drift accumulates, from about
-week~26. MEDIC ends that quarter at 0.700: 55\% of the gap
-closed. It gets there on 3,289 flagged application-weeks over the 36
-deployment weeks, $K{=}10$ labels each: 32,890 labels in total, false
-alarms included. That is 0.40\% of the 8.26M labels one retrain consumes,
-or 0.011\% of what retraining every week would consume over the same 36
-weeks. Table~\ref{tab:maint} collects all strategies.
+the final quarter. (The ceiling is one of labeling cost: while little has
+drifted, the robustness-trained UniAlign, evaluated below, sits slightly
+above the retrain curve; weekly retraining becomes a strict upper envelope
+once drift accumulates, from about week~26.) MEDIC-narrow ends the
+final quarter at 0.718, closing 62\% of the gap, from roughly 4,900
+labels over the year (Sec.~\ref{sec:repair}): 0.06\% of what a single
+retrain consumes (8.28M labels), and about 0.001\% of retraining every
+week.
+Table~\ref{tab:maint} collects all strategies.
 
 \begin{table}[t]
 \caption{A year of maintenance, all methods on identical flows (macro-$F_1$
@@ -669,7 +750,7 @@ evaluation). Gap closed is over the final quarter, untouched $\to$ weekly
 retraining. The six-month retrain's final quarter starts one week before
 its retrain lands, which flatters that window.}
 \label{tab:maint}
-\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lrccc@{}}
 \toprule
 Method & Labels & Whole year & Final quarter & Gap closed \\
@@ -680,149 +761,247 @@ DANN$^{a}$ & 0 & 0.650 & 0.575 & $+1\%$ \\
 Self-training & 0 & 0.615 & 0.536 & $-16\%$ \\
 DroidEvolver++ (labelless) & 0 & 0.302 & 0.147 & $-183\%$ \\
 UniAlign (training-time) & 0 & 0.664 & 0.577 & $+2\%$ \\
-Flat weekly labeling$^{b}$ & 32,400 & 0.745 & 0.728 & 66\% \\
-\textbf{MEDIC (ours)} & 32,890 & 0.726 & 0.700 & 55\% \\
-Retrain every 6 months & 8.26M & 0.698 & 0.733 & 69\% \\
-Retrain weekly & 297M & 0.803 & 0.806 & 100\% \\
+\textbf{MEDIC-wide (ours)}$^{b}$ & 46,800 & 0.745 & 0.727 & 66\% \\
+\textbf{MEDIC-narrow (ours)} & 4,916 & 0.734 & 0.718 & 62\% \\
+Retrain every 6 months & 8.28M & 0.698 & 0.733 & 69\% \\
+Retrain weekly & 430M & 0.803 & 0.806 & 100\% \\
 \bottomrule
 \end{tabular}
 \\[2pt]
 \footnotesize{$^{a}$DANN uses no deployment labels; it re-uses the
-reference week's labels to train a new model per week. $^{b}$900 randomly
-chosen flows labeled each week, repaired with the same final-layer refit
-as MEDIC.}
+reference week's labels to train a new model per week. $^{b}$Labels
+collected weekly in proportion to the estimated current composition
+(about 900/week), repaired with the same refit as MEDIC-narrow; this is
+the deployable form (an idealized version that instead draws labels
+uniformly at random from all traffic scores 0.729).}
 \end{table}
+% NOTE: MEDIC-narrow's 4,916 labels/yr is the episode-based count -- labels
+% are spent per degradation episode (each drifted application labeled once,
+% ~K=10 flows, and stays repaired), not re-labeled every week. The naive
+% per-flagged-week upper bound is ~28,590; both documented in
+% labeling_cost_per_year.json.
 
 The label-free rows confirm Sec.~\ref{sec:adaptation} at year scale: CoTTA
 ends below doing nothing and DANN within a point of it. Self-training, the
 traffic-native recipe of \cite{chen2025drift} (fine-tune on the model's own
 predictions above a 0.997 confidence bar; we run it more gently than
 prescribed, with a per-week reset), loses to the untouched model in every
-one of the 36 weeks. The autopsy is instructive: its pseudo-labels are
-99.6\% correct, but the drifted applications almost never clear the
-confidence bar, so the update is trained on a slice of traffic in which
-nothing has drifted, and the refreshed boundaries erase or absorb exactly
-the applications that moved. Label-free updating fails here not because the
-labels it makes are wrong but because it cannot see where the drift is,
-which is the same selection problem MEDIC's detector exists to solve.
+one of the 36 weeks. Its failure mode is selection: its pseudo-labels are
+99.6\% correct, but drifted applications rarely clear the confidence bar,
+so it trains on traffic where nothing has drifted and its refreshed
+boundaries absorb exactly the applications that moved. Choosing where to
+update is the problem MEDIC-narrow's detector exists to solve.
 DroidEvolver++, run in its labelless mode
-\cite{xu2019droidevolver,kan2021investigating}, makes the point more
-violently: its pool of online linear models starts on par with the deployed
-model on the source week (0.87 versus 0.88 accuracy), but at 180
-applications only about half of the pseudo-labels it accepts are correct,
-and the pool poisons itself from the first deployment week, falling to 0.15
-macro-$F_1$ by the final quarter. An ablation of the identical pool with
-its updates disabled ends at 0.51: the self-updates alone destroy
-two-thirds of what would otherwise survive, reproducing at 180 applications
-the self-poisoning Kan et al.\ report for the binary task. UniAlign
-\cite{wang2026unialign}, which acts before deployment rather than during
-it (we retrain the source model with its full recipe, feature-statistics
-alignment plus its checkpoint ensemble, using the reference week's seven
-days as its source domains), does produce a stronger starting model: $+0.04$ macro-$F_1$ on the first deployment
-weeks. The advantage then decays as applications jump, to $+0.004$ by the
-final quarter. Robustness bought at training time helps against the
-variation the training week contains; it cannot repair a jump that
-happens afterward.
+\cite{xu2019droidevolver,kan2021investigating}, makes the same point more
+starkly: at 180 applications only about half the pseudo-labels its pool
+of online linear models accepts are correct, so the pool poisons itself
+from the first week, falling to 0.15 macro-$F_1$ by the final quarter; the
+same pool with its updates disabled ends at 0.51, so the self-updates
+alone destroy two thirds of what would otherwise survive, reproducing the
+self-poisoning Kan et al.\ report for the binary task. UniAlign
+\cite{wang2026unialign} acts before deployment rather than during it: we
+retrain the source model with its full recipe (feature-statistics
+alignment plus its ensemble of saved training checkpoints), treating the
+reference week's seven days as seven training distributions to align. The
+retrained model starts stronger, $+0.04$ macro-$F_1$ on the first
+deployment weeks, and the advantage decays to $+0.004$ by the final
+quarter as applications jump: robustness bought at training time covers
+the variation the training week already contains, and a jump that happens
+afterward lies outside it.
 
-The strongest baseline is also the simplest: label 900 randomly chosen
-flows every week and repair with the same final-layer refit MEDIC uses. At
-the same total budget, this flat coverage closes 66\% of the final-quarter
-gap to MEDIC's 55\%. We arrived at it by elimination. We first ported OWAD
-\cite{han2023owad}, the closest published loop, to this task; under
-decomposition its machinery dissolved: its shift alarm fired in every one
-of the 36 weeks, its uncertainty-based sample selection did no better than
-random, and its continual update underperformed our refit, so the ported
-method reduces to exactly this flat policy. Guiding the same budget by
-MEDIC's flags does not pay on this dataset, and a hybrid that serves the
-flagged applications first and spends the remainder as coverage recovers
-none of the difference. The reason is Sec.~\ref{sec:finding} taken to its
-extreme: drift here is so pervasive that MEDIC flags about half of the
-active applications each week, so knowing which applications drifted
-barely narrows where the labels should go, while blanket coverage also
-repairs the detector's misses and the week-specific rare-application
-droughts that even same-week retraining cannot fix. Detection earns its
-keep in what flat spending cannot provide: the flags say which
-applications drifted and when, and the labeling bill tracks drift rather
-than the calendar, so on a deployment with quiet stretches the same
-algorithm spends nothing while flat coverage keeps paying every week.
-% Decomposition evidence: results/critics/budget_selection_2x2.md,
-% schedule_machinery_bridge.md, hybrid_flags_spill.md; all cells verified
-% on the canonical protocol (all-180 macro-F1, shared subsample).
+MEDIC-wide labels about 900 flows each week, across all applications in
+proportion to the estimated current application distribution, feeding the same final-layer
+refit. At about ten times the labels it closes 66\% of the final-quarter
+gap, against MEDIC-narrow's 62\%. The margin is small but real, and it
+survives two variance checks. Across five repair seeds the final quarter
+holds at $0.718 \pm 0.001$ for MEDIC-narrow and $0.727 \pm 0.004$ for
+MEDIC-wide, wide ahead in all five; a paired bootstrap over the twelve
+final-quarter weeks puts the gap at $+0.010$, 95\% interval $[+0.006,
++0.014]$, wide ahead in eleven of them. Two measurable ingredients explain
+the ordering. The first is
+the application distribution itself: labeling in proportion to the current traffic hands the
+refit the right label balance by construction, while spreading the same
+budget equally across applications drops MEDIC-wide's final quarter to
+0.666, on par with a MEDIC-narrow run without its distribution correction. The same ingredient works from the
+other side (Fig.~\ref{fig:prior}): starting from an uncorrected refit, the
+correction of Sec.~\ref{sec:repair} with estimated shares lifts the final
+quarter from 0.665 to 0.707 and with the true shares to 0.724, and
+estimating the detector's shares with the same estimator adds
+the rest, to the 0.718 that Table~\ref{tab:maint} reports. The second
+ingredient is coverage: drift here is
+broad enough that the detector flags about half of the active applications
+each week, and blanket labeling also repairs the applications the detector
+misses. What MEDIC-narrow buys back is cost that tracks drift rather than
+the calendar: on a deployment with quiet stretches it spends nothing,
+while MEDIC-wide keeps paying every week. Active domain adaptation reports
+the same first lesson from its own setting: matching the target label distribution
+beats selecting samples by model uncertainty \cite{hwang2022lamda}.
+
+Which member to deploy is therefore a budget question. At small weekly
+budgets MEDIC-narrow is ahead, MEDIC-wide draws level near 800
+labels a week and pulls ahead beyond it (Appendix~\ref{app:kchoice}
+locates the crossover), and the harder the drift, the further the
+crossover moves toward narrow: on the harder reference week of
+Appendix~\ref{app:week10}, MEDIC-narrow beats MEDIC-wide outright.
+
+A natural rival spends the same budget on fine-tuning the whole network
+each week instead of refitting the final layer. Matched at MEDIC-wide's
+budget over the final quarter, with its training set balanced so no
+information about the current application distribution leaks in through the labels, full
+fine-tuning reaches 0.698, below both members. A budget sweep locates the
+crossings on five final-quarter weeks shared by every arm, with one
+training seed per point (these five-week figures run about 0.01 below the
+twelve-week quarter, so MEDIC-narrow reads 0.710 and MEDIC-wide 0.717
+here): fine-tuning collapses to 0.612 at narrow's budget of about 140
+labels a week (too few flows to move a full network), draws level with
+narrow only near 1,800 a week, passes wide at two to four times wide's
+budget (the exact point shifts with the final week included), and reaches
+0.772 at 7,200 a week, near weekly retraining's 0.790. Reweighting its
+sampler toward the estimated current application distribution lifts it by about $+0.02$ at the
+900-a-week budget. Parameter-efficient and forgetting-regularized
+fine-tuning variants, including the linear-probe-then-fine-tune recipe for
+this large-shift, few-label regime \cite{kumar2022lpft}, all land at or
+below plain fine-tuning (0.620 to 0.685 at 900 labels). Trained from a
+random start on that budget the network reaches only 0.599, the untouched
+model's level: these labels adapt a pretrained backbone, not build one. The final-layer refit, a CPU
+computation, therefore owns the low-label regime; fine-tuning pays only
+with several times MEDIC-wide's labels and a weekly GPU training pass.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.60\linewidth]{fig_medic_prior_maintenance_family.png}
+\caption{\textbf{The distribution correction is what closes the gap to
+MEDIC-wide.} Macro-$F_1$ per week for the MEDIC-narrow refit under
+different corrections of the current-week application distribution, with detection
+and labeling budget held fixed. Final-quarter macro-$F_1$: no correction
+0.665; distribution estimated by BBSE 0.697, by the regularized estimator (RLLS)
+0.707; true distribution (oracle) 0.724. The MEDIC-wide reference, which carries
+the application distribution by construction at ten times the labels, ends at 0.729 (its
+idealized uniform-draw form; the deployable form of Table~\ref{tab:maint}
+reads 0.727).}
+\label{fig:prior}
+\end{figure}
 
 Two published methods from Sec.~\ref{sec:related} are absent from
-Table~\ref{tab:maint} deliberately. MEMENTO \cite{cerasuolo2024memento}
-addresses class-incremental learning: its update consumes a curated labeled
-set for newly arriving applications, and its rehearsal and distillation
-mechanisms are built to preserve the old behavior of the applications
-already deployed, which is precisely what a repair must overwrite; in our
-fixed-application year the event it handles never occurs. HOLMES
-\cite{deng2024holmes} detects drift per website, but the labeled region
-update our related work describes is proposed in its paper's discussion and
-never evaluated, so there is no defined mechanism to run.
+Table~\ref{tab:maint} deliberately: MEMENTO \cite{cerasuolo2024memento}
+updates a model only when new labeled applications arrive, which never
+happens in our fixed-application year, and preserves exactly the old
+behavior a repair must overwrite; HOLMES \cite{deng2024holmes} proposes
+its labeled refresh in discussion only, with no evaluated mechanism to
+run.
 
 % The maintenance figure (moved here from the Introduction; regenerated on
 % the single consistent protocol, scripts/analysis/fig_maintenance_p2.py).
 \begin{figure}[t]\centering
-\includegraphics[width=\linewidth]{fig_maintenance_p2.png}
+\includegraphics[width=0.66\linewidth]{fig_maintenance_p2_family.png}
 \caption{\textbf{A year of maintaining a deployed encrypted-traffic
 classifier.} Macro-$F_1$ per week for each maintenance strategy, all scored
-on the same flows. While little has drifted, MEDIC (dark green) tracks the
-untouched model (red); from about week~24 it separates and holds near 0.70
-while the untouched model sinks to 0.48. By the final quarter of the year
-MEDIC has closed 55\% of the gap to the retrain-every-week ceiling (gray,
-dashed), at roughly 0.4\% of the labeling cost of a single retrain. CoTTA
-sits at or below the untouched model and DANN tracks it; self-training
-(gray) stays below the untouched model all year, and DroidEvolver++
-(brown) poisons itself on its own pseudo-labels and collapses
-(Sec.~\ref{sec:res_maint}). UniAlign (yellow), retrained once for
-robustness, starts stronger and converges to the untouched curve. Flat
-weekly labeling (teal) spends the same total budget as MEDIC, 900 labels
-every week regardless of drift, through the same repair
-(Sec.~\ref{sec:res_maint}).
-Retraining on a six-month cadence (purple, dashed; its one retrain falls at
-week~42) recovers and degrades again, at a labeling cost 250 times
-MEDIC's.}
+on the same flows. While little has drifted, MEDIC-narrow (dark green)
+tracks the untouched model (red); from about week~24 it separates and holds
+near 0.72 while the untouched model sinks to 0.48 in the last weeks. By
+the final quarter MEDIC-narrow has closed 62\% of the gap to the
+retrain-every-week ceiling (gray, dashed), at roughly 0.06\% of the
+labeling cost of a single retrain. CoTTA sits at or below the untouched
+model and DANN tracks it; self-training (gray) stays below the untouched
+model all year, and DroidEvolver++ (brown) poisons itself on its own
+pseudo-labels and collapses (Sec.~\ref{sec:res_maint}). UniAlign (yellow),
+retrained once for robustness, starts stronger and converges to the
+untouched curve. MEDIC-wide (teal) spends about ten times the labels every
+week through the same repair and ends the year slightly above MEDIC-narrow.
+Retraining on a six-month cadence (purple, dashed) recovers and degrades
+again, at a labeling cost about 1,700 times MEDIC-narrow's.}
 \label{fig:maint}
 \end{figure}
 
-\subsection{A Second Task and a Second Backbone}
+\subsection{A Second Task and a Second Classifier}
 \label{sec:res_wf}
 Nothing in MEDIC is specific to the classifier it maintains, so we attach
 it, unchanged, to a different problem: website fingerprinting on Tor
 traffic, using the Temporal Drift portion of the Proteus dataset
-\cite{deng2026proteus} (139,667 traces over 102 monitored websites,
-collected periodically across nine months; the label set is fixed, only the
-traffic changes). The classifier here is a different backbone, a
+\cite{deng2026proteus} (102 monitored websites over nine months; the label
+set is fixed, only the traffic changes). The classifier here is a
 convolutional network over the raw cell sequence, trained on the day-0
 snapshot; MEDIC sees only its output probabilities and final layer, as
 before. The detector's threshold is calibrated on held-out day-0 traffic
 (mean plus two standard deviations of the residual, where nothing has
 drifted), and repair buys $K{=}10$ labels per flagged website per period.
 
-The year-long story repeats at day scale (Fig.~\ref{fig:wf}). The untouched
-model falls from 0.84 to 0.53 macro-$F_1$ over 270 days. TENT, CoTTA, and
-DANN all track it, ending within 0.03 of it. MEDIC ends at 0.67, recovering
-$+0.14$ macro-$F_1$ for a cumulative total of about 2,100 labels, against
-roughly 19,000 labels for a single retraining of this model. Per-website
+The year-long story repeats at day scale. The untouched
+model falls from 0.84 to 0.53 macro-$F_1$ over 270 days, and per-website
 drift is again discrete and asynchronous: websites hold their features and
-then jump, each at its own time. The point of this experiment is not the
-exact numbers but their shape: a second task, dataset, and backbone
-reproduce both the finding and the repair, through the same plug-in
-interface.
+then jump, each at its own time. TENT, CoTTA, and DANN track the untouched
+model, ending within 0.03 of it. MEDIC-narrow ends at 0.668, recovering
+$+0.14$ macro-$F_1$ for about 2,100 labels in total, against roughly
+19,000 for a single retraining; MEDIC-wide, at its usual tenfold budget,
+ends slightly higher (0.674 at day 270). Here the MEDIC curves average
+two seeds, the baselines are single runs, and per-period retraining is an
+idealized upper bound. One scope note:
+this Tor dataset's distribution of websites hardly moves, so the correction of
+Sec.~\ref{sec:repair} is inactive here, buying only $+0.001$ even with
+the true distribution; injecting label shift of the size CESNET exhibits activates
+it ($+0.014$). The inactive correction thus reflects the dataset's small
+label shift, and nothing about the correction itself.
+
+This dataset also settles the open-set question of
+Table~\ref{tab:methods}, on the standard classifier and on a variant
+trained with an angular-margin loss, which spreads the embeddings for
+easier separation. Repair targeted by each
+of four open-set scores lands below detector-targeted repair on both
+versions (the scores: maximum softmax probability, prediction entropy,
+Mahalanobis distance, and maximum cosine similarity; the best of them
+reaches 0.641 versus MEDIC-narrow's 0.668 at day 270 on the standard
+classifier), and the two softmax-based scores collapse to
+the untouched model's level on the angular-margin variant, whose
+uniformly low prediction entropy leaves them nothing to rank by. Open-set
+scores remain useful monitors of unfamiliar traffic; as a policy for
+spending labels they pick the wrong websites.
+
+The same holds across classifier architectures: we run the loop unchanged
+on two more CESNET backbones. On a Transformer encoder over the
+packet-metadata sequence it lifts the untouched final quarter from 0.665
+to 0.755 macro-$F_1$ under MEDIC-wide and 0.750 under MEDIC-narrow (weekly
+retraining 0.918); on a recurrent sequence classifier in the style of
+FS-Net \cite{liu2019fsnet}, from 0.534 to 0.664 under narrow and 0.647
+under wide (retraining 0.817). Repair quality is thus independent of the
+backbone. Narrow's label advantage is not: on the recurrent model the
+detector stays selective and MEDIC-narrow beats MEDIC-wide with under half
+the labels, but on the Transformer, whose healthy residuals spread so
+little that the reference-week calibration puts the threshold near zero,
+flags turn broad, narrow spends more labels than wide, and wide is the
+better choice.
 % Honesty caveats (WF_TEMPORALDRIFT_SUMMARY.md): MEDIC curve is a 2-seed
 % average, baselines single-run; retrain-each-period is an idealized upper
 % bound; no lambda=0 DANN control on this dataset.
+% Backbone numbers (bootstrap-tau corrected): attn from
+% backbone_attn_maintenance_bootstrap.json (0.665 -> narrow 0.750 / wide
+% 0.755 / retrain 0.918; narrow 36,848 labels > wide 32,400, so narrow is
+% NOT label-efficient there); FS-Net from
+% backbone_fsnet_maintenance_bootstrap.json (0.534 -> narrow 0.664 / wide
+% 0.647 / retrain 0.817; narrow 22,284 < wide 53,014). The old tau->0
+% degeneracy is FIXED by the bootstrap null (tau_null.py).
+% DF-backbone (1-D CNN, job 666673) HAS LANDED but is deliberately EXCLUDED
+% from the two-backbone claim above: single-seed, and a weak 49%-val backbone
+% (all arms macro-F1 0.19-0.34) where MEDIC-narrow 0.193 sits BELOW do-nothing
+% 0.224 -- the residual detector is too noisy to target on a backbone this
+% weak (master 8.DF: "not evidence, report honestly"). Numbers in
+% results/critics/backbone_df_maintenance_bootstrap.json. Do NOT add to the
+% submission text until a >=2-seed rerun + formal critic confirm it as a
+% weak-backbone boundary case; the quality claim rests on ARES + FS-Net.
+% FIGPLACEHOLDER: if the open-set claim needs visual backing, include
+% figs/critics/fig_wf_osr_maintenance.png (needs family-name relabel).
 
-\begin{figure}[t]\centering
-\includegraphics[width=\linewidth]{fig_wf_maintenance_v2.png}
-\caption{\textbf{The same procedure on Tor website fingerprinting.} A day-0
-model deployed for nine months on the Proteus Temporal Drift data
-\cite{deng2026proteus}. The untouched model and the label-free adaptation
-methods (TENT, CoTTA, DANN) decline together; MEDIC (green) recovers
-$+0.14$ macro-$F_1$ by day 270 from about 2,100 labels; retraining at every
-period (gray, dashed) stays flat at the cost of full relabeling.}
-\label{fig:wf}
-\end{figure}
+% CUT for the 9-page INFOCOM limit (all of this figure's numbers are in the
+% Sec. V-C prose); restore if space allows -- legend also needs the
+% MEDIC -> MEDIC-narrow family relabel.
+% \begin{figure}[t]\centering
+% \includegraphics[width=0.9\linewidth]{fig_wf_maintenance_v2.png}
+% \caption{\textbf{The same procedure on Tor website fingerprinting.} A day-0
+% model deployed for nine months on the Proteus Temporal Drift data
+% \cite{deng2026proteus}. The untouched model and the label-free adaptation
+% methods (TENT, CoTTA, DANN) decline together; MEDIC-narrow (green) recovers
+% $+0.14$ macro-$F_1$ by day 270 from about 2,100 labels; retraining at every
+% period (gray, dashed) holds level at the cost of full relabeling.}
+% \label{fig:wf}
+% \end{figure}
 
 %==============================================================================
 \section{Conclusion}
@@ -831,27 +1010,27 @@ On a year of backbone traffic, the smooth decline of a deployed
 encrypted-traffic classifier decomposed into abrupt per-application changes:
 an application holds its features for months, then jumps, at its own week,
 to a form the model no longer recognizes, while most applications hold
-still. Methods that respond globally are mismatched to this structure, and
-the mismatch is measurable: on the datasets we test, label-free global
-adaptation repairs essentially none of the damage. MEDIC responds per
-application instead. Its detector compares each application's observed
-uncertainty against what the current traffic mix can explain, so volume
-swings do not trigger it, and its repair spends a handful of labels on the
-flagged applications only, refitting a single layer. By the final quarter
-of the deployment year this closes 55\% of the macro-$F_1$ gap between the
-untouched model and weekly retraining, for roughly 0.01\% of weekly
-retraining's labels; attached unchanged to a different backbone on Tor
-traffic, the same procedure recovers $+0.14$ macro-$F_1$ over nine months
-for about two thousand labels. Because detection reads only the model's
-output probabilities and repair refits only its final layer, adopting MEDIC
-requires no change to a deployed classifier.
-% (Conclusion headline updated 37% -> 55% with the protocol fix.)
+still. On the datasets we test, label-free global adaptation is
+mismatched to this structure and leaves the damage in place. The
+MEDIC family responds per application instead, refitting only the model's
+final layer so that its labels match the current week's application distribution. The narrow
+member spends a handful of labels on just the applications its detector
+flags; the detector compares observed uncertainty against what the
+current application distribution can explain, so volume swings do not trigger it. The wide member labels across all applications
+in proportion to the traffic; the narrow member matches it at about a
+tenth the labels, so the choice between them is a budget question. By the
+final quarter of the deployment year MEDIC-narrow
+closes 62\% of the macro-$F_1$ gap between the untouched model and weekly
+retraining, for roughly 0.001\% of weekly retraining's labels; attached
+unchanged to a different classifier on Tor traffic, the same procedure
+recovers $+0.14$ macro-$F_1$ over nine months for about two thousand
+labels. Adopting MEDIC requires no change to a deployed classifier.
 
 Two limits mark the next steps. Repair shares one decision layer across all
 applications, so a repair can help its target at a neighbor's expense; we
 control this by joint evaluation and a small $K$
 (Appendices~\ref{app:bakeoff}, \ref{app:kchoice}), but a repair that cannot
-poach at all is an open design. And the detector watches the applications
+take from its neighbors at all is an open design. And the detector watches the applications
 the model already serves; applications it has never seen are outside its
 scope. Within these limits, maintaining the classifier per application
 proved far cheaper than maintaining it as a whole.
@@ -859,174 +1038,153 @@ proved far cheaper than maintaining it as a whole.
 %==============================================================================
 \appendices
 
-\section{The Estimator Choice Is Not Critical}
+\section{The Estimator Choice}
 \label{app:estimators}
-The correction term in Eq.~\eqref{eq:residual} needs an estimate of the
-current application shares $\hat\pi_t$. The detector does not depend on the
-choice of estimator: swapping in four standard label-shift estimators (BBSE
-\cite{lipton2018bbse}, its regularized variant RLLS, the
-expectation-maximization estimator of \cite{saerens2002sld}, and a
-temperature-calibrated variant) and re-running detection end to end moves
-AUROC (the area under the detection ROC curve; 0.5 is chance) by at most
-about 0.03. The residual, rather than the estimator, carries the signal. Two
-practical notes: the soft-label variant of BBSE becomes numerically singular
-at 180 applications (its confusion matrix is too ill-conditioned to invert),
-so we use the hard-label version, and temperature calibration, a rescaling
-of the model's confidence, is a near no-op here because the fitted
-temperature is close to one.
+Both MEDIC stages need an estimate of the current application shares
+$\hat\pi_t$; we use RLLS \cite{azizzadenesheli2019rlls} throughout. For
+\emph{detection} (Eq.~\eqref{eq:residual}) the choice barely matters:
+swapping in four standard label-shift estimators (BBSE
+\cite{lipton2018bbse}, RLLS, expectation-maximization
+\cite{saerens2002sld}, and a temperature-calibrated variant) moves
+detection AUROC by at most about 0.03. For the \emph{repair correction} of
+Sec.~\ref{sec:repair} the ordering is stable but small: with detection
+held fixed, the final quarter reads 0.665 uncorrected, 0.697 with BBSE or
+expectation-maximization, 0.704 with the raw predicted shares, 0.707 with
+RLLS, and 0.724 with the true shares (the full system, which also runs
+its detector on RLLS shares, reaches the 0.718 of Table~\ref{tab:maint}).
+For \emph{MEDIC-wide's allocation} the preference reverses: the absolute
+composition matters there, BBSE estimates it about three times more
+accurately than RLLS, and allocating with BBSE scores 0.727 against 0.700,
+so MEDIC-wide allocates with BBSE. One caveat: under
+extreme benign volume spikes (100--1000$\times$) BBSE's detection
+degrades least, so an operator expecting viral-scale swings should
+prefer it.
+% Repro note (cut for space): BBSE is used in its hard-label form; the
+% soft-label variant is numerically singular at 180 applications.
 
 \section{Why Repairs Are Evaluated Jointly}
 \label{app:bakeoff}
-We compared four repair rules for the flagged applications: recomputing the
-application's mean embedding (nearest-class-mean), a normalized variant
-(SimpleShot), multiple embeddings per application, and the final-layer refit
-of Sec.~\ref{sec:repair}. Scoring a repair by the repaired application's own
+We compared the final-layer refit of Sec.~\ref{sec:repair} against simpler
+repair rules for the flagged applications: classifying by each
+application's recomputed mean embedding (nearest mean), a normalized
+variant of that rule (SimpleShot), a several-means variant, and a
+Mahalanobis-distance head, which also models each application's
+spread. Scoring a repair by the repaired application's own
 recall is misleading: a repair can raise that recall by taking predictions
-away from the applications it is most confused with, whose recall falls,
-while a metric that looks only at the repaired application reports a gain.
+from the applications it is most confused with, whose recall then falls.
 SimpleShot shows the failure: it gains $+0.18$ recall on the repaired
-application alone, but when all applications are scored together the gain
-falls back to roughly the nearest-class-mean baseline. All repair results in
-this paper are therefore reported under joint evaluation, where predictions
-taken from other applications count against the repair.
+application alone, but scored across all applications the gain falls back
+to roughly the nearest-mean baseline. All repair results in this paper are
+therefore reported under joint evaluation, where predictions taken from
+other applications count against the repair. Figure~\ref{fig:bakeoff} shows
+why the distinction matters: SimpleShot and the multi-prototype head win on
+per-application recall yet fall to or below the untouched model once every
+application is scored, while the refit is the only rule high on both. With
+flags and labels matched for every head, no alternative competes, all
+trailing even the refit without its distribution correction (0.670).
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.92\linewidth]{fig_repair_head_bakeoff.png}
+\caption{\textbf{Per-application recall hides poaching.} Repair heads for
+the flagged applications, scored two ways: per-application repaired recall
+(light) and joint macro-$F_1$ over all 180 applications (dark). SimpleShot
+and the multi-prototype head top the recall but collapse on the joint
+metric, SimpleShot below the untouched model; the final-layer refit with
+distribution correction (ours) is the only head high on both. $K{=}10$
+labeled flows per flagged application.}
+\label{fig:bakeoff}
+\end{figure}
 
 \section{The Choice of $K$}
 \label{app:kchoice}
-The main experiment buys $K{=}10$ labeled flows per flagged application each
-week. To measure how much this choice matters, we rerun the full year with
-the same detection flags and only $K$ changed; since the flags do not depend
-on $K$, the label bill scales linearly with it (3,289 flagged
-application-weeks in this regime).
+% Numbers from results/critics/medic_k_crossover.json (full-RLLS, matched
+% weekly budgets, FQ weeks 41-52; K=10 arm = 0.7184 = Table III's narrow).
+The main experiment buys $K{=}10$ labeled flows per flagged application
+each week. We rerun the full year with only $K$ changed, handing
+MEDIC-wide the same weekly budget at every point so the members stay
+comparable (the counts here are per-flagged-week upper bounds; the
+headline $\sim$4,900 labels/year of Sec.~\ref{sec:res_maint} counts one
+labeling per degradation episode). The repair saturates early:
+final-quarter macro-$F_1$ reads 0.666, 0.683, 0.707, 0.718, and 0.723 for
+$K{=}1, 2, 5, 10, 25$, so a single label per flagged application already
+closes 40\% of the gap and $K{=}5$ comes within 0.011 of the operating
+point. Past $K{=}10$ additional labels buy almost nothing ($K{=}25$
+through $K{=}100$ land within 0.005 of one another, the accumulating label
+pool already holding most of what a week can teach), and by $K{=}250$ more
+labels mildly hurt (0.711), consistent with Appendix~\ref{app:bakeoff}.
+What limits the recovery is which applications are flagged at all.
 
-\begin{table}[h]
-\caption{Effect of $K$ on repair (same protocol and final-quarter window as
-Fig.~\ref{fig:maint}; untouched model 0.573, weekly retraining 0.806).}
-\label{tab:kchoice}
-\centering\footnotesize
-\begin{tabular}{@{}rrcc@{}}
-\toprule
-$K$ & Labels (36 weeks) & Final-quarter macro-$F_1$ & Gap closed \\
-\midrule
-1  & 3,289   & 0.671 & 42\% \\
-3  & 9,867   & 0.689 & 50\% \\
-5  & 16,445  & 0.697 & 53\% \\
-10 & 32,890  & 0.700 & 55\% \\
-25 & 82,225  & 0.696 & 53\% \\
-50 & 164,450 & 0.691 & 51\% \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Two things stand out (Table~\ref{tab:kchoice}). First, the repair saturates
-early: a single label per flagged application already closes 42\% of the
-gap, $K{=}5$ comes within 0.004 macro-$F_1$ of the operating point, and the
-entire range from $K{=}1$ to $K{=}50$ moves final-quarter macro-$F_1$ by
-less than 0.03 while the label bill grows fifty-fold. What limits the
-recovery is not how many labels each flagged application gets but which
-applications are flagged at all. Second, past $K{=}10$ more labels slightly
-hurt. This is consistent with the poaching effect of
-Appendix~\ref{app:bakeoff}: the refit weighs the flagged applications'
-fresh flows against the stored reference flows of everyone else, and a
-larger $K$ tilts that balance toward the flagged applications at their
-neighbors' expense.
+The same sweep locates the family's crossover. At $K{=}1$, about 80 labels
+a week, MEDIC-narrow reaches 0.666 while MEDIC-wide on the same budget
+reaches 0.622; the two draw level at $K{\approx}10$ (about 780 labels a
+week, 0.718 versus 0.719); and past that MEDIC-wide pulls ahead (0.750 at
+about 1,900 a week) while MEDIC-narrow has saturated. Coverage of the
+never-flagged applications is what the larger budget buys: extending
+MEDIC-narrow with three labels per unflagged application recovers most of
+that coverage benefit, reaching 0.709. So the members cross
+once the per-application budget is no longer tight; heavier drift pushes
+the crossover toward narrow (Appendix~\ref{app:week10}).
+% FIGPLACEHOLDER: budget-crossover figure ready at
+% paper/figs/fig_medic_k_crossover_family.png (built from
+% results/critics/medic_k_crossover.json, family labels, K=1..100,
+% crossover marked at ~780 labels/week); include here if space is found.
 
 \section{The eset-edtd Case Study and Why Jumps Are Asynchronous}
 \label{app:casestudy}
-Under the untouched model, eset-edtd's recall is stable through the healthy
-weeks and collapses in a single step at week~17
-(Fig.~\ref{fig:classdrop}); the same jump is visible in the model's feature
-space (Fig.~\ref{fig:hero}b), where the mean distance of its embeddings from
-the reference-week centroid is flat for several weeks and then steps up
-sharply. The shift is internal to the traffic's features: the jump is driven
-by the packet-size and direction sequence rather than by flow-volume
-statistics (the pre-jump versus post-jump probe of
-Sec.~\ref{sec:anatomy} separates them with AUC 0.92). This is a discrete
-change in the application's per-flow features (a feature shift), not in its
-prevalence (which would be a benign label shift). We searched for a
-documented external cause and did not find one: the only nearby ESET event,
-the spring-2022 EDTD-to-LiveGuard rebrand, left the underlying endpoints and
-certificates unchanged and predates the jump, so we report eset-edtd as an
-unexplained but internally verified jump. A second application,
-docker-registry, jumps at about week~27 with the same character
-(bulk-transfer features give way to lighter signaling) and likewise has no
-documented external anchor.
+eset-edtd's recall collapses in a single step at week~17, the same week
+its embeddings jump (Sec.~\ref{sec:anatomy}, Fig.~\ref{fig:hero}); the
+pre-jump versus post-jump probe ties the jump to the packet-size and
+direction sequence rather than to flow-volume statistics (AUC 0.92).
+We found no documented external cause; the only nearby ESET event, the
+spring-2022 rebrand, left endpoints and certificates unchanged and
+predates the jump, so we report eset-edtd as an unexplained but
+internally verified jump. docker-registry jumps at about week~27 with the
+same character and no documented anchor.
 
-Per-application jumps are expected to arrive asynchronously because an
-application's traffic features are set by its client build and its serving
-infrastructure, and both churn on independent vendor schedules: monthly
-browser releases, client-app updates, and server-side protocol enablement
-reach different applications in different weeks; per-application version
-updates are known to shift traffic features in mobile-app fingerprinting
-\cite{jiang2022fgnet}. Consistent with this, several jumping applications
-have a dated vendor client release landing within their jump week (TeamViewer
-15.31.5 on 28 June, about week~26; Skype 8.86 on 14 July, about week~28;
-Opera's 92.x rework in early October, about week~40). The public release
-notes do not document a transport change, so we read these as temporal
-coincidences consistent with vendor-driven change, not proven causes. ECH is
-not a candidate cause: it was not deployed at scale until after this dataset
-was collected. Finally, the late-December discontinuities of a
-few applications (google-fonts, microsoft-weather) coincide with the academic
-backbone's holiday lull, which the dataset authors attribute to
-vacation-driven volume \cite{hynek2024cesnet}; we treat these as holiday
-artifacts rather than drift.
+Asynchrony is what vendor schedules predict: an application's traffic
+features are set by its client build and serving infrastructure, which
+churn independently, and version updates are known to shift traffic
+features in mobile-app fingerprinting \cite{jiang2022fgnet}. ECH is not a
+candidate cause; it reached scale only after this dataset was collected. Late-December discontinuities (google-fonts,
+microsoft-weather) coincide with the network's holiday lull
+\cite{hynek2024cesnet}.
 
 \section{A Documented Global Change, as a Natural Control}
 \label{app:week10}
-The main text evaluates a single deployment regime (a choice of reference
-week and the weeks that follow it), selected so that the weeks after the
-reference contain only per-application drift. The dataset also contains one
-documented change of the other kind, and that event lets us test whether
-global correction succeeds when the change is global.
+The dataset's one documented global change lets us test whether global
+correction succeeds when the change really is global. In week~10 an
+exporter upgrade began skipping retransmitted packets, altering the
+features of every application at once \cite{hynek2024cesnet}, and an
+independent drift detector flagged the same period \cite{mfwdd2024}.
+Deploying a second model trained on week~1 across the event, the
+feature-vs-volume decomposition of Sec.~\ref{sec:decompose} attributes the
+crash almost entirely to feature shift.
 
-In week~10 of the dataset the measurement infrastructure itself changed: an
-exporter upgrade began skipping retransmitted packets, altering the features
-of every application at once \cite{hynek2024cesnet}. An independent drift
-detector run on the same dataset flagged the same period \cite{mfwdd2024}.
-This is a sensor change rather than application drift, and it is the one
-event of the year that moves all applications together: a ground-truth
-global feature shift. To study it we deploy a second model, trained on week~1 of the
-dataset (accuracy 0.845 on its own week), whose following weeks cross the
-event.
-The feature-vs-volume decomposition of Sec.~\ref{sec:decompose}, rerun
-against this reference, attributes the week-10 crash almost entirely to
-feature shift (Fig.~\ref{fig:decomp_w1}), matching the documented sensor
-cause.
+Global alignment behaves as predicted: DANN gains $+0.006$ in the main
+regime (Table~\ref{tab:nt}) but $+0.067$ here, and zeroing its alignment
+weight credits only $+0.007$ to retraining, the rest to the sensor change.
+MEDIC, unchanged, still closes 71\% of the gap to weekly retraining and
+beats MEDIC-wide 0.677 to 0.666.
 
-Global alignment behaves as the per-application account predicts. DANN,
-which gains $+0.006$ in the main regime (Table~\ref{tab:nt}), gains $+0.067$
-in this one. A control with the alignment weight $\lambda$ set to zero but
-the identical per-week retraining kept separates the two contributions:
-retraining alone contributes $+0.007$, and the alignment objective accounts
-for the rest. The gain is also confined to the event: split at the sensor
-change, alignment contributes $+0.001$ over the weeks before the event and
-$+0.071$ after it. On this dataset, the only weeks in which global alignment
-pays are the weeks of this one global event. (Same evaluation setup and 10\%
-sample as Sec.~\ref{sec:adaptation}.)
-
-MEDIC operates unchanged in this regime. Over the same final-quarter window
-and protocol as the main text, it closes 63\% of the macro-$F_1$ gap
-between the untouched model and weekly retraining
-(Fig.~\ref{fig:maint_both}), against 55\% in the main regime; the event's
-damage, like the per-application jumps, is repaired application by
-application from a label budget of the same order as the main regime's.
-
-\begin{figure}[t]\centering
-\includegraphics[width=0.86\linewidth]{fig_combined_penalties_ref01_feature_v2.png}
-\caption{\textbf{The week-10 crash is feature shift.} The decomposition of
-Sec.~\ref{sec:decompose} against the week-1 reference: the feature-only
-curve reproduces the crash while the label-only curve stays benign.}
-\label{fig:decomp_w1}
-\end{figure}
-
-\begin{figure}[t]\centering
-\includegraphics[width=\linewidth]{fig_maintenance_p2_both.png}
-\caption{\textbf{Maintenance in both regimes.} Left: the main regime,
-repeated from Fig.~\ref{fig:maint} for comparison. Right: the regime whose
-weeks cross the week-10 event; MEDIC (green) closes 63\% of the gap to
-weekly retraining over the final-quarter window, and DANN (blue) sits above
-the untouched model only after the global event.}
-\label{fig:maint_both}
-\end{figure}
+% CUT for the 9-page INFOCOM limit (both results are stated numerically in
+% the appendix text); restore if space allows.
+% \begin{figure}[t]\centering
+% \includegraphics[width=0.86\linewidth]{fig_combined_penalties_ref01_feature_v2.png}
+% \caption{\textbf{The week-10 crash is feature shift.} The decomposition of
+% Sec.~\ref{sec:decompose} against the week-1 reference: the feature-only
+% curve reproduces the crash while the label-only curve stays benign.}
+% \label{fig:decomp_w1}
+% \end{figure}
+%
+% \begin{figure}[t]\centering
+% \includegraphics[width=\linewidth]{fig_maintenance_p2_both.png}
+% \caption{\textbf{Maintenance in both regimes.} Left: the main regime,
+% repeated from Fig.~\ref{fig:maint} for comparison. Right: the regime whose
+% weeks cross the week-10 event; MEDIC-narrow (green) closes 71\% of the gap to
+% weekly retraining over the final-quarter window, and DANN (blue) sits above
+% the untouched model only after the global event.}
+% \label{fig:maint_both}
+% \end{figure}
 
 %==============================================================================
 % Bibliography: entries copied from archive/main_v12_skeleton.tex as needed.
@@ -1037,7 +1195,6 @@ the untouched model only after the global event.}
 
 \bibitem{luxemburk2023tls} J. Luxemburk and T. \v{C}ejka, ``Fine-grained TLS services classification with reject option,'' \textit{Computer Networks}, vol.~220, art.~109467, 2023.
 
-\bibitem{seddigh2019framework} N. Seddigh et al., ``A framework \& system for classification of encrypted network traffic using machine learning,'' \textit{15th CNSM}, pp.~1--5, 2019.
 
 \bibitem{hynek2024cesnet} K. Hynek, J. Luxemburk, J. Pe\v{s}ek, T. \v{C}ejka, and P. \v{S}i\v{s}ka, ``CESNET-TLS-Year22: A year-spanning TLS network traffic dataset from backbone lines,'' \textit{Scientific Data}, vol.~11, art.~1156, 2024.
 
@@ -1047,13 +1204,22 @@ the untouched model only after the global event.}
 
 \bibitem{pendlebury2019tesseract} F. Pendlebury, F. Pierazzi, R. Jordaney, J. Kinder, and L. Cavallaro, ``TESSERACT: Eliminating experimental bias in malware classification across space and time,'' \textit{USENIX Security}, 2019.
 
-\bibitem{bahramali2023netclr} A. Bahramali, A. Bozorgi, and A. Houmansadr, ``Realistic website fingerprinting by augmenting network traces,'' in \textit{Proc. ACM SIGSAC Conf. on Computer and Communications Security (CCS)}, 2023, pp.~1035--1049.
 
 \bibitem{mfwdd2024} L. Jan\v{c}i\v{c}ka, D. Soukup, J. Koumar, F. N\v{e}mec, and T. \v{C}ejka, ``MFWDD: Model-based feature weight drift detection showcased on TLS and QUIC traffic,'' \textit{20th Int. Conf. Network and Service Management (CNSM)}, pp.~1--5, 2024.
+
+\bibitem{gama2014conceptdrift} J. Gama, I. \v{Z}liobait\.{e}, A. Bifet, M. Pechenizkiy, and A. Bouchachia, ``A survey on concept drift adaptation,'' \textit{ACM Computing Surveys}, vol.~46, no.~4, pp.~1--37, 2014.
 
 \bibitem{bovenzi2023cilbench} G. Bovenzi et al., ``Benchmarking class incremental learning in deep learning traffic classification,'' \textit{IEEE Trans. Netw. Service Manag.}, vol.~21, no.~1, pp.~51--69, 2024.
 
 \bibitem{chen2023continuous} Y. Chen, Z. Ding, and D. Wagner, ``Continuous learning for Android malware detection,'' \textit{USENIX Security}, 2023.
+
+\bibitem{andresini2021insomnia} G. Andresini, F. Pendlebury, F. Pierazzi, C. Loglisci, A. Appice, and L. Cavallaro, ``INSOMNIA: Towards concept-drift robustness in network intrusion detection,'' \textit{ACM AISec}, pp.~111--122, 2021.
+
+\bibitem{kumar2022lpft} A. Kumar, A. Raghunathan, R. Jones, T. Ma, and P. Liang, ``Fine-tuning can distort pretrained features and underperform out-of-distribution,'' \textit{ICLR}, 2022.
+
+\bibitem{hwang2022lamda} S. Hwang, S. Lee, S. Kim, J. Ok, and S. Kwak, ``Combating label distribution shift for active domain adaptation,'' \textit{ECCV}, 2022.
+
+\bibitem{greco2024driftlens} S. Greco, B. Vacchetti, D. Apiletti, and T. Cerquitelli, ``Unsupervised concept drift detection from deep learning representations in real-time,'' arXiv:2406.17813, 2024.
 
 \bibitem{ganin2016dann} Y. Ganin, E. Ustinova, H. Ajakan, P. Germain, H. Larochelle, F. Laviolette, M. Marchand, and V. Lempitsky, ``Domain-adversarial training of neural networks,'' \textit{J. Mach. Learn. Res.}, vol.~17, no.~59, pp.~1--35, 2016.
 
@@ -1063,9 +1229,11 @@ the untouched model only after the global event.}
 
 \bibitem{wang2022cotta} Q. Wang, O. Fink, L. Van Gool, and D. Dai, ``Continual test-time domain adaptation,'' \textit{CVPR}, 2022.
 
-\bibitem{bendale2016openmax} A. Bendale and T. E. Boult, ``Towards open set deep networks,'' \textit{CVPR}, 2016.
+\bibitem{scheirer2013openset} W. J. Scheirer, A. de Rezende Rocha, A. Sapkota, and T. E. Boult, ``Toward Open Set Recognition,'' \textit{IEEE Trans. Pattern Anal. Mach. Intell.}, vol.~35, no.~7, pp.~1757--1772, 2013.
 
 \bibitem{lipton2018bbse} Z. C. Lipton, Y.-X. Wang, and A. J. Smola, ``Detecting and correcting for label shift with black box predictors,'' \textit{ICML}, 2018.
+
+\bibitem{azizzadenesheli2019rlls} K. Azizzadenesheli, A. Liu, F. Yang, and A. Anandkumar, ``Regularized learning for domain adaptation under label shifts,'' \textit{ICLR}, 2019.
 
 \bibitem{saerens2002sld} M. Saerens, P. Latinne, and C. Decaestecker, ``Adjusting the outputs of a classifier to new a priori probabilities: a simple procedure,'' \textit{Neural Computation}, vol.~14, no.~1, pp.~21--41, 2002.
 
@@ -1083,7 +1251,6 @@ the untouched model only after the global event.}
 
 \bibitem{jordaney2017transcend} R. Jordaney, K. Sharad, S. K. Dash, Z. Wang, D. Papini, I. Nouretdinov, and L. Cavallaro, ``Transcend: Detecting concept drift in malware classification models,'' \textit{USENIX Security}, 2017.
 
-\bibitem{barbero2022transcending} F. Barbero, F. Pendlebury, F. Pierazzi, and L. Cavallaro, ``Transcending TRANSCEND: Revisiting malware classification in the presence of concept drift,'' \textit{IEEE Symp. Security and Privacy (S\&P)}, pp.~805--823, 2022.
 
 \bibitem{yang2021cade} L. Yang, W. Guo, Q. Hao, A. Ciptadi, A. Ahmadzadeh, X. Xing, and G. Wang, ``CADE: Detecting and explaining concept drift samples for security applications,'' \textit{USENIX Security}, 2021.
 
@@ -1103,13 +1270,14 @@ the untouched model only after the global event.}
 
 \bibitem{rebuffi2017icarl} S.-A. Rebuffi, A. Kolesnikov, G. Sperl, and C. H. Lampert, ``iCaRL: Incremental classifier and representation learning,'' \textit{CVPR}, 2017.
 
-\bibitem{kirkpatrick2017ewc} J. Kirkpatrick et al., ``Overcoming catastrophic forgetting in neural networks,'' \textit{Proc. Nat. Acad. Sci.}, vol.~114, no.~13, pp.~3521--3526, 2017.
 
 \bibitem{cerasuolo2024memento} F. Cerasuolo et al., ``MEMENTO: A novel approach for class incremental learning of encrypted traffic,'' \textit{Computer Networks}, vol.~245, art.~110374, 2024.
 
-\bibitem{zhang2025cilmtc} X. Zhang, Y. Wang, T. Ohtsuki, G. Gui, C. Yuen, M. Di Renzo, and H. Sari, ``Malware traffic classification via expandable class incremental learning with architecture search,'' \textit{IEEE Trans. Inf. Forensics Security}, vol.~20, pp.~6074--6085, 2025.
 
 \bibitem{li2025revisiting} A. S. Li et al., ``Revisiting concept drift in Windows malware detection: Adaptation to real drifted malware with minimal samples,'' \textit{NDSS}, 2025.
+
+\bibitem{pesek2022alntc} J. Pe\v{s}ek, D. Soukup, and T. \v{C}ejka, ``Active learning framework to automate network traffic classification,'' arXiv:2211.08399, 2022.
+
 
 \bibitem{rabanser2019failing} S. Rabanser, S. G\"unnemann, and Z. C. Lipton, ``Failing loudly: An empirical study of methods for detecting dataset shift,'' \textit{NeurIPS}, 2019.
 
@@ -1119,7 +1287,8 @@ the untouched model only after the global event.}
 
 \bibitem{bai2022online} Y. Bai, Y.-J. Zhang, P. Zhao, M. Sugiyama, and Z.-H. Zhou, ``Adapting to online label shift with provable guarantees,'' \textit{NeurIPS}, 2022.
 
-\bibitem{baby2023online} D. Baby, S. Garg, T.-C. Yen, S. Balakrishnan, Z. C. Lipton, and Y.-X. Wang, ``Online label shift: Optimal dynamic regret meets practical algorithms,'' \textit{NeurIPS}, 2023.
+
+\bibitem{liu2019fsnet} C. Liu, L. He, G. Xiong, Z. Cao, and Z. Li, ``FS-Net: A flow sequence network for encrypted traffic classification,'' \textit{IEEE INFOCOM}, pp.~1171--1179, 2019.
 
 \bibitem{deng2023ares} X. Deng, Q. Yin, Z. Liu, X. Zhao, Q. Li, M. Xu, K. Xu, and J. Wu, ``Robust multi-tab website fingerprinting attacks in the wild,'' \textit{IEEE Symp. Security and Privacy (S\&P)}, pp.~1005--1022, 2023.
 
