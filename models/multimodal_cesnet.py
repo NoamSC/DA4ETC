@@ -14,6 +14,8 @@ import torch.nn.functional as F
 from torch import nn
 
 from models.dann_utils import GradientReversalLayer, compute_grl_lambda
+from models.arcface import ArcMarginProduct
+from models.rpl import RPLHead
 
 
 class NormalizationEnum(Enum):
@@ -78,6 +80,8 @@ class Multimodal_CESNET(nn.Module):
                        mlp_shared_size: int = 600, mlp_shared_num_hidden: int = 0, mlp_shared_dropout_rate: float = 0.2,
                        lambda_rgl: float = 0.0, lambda_grl_gamma: float = 10.0,
                        domain_classifier_hidden: int = 256, domain_classifier_dropout: float = 0.5,
+                       arcface: bool = False,
+                       rpl: bool = False, rpl_gamma: float = 1.0, rpl_use_dot: bool = True,
                        ):
         super().__init__()
         if add_ppi_to_mlp_flowstats and not use_mlp_flowstats:
@@ -172,7 +176,26 @@ class Multimodal_CESNET(nn.Module):
                 linear_norm(mlp_shared_size),
                 nn.Dropout(mlp_shared_dropout_rate)) for _ in range(mlp_shared_num_hidden)),
         )
-        self.classifier = nn.Linear(mlp_shared_size, num_classes)
+        # Classification head. With arcface, the plain linear head is replaced by a
+        # cosine-similarity head (ArcMarginProduct); the additive angular margin is
+        # applied in the ArcFaceLoss criterion, so forward() stays label-free and
+        # inference reads class_preds as cosine logits (argmax is unchanged).
+        # With rpl, the plain linear head is replaced by a reciprocal-point head
+        # (RPLHead); forward() returns per-class logits = -(distance to reciprocal
+        # point), so it stays label-free and inference reads class_preds as logits
+        # (argmax = farthest reciprocal point, softmax = posterior). The open-space
+        # margin R is applied in RPLLoss. arcface and rpl are mutually exclusive.
+        if arcface and rpl:
+            raise ValueError("arcface and rpl are mutually exclusive")
+        self.arcface = arcface
+        self.rpl = rpl
+        if arcface:
+            self.classifier = ArcMarginProduct(mlp_shared_size, num_classes)
+        elif rpl:
+            self.classifier = RPLHead(mlp_shared_size, num_classes,
+                                      gamma=rpl_gamma, use_dot=rpl_use_dot)
+        else:
+            self.classifier = nn.Linear(mlp_shared_size, num_classes)
 
         # DANN components
         self.lambda_rgl = lambda_rgl
