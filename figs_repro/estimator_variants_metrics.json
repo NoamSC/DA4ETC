@@ -1,0 +1,41 @@
+{
+  "config": {
+    "reference_week": 16,
+    "inference_dir": "results/inference/cesnet_mm_repro_w16_vanilla",
+    "n_valid_fit": 100000,
+    "seed": 42,
+    "n_test_weeks": 52
+  },
+  "detection": {
+    "ours": {
+      "auroc": 0.9611307996964675,
+      "n_eval": 6698,
+      "n_pos": 3001
+    },
+    "bbse_soft": {
+      "auroc": 0.9684670072558089,
+      "n_eval": 6698,
+      "n_pos": 3001
+    },
+    "rlls": {
+      "auroc": 0.9670487621248243,
+      "n_eval": 6698,
+      "n_pos": 3001
+    },
+    "em": {
+      "auroc": 0.858173323705911,
+      "n_eval": 6698,
+      "n_pos": 3001
+    },
+    "em_bcts": {
+      "auroc": 0.8687582905598954,
+      "n_eval": 6698,
+      "n_pos": 3001
+    },
+    "naive": {
+      "auroc": 0.9751023394329742,
+      "n_eval": 6698,
+      "n_pos": 3001
+    }
+  }
+}
