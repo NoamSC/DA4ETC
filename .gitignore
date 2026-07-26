@@ -39,3 +39,18 @@ scripts/analysis/uda_bench_*.log
 # paper PDFs: literature copies and draft compiles stay on disk only
 paper/litrature/*.pdf
 paper/*.pdf
+
+# LaTeX aux (paper/ and root compiles)
+paper/build/
+paper/*.aux
+paper/*.log
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex*
+paper/missfont.log
+*.aux
+*.bbl
+*.fls
+*.fdb_latexmk
+*.synctex*
+/main.log
