@@ -55,9 +55,13 @@ class ParquetCESNETDataset(Dataset):
 
         # Load normalization statistics
         self.normalize = normalization_stats is not None
+        # clip+mask recipe (upstream cesnet-datazoo/cesnet-models parity). Off by
+        # default; auto-enabled iff the stats file carries clip-bound keys, so the
+        # legacy plain per-cell z-score stats behave EXACTLY as before.
+        self.clip_mask = False
         if self.normalize:
             if isinstance(normalization_stats, (str, Path)):
-                stats = np.load(normalization_stats)
+                stats = np.load(normalization_stats, allow_pickle=True)
             else:
                 stats = normalization_stats
             self.ppi_mean = torch.tensor(stats['ppi_mean'], dtype=torch.float32)
@@ -68,6 +72,21 @@ class ParquetCESNETDataset(Dataset):
             assert self.ppi_std.shape == (3, 30)
             assert self.flowstats_mean.shape == (44,)
             assert self.flowstats_std.shape == (44,)
+
+            # --- clip+mask recipe (upstream parity) ---------------------------------
+            # A clipmask stats file additionally stores per-channel PPI clip bounds
+            # (ipt_min/max, psizes_min/max) and per-feature flowstats upper-clip
+            # (flowstats_clip_hi). When present, we clip inputs at load time BEFORE
+            # z-scoring, and zero out padded PPI positions AFTER z-scoring (upstream
+            # masks pad positions when fitting the scaler and restores them to 0).
+            _keys = set(stats.files) if hasattr(stats, 'files') else set(stats.keys())
+            if {'ppi_clip_lo', 'ppi_clip_hi', 'flowstats_clip_hi'}.issubset(_keys):
+                self.clip_mask = True
+                # (3, 1) per-channel bounds broadcast over the 30 packet positions.
+                self.ppi_clip_lo = torch.tensor(stats['ppi_clip_lo'], dtype=torch.float32).view(3, 1)
+                self.ppi_clip_hi = torch.tensor(stats['ppi_clip_hi'], dtype=torch.float32).view(3, 1)
+                self.flowstats_clip_lo = torch.tensor(stats['flowstats_clip_lo'], dtype=torch.float32)
+                self.flowstats_clip_hi = torch.tensor(stats['flowstats_clip_hi'], dtype=torch.float32)
 
         self.dfs = []
         self.cum_lens = [0]
@@ -181,8 +200,27 @@ class ParquetCESNETDataset(Dataset):
 
         # ---------- NORMALIZATION ----------
         if self.normalize:
-            pstats = (pstats - self.ppi_mean) / (self.ppi_std + 1e-8)
-            flowstats = (flowstats - self.flowstats_mean) / (self.flowstats_std + 1e-8)
+            if self.clip_mask:
+                # Upstream cesnet-models ClipAndScalePPI / ClipAndScaleFlowstats parity.
+                # Padding = positions where DIR channel (row 1) == 0 (no packet).
+                padding_mask = (pstats[1] == 0)  # (30,) bool over packet positions
+                # 1) clip PPI channels to per-channel bounds (DIR bounds are +-inf).
+                pstats = torch.maximum(pstats, self.ppi_clip_lo)
+                pstats = torch.minimum(pstats, self.ppi_clip_hi)
+                # 2) z-score with per-channel scalar stats (mean/std constant across
+                #    the 30 positions; fit on NON-padded positions only).
+                pstats = (pstats - self.ppi_mean) / (self.ppi_std + 1e-8)
+                # 3) restore padded positions to 0 (upstream zeros them after scaling).
+                if padding_mask.any():
+                    pstats[:, padding_mask] = 0.0
+                # flowstats: clip to [lo, per-feature 0.99-quantile] then robust-scale
+                # (mean=median, std=IQR baked into flowstats_mean/std).
+                flowstats = torch.maximum(flowstats, self.flowstats_clip_lo)
+                flowstats = torch.minimum(flowstats, self.flowstats_clip_hi)
+                flowstats = (flowstats - self.flowstats_mean) / (self.flowstats_std + 1e-8)
+            else:
+                pstats = (pstats - self.ppi_mean) / (self.ppi_std + 1e-8)
+                flowstats = (flowstats - self.flowstats_mean) / (self.flowstats_std + 1e-8)
 
         # ---------- LABEL ----------
         label = self.label_mapping[row["APP"]]
