@@ -1,0 +1,22 @@
+{
+  "window": 26,
+  "window_frac": 0.02,
+  "train_files": [
+    "/home/anatbr/dataset/Allot/allot_hourly_chunks_parquets/domain_2/chunk_2025-02-09_12-00.parquet",
+    "/home/anatbr/dataset/Allot/allot_hourly_chunks_parquets/domain_2/chunk_2025-02-09_13-00.parquet",
+    "/home/anatbr/dataset/Allot/allot_hourly_chunks_parquets/domain_2/chunk_2025-02-09_14-00.parquet",
+    "/home/anatbr/dataset/Allot/allot_hourly_chunks_parquets/domain_2/chunk_2025-02-09_15-00.parquet",
+    "/home/anatbr/dataset/Allot/allot_hourly_chunks_parquets/domain_2/chunk_2025-02-09_16-00.parquet",
+    "/home/anatbr/dataset/Allot/allot_hourly_chunks_parquets/domain_2/chunk_2025-02-09_17-00.parquet",
+    "/home/anatbr/dataset/Allot/allot_hourly_chunks_parquets/domain_2/chunk_2025-02-09_18-00.parquet"
+  ],
+  "val_files": [
+    "/home/anatbr/dataset/Allot/allot_hourly_chunks_parquets/domain_2/chunk_2025-02-09_19-00.parquet",
+    "/home/anatbr/dataset/Allot/allot_hourly_chunks_parquets/domain_2/chunk_2025-02-09_20-00.parquet"
+  ],
+  "train_frac": 0.5005619735119289,
+  "num_epochs": 30,
+  "batch_size": 256,
+  "lr": 0.003,
+  "num_classes": 116
+}

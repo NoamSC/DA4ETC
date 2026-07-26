@@ -1,0 +1,24 @@
+{
+  "log": "logs/df_train_665913.out",
+  "fmt": "df",
+  "n_epochs": 30,
+  "best_val_acc_epoch": 24,
+  "best_val_acc": 49.35,
+  "val_loss_min_epoch": 29,
+  "val_loss_floor": 1.9995693290319294,
+  "plateau_onset_epoch": 24,
+  "verdict": "clean",
+  "loss_gap_pct": 0.253,
+  "acc_gap_pp": 0.07,
+  "params": {
+    "rel": 0.003,
+    "patience": 4,
+    "smooth": 3
+  },
+  "snapshot": {
+    "source": "exps/cesnet_df_src16/week_16/weights/best_model.pth",
+    "dest": "exps/cesnet_df_src16/week_16/weights/best_model_plateau.pth",
+    "epoch": null,
+    "note": "plateau-epoch weights unavailable; copied best_model.pth (verdict=clean)"
+  }
+}

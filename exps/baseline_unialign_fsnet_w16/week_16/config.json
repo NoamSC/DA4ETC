@@ -1,0 +1,33 @@
+{
+  "USE_MULTIMODAL": false,
+  "BACKBONE": "fsnet_etc",
+  "WEEK": 16,
+  "NUM_CLASSES": 180,
+  "GRU_HIDDEN": 128,
+  "GRU_LAYERS": 2,
+  "EMBED_DIM": 256,
+  "LENGTH_VOCAB": 256,
+  "LENGTH_EMBED_DIM": 128,
+  "RECON_ALPHA": 1.0,
+  "USE_IAT": false,
+  "USE_FLOWSTATS": false,
+  "SEED": 42,
+  "TRAIN_DATA_FRAC": 1.0,
+  "NORM_STATS": "normalization_stats.npz",
+  "UNIALIGN": {
+    "paper": "wang2026unialign (arXiv:2605.17575)",
+    "backbone": "fsnet_etc",
+    "source_domains": "7 collection days of WEEK-2022-16 (from TIME_FIRST in train.parquet)",
+    "alpha": 0.5,
+    "label_smoothing": 0.1,
+    "batch_per_domain": 64,
+    "ensembling": {
+      "n_s": 10,
+      "n_e": 5,
+      "r": 1.1,
+      "tau": 0.01
+    },
+    "alignment_features": "FSNet shared embedding (out['features'], D=256)",
+    "task_loss": "label-smoothed CE + recon_alpha * reconstruction CE"
+  }
+}
