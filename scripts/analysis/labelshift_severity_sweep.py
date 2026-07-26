@@ -220,6 +220,12 @@ def main():
     ap.add_argument('--recompute', action='store_true')
     args = ap.parse_args()
 
+    # Seed-robustness runs: any non-default seed gets a seed-suffixed output
+    # path (cache/json/figure) so the canonical seed-42 artifacts are never
+    # overwritten.  Default (seed 42, no suffix change) is bit-preserved.
+    if args.seed != 42 and f'seed{args.seed}' not in args.suffix:
+        args.suffix += f'_seed{args.seed}'
+
     out_dir = Path(args.output_dir); out_dir.mkdir(parents=True, exist_ok=True)
     severities = [float(s) for s in args.severities]
     dets = ['ours', 'naive'] + ([] if args.no_mfwdd else ['mfwdd'])

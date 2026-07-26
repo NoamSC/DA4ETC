@@ -73,6 +73,27 @@ def load_model_from_checkpoint(checkpoint_path, config_path, num_classes, device
     with open(config_path, 'r') as f:
         config = json.load(f)
 
+    # FS-Net backbone: flat config keys (no MODEL_PARAMS), built like
+    # run_fsnet_inference.py. Handle before the MODEL_PARAMS access below.
+    if config.get('BACKBONE') == 'fsnet_etc':
+        from models.fsnet_etc import FSNet_ETC
+        model = FSNet_ETC(
+            num_classes=num_classes, ppi_input_channels=3, seq_len=30,
+            length_vocab=config.get('LENGTH_VOCAB', 256),
+            length_embed_dim=config.get('LENGTH_EMBED_DIM', 128),
+            gru_hidden=config.get('GRU_HIDDEN', 128),
+            gru_layers=config.get('GRU_LAYERS', 2),
+            embed_dim=config.get('EMBED_DIM', 256),
+            recon_alpha=config.get('RECON_ALPHA', 1.0),
+            use_iat=config.get('USE_IAT', False),
+            use_flowstats=config.get('USE_FLOWSTATS', False),
+        ).to(device)
+        ckpt = torch.load(checkpoint_path, map_location=device, weights_only=False)
+        state = ckpt['model_state_dict'] if isinstance(ckpt, dict) and 'model_state_dict' in ckpt else ckpt
+        model.load_state_dict(state, strict=True)
+        model.eval()
+        return model
+
     # Add num_classes to model params
     model_params = config['MODEL_PARAMS'].copy()
     model_params['num_classes'] = num_classes
@@ -131,7 +152,13 @@ def create_week_loader(week_dir, label_indices_mapping, batch_size=64, num_worke
         return None
 
     if use_multimodal:
-        normalization_stats_path = week_dir.parent / 'normalization_stats.npz'
+        # Normalization stats must match what the model was TRAINED with. Default is the
+        # legacy per-cell z-score file; override via CESNET_NORM_STATS (e.g. the clip+mask
+        # stats used by the normfix / cosine-schedule models) so inference stays consistent
+        # with training. Same default => all existing callers are unchanged.
+        import os as _os
+        _stats_name = _os.environ.get('CESNET_NORM_STATS', 'normalization_stats.npz')
+        normalization_stats_path = week_dir.parent / _stats_name
         # Deterministic eval batching. `shuffle=True` randomises batch composition
         # (so per-batch BN stats used by TENT/CoTTA/AdaBN are representative, not
         # contiguous parquet chunks), but a SEEDED generator makes that permutation

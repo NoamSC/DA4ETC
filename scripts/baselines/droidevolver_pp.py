@@ -99,8 +99,11 @@ from sklearn.linear_model import PassiveAggressiveClassifier, Perceptron, SGDCla
 from sklearn.metrics import f1_score
 from sklearn.preprocessing import StandardScaler
 
+import os as _os
 REPO = _root
-VANILLA_DIR = REPO / 'results/inference_auditfix/week_16_vanilla_bs64'
+# Env-overridable so the repro run streams the NEW clip+mask backbone's cached
+# vanilla embeddings (default preserves the original paper source).
+VANILLA_DIR = REPO / _os.environ.get('DROID_VANILLA_DIR', 'results/inference_auditfix/week_16_vanilla_bs64')
 N_CLASSES = 180
 EMB_DIM = 600
 

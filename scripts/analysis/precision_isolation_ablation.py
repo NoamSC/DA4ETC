@@ -88,7 +88,8 @@ def load_feature_importance(ckpt_path, num_classes, emb_dim):
             sd = sd['state_dict']
         W = None
         for k, v in sd.items():
-            if k.endswith('classifier.weight') and tuple(v.shape) == (num_classes, emb_dim):
+            if (k.endswith(('classifier.weight', 'label_output.weight'))
+                    and tuple(v.shape) == (num_classes, emb_dim)):
                 W = v.detach().cpu().numpy()
                 break
         if W is None:

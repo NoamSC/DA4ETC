@@ -362,7 +362,8 @@ def main():
         dataset_root = Path(args.dataset_root)
         week_dir = dataset_root / f'WEEK-2022-{args.week:02d}'
         label_mapping, num_classes = load_label_mapping(dataset_root)
-        norm_stats = dataset_root / 'normalization_stats.npz'
+        import os as _os
+        norm_stats = dataset_root / _os.environ.get('CESNET_NORM_STATS', 'normalization_stats.npz')
         print(f"Loading {week_dir / 'train.parquet'} (full week, 7 day domains)...")
         t0 = time.time()
         train_ds = DayDomainParquetDataset(

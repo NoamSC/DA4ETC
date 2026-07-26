@@ -28,6 +28,13 @@ Arms:
                      earliest onset that requests it).
   buy_once_detector  ARM 5. onset = MEDIC first-flag week per app
                      (flags_v5_week16.npz first True). Same buy-once, never re-buy.
+  buy_per_episode    TRUE episode-based MEDIC-narrow: canonical panel flag schedule
+                     (repair_core.is_flagged, 1,970 (app,week) pairs), episodes =
+                     maximal consecutive flagged runs per app, K=10 buy at EACH
+                     episode's FIRST week (plan from build_buy_per_episode_plan.py:
+                     episode_class/episode_week arrays). A class may be bought once
+                     per episode (re-buys across episodes, unlike buy-once).
+                     Output -> results/critics/buy_per_episode_w16.json.
   flat               ARMs 3/4. flat random labels/week spending the SAME total as
                      the matched target arm (--flat_total), 2 sel seeds.
 
@@ -91,7 +98,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--arm", required=True,
                     choices=["buy_once_oracle", "buy_once_confusers",
-                             "buy_once_detector", "flat"])
+                             "buy_once_detector", "buy_per_episode", "flat"])
     ap.add_argument("--plan", default=None, help="build_buy_once_plans.py npz")
     ap.add_argument("--onset_src", default="oracle", choices=["oracle", "detector"],
                     help="which buy_week column of the plan to use for onsets")
@@ -115,7 +122,10 @@ def main():
         suffix = f"_{onset_key}" if args.arm == "buy_once_oracle" else ""
         tag = f"{args.arm}{suffix}"
 
-    out = os.path.join(ROOT, f"results/repair/{tag}_v01/metrics.json")
+    if args.arm == "buy_per_episode":
+        out = os.path.join(ROOT, "results/critics/buy_per_episode_w16.json")
+    else:
+        out = os.path.join(ROOT, f"results/repair/{tag}_v01/metrics.json")
     npz_dir = os.path.join(ROOT, f"results/inference/{tag}")
     os.makedirs(npz_dir, exist_ok=True)
 
@@ -128,7 +138,21 @@ def main():
     buy_plan = {w: [] for w in range(args.weeks[0], args.weeks[1] + 1)}
     already_bought = set()   # classes whose post-onset shots are permanently in bank
     total_onset_apps = 0
-    if args.arm != "flat":
+    if args.arm == "buy_per_episode":
+        # plan from build_buy_per_episode_plan.py: one K=10 buy at EACH episode's
+        # first week. A class CAN recur across episodes (that is the point);
+        # within one week each (class, week) pair is unique by construction.
+        plan = np.load(args.plan)
+        for c, w in zip(plan["episode_class"], plan["episode_week"]):
+            c, w = int(c), int(w)
+            if args.weeks[0] <= w <= args.weeks[1]:
+                buy_plan[w].append(c)
+                already_bought.add(c)      # here: set of DISTINCT classes touched
+                total_onset_apps += 1      # here: number of episodes in range
+        print(f"arm=buy_per_episode: {total_onset_apps} episodes in weeks "
+              f"{args.weeks[0]}..{args.weeks[1]}, {len(already_bought)} distinct "
+              f"classes (<= {total_onset_apps*K_SHOT} labels)", flush=True)
+    elif args.arm != "flat":
         plan = np.load(args.plan)
         col = {"oracle": "buy_week_oracle", "detector": "buy_week_detector"}[args.onset_src]
         buy_week = plan[col]
@@ -251,6 +275,8 @@ def _dump(out, per_week, args, tag, n_onset, n_distinct):
         "flat_total": args.flat_total, "sel_seed": args.sel_seed,
         "head_seeds": HEAD_SEEDS, "source_week": REF_WEEK,
         "n_onset_apps": n_onset, "n_distinct_classes_bought": n_distinct,
+        "n_episodes": n_onset if args.arm == "buy_per_episode" else None,
+        "labels_bought": int(per_week[wk[-1]]["cumulative_labels"]),
         "total_labels": int(per_week[wk[-1]]["cumulative_labels"]),
         "labels_per_week_avg": float(np.mean([per_week[k]["labels_spent"] for k in wk])),
         "labels_per_week_fq_avg": float(np.mean([per_week[k]["labels_spent"] for k in fq])) if fq else None,

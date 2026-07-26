@@ -27,18 +27,24 @@ def wk(p):
     return int(os.path.basename(p).replace('WEEK-2022-', '').replace('.npz', ''))
 
 
-def centroids(path):
+def centroids(path, stat='mean'):
     d = np.load(path)
     emb = d['embeddings'].astype(np.float32)
     lab = d['true_labels'][d['embedding_indices']]
-    return {int(c): emb[lab == c].mean(0) for c in np.unique(lab)
+    agg = (lambda x: np.median(x, 0)) if stat == 'median' else (lambda x: x.mean(0))
+    return {int(c): agg(emb[lab == c]) for c in np.unique(lab)
             if (lab == c).sum() >= MIN_EMB}
 
 
 def build(inf, src):
     fs = sorted(glob.glob(str(ROOT / inf / 'WEEK-2022-*.npz')), key=wk)
     fwd = [f for f in fs if wk(f) > src]
-    ref = centroids(ROOT / inf / f'WEEK-2022-{src:02d}.npz')
+    # "Original point" = the per-class SOURCE-WEEK centroid, computed as the robust
+    # MEDIAN of that class's source-week embeddings (consistent with the tSNE fig
+    # fig1_paper.py: the exact source-distribution state the frozen embedder is
+    # trained on and separates applications at). Forward per-week centroids stay
+    # mean-based; drift = ||week-centroid - source-median-centroid||.
+    ref = centroids(ROOT / inf / f'WEEK-2022-{src:02d}.npz', stat='median')
     weeks = [wk(f) for f in fwd]
     classes = sorted(ref)
     ci = {c: i for i, c in enumerate(classes)}

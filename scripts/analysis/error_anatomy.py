@@ -289,28 +289,33 @@ def fig4_confident_wrong():
                 vals.append(d['softmax'][m].max(axis=1))
         return np.concatenate(vals) if vals else np.array([])
 
-    fig, ax = plt.subplots(figsize=(9, 5.6))
+    fig, ax = plt.subplots(figsize=(9.5, 5.8))
     bins = np.linspace(0, 1, 41)
     stats = {}
-    med_ys = [0.96, 0.88, 0.80]
-    for (app, lab, color), my in zip(drifters, med_ys):
-        vals = gather_conf(app)
+    # collect first so we can size the y-axis before placing median labels
+    collected = [(app, lab, color, gather_conf(app)) for app, lab, color in drifters]
+    for app, lab, color, vals in collected:
+        if len(vals):
+            ax.hist(vals, bins=bins, density=True, alpha=0.4, color=color,
+                    label=f'{lab}  (n={len(vals)})')
+    ymax = ax.get_ylim()[1]
+    ax.set_ylim(0, ymax * 1.05)
+    med_ys = [0.62, 0.50, 0.38]   # staggered, below the legend to avoid overlap
+    for (app, lab, color, vals), my in zip(collected, med_ys):
         if len(vals) == 0:
             continue
-        ax.hist(vals, bins=bins, density=True, alpha=0.4, color=color,
-                label=f'{lab}  (n={len(vals)})')
         med = float(np.median(vals))
         ax.axvline(med, color=color, ls='--', lw=2)
-        ax.text(med + 0.008, ax.get_ylim()[1] * my, f'median={med:.2f}', color=color,
-                ha='left', va='top', fontsize=9,
-                bbox=dict(fc='white', ec=color, alpha=0.9, pad=1.5))
+        ax.text(med + 0.01, ymax * my, f'median={med:.2f}', color=color,
+                ha='left', va='center', fontsize=9,
+                bbox=dict(fc='white', ec=color, alpha=0.95, pad=1.5))
         stats[nm(app)] = dict(median=med, frac_gt_0p7=float(np.mean(vals > 0.7)),
                               frac_gt_0p9=float(np.mean(vals > 0.9)), n=int(len(vals)))
     ax.set_xlabel('max-softmax confidence on misclassified post-jump flows')
     ax.set_ylabel('density')
     ax.set_title('Confident-wrong test (final quarter, weeks 40-52): the confident-wrong signature is application-specific.\n'
                  'eset-edf resembles instagram (confident); docker-registry lands on adobe-cloud by argmax only (diffuse); scatter is uncertain.')
-    ax.legend(fontsize=8.5, loc='upper center')
+    ax.legend(fontsize=8.5, loc='upper right')
     ax.grid(alpha=0.3)
     plt.tight_layout()
     for ext in ('png', 'pdf'):
@@ -503,6 +508,9 @@ def main():
                    error_budget=eb, embedding=ec, collision_scatter=cs)
     with open('results/critics/error_anatomy_data.json', 'w') as f:
         json.dump(summary, f, indent=2, default=str)
+        f.flush()
+        os.fsync(f.fileno())
+    os.sync()
     print('[done] wrote results/critics/error_anatomy_data.json')
     return summary
 

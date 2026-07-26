@@ -123,7 +123,7 @@ def support_pool_degraded(c, eval_week, flagged_weeks_for_c):
         if w < eval_week:
             emb, lab = load_week(w)
             pool.append(emb[lab == c])
-    return np.concatenate(pool, axis=0) if pool else np.zeros((0, 600))
+    return np.concatenate(pool, axis=0) if pool else np.zeros((0, F._EMB_DIM[0]))
 
 
 def knn_joint_predict(emb, protos, valid, flagged, knn_shots, ncm_swapped):

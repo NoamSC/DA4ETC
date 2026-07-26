@@ -178,8 +178,16 @@ def main():
     ckpt = experiment_dir / args.train_week / 'weights' / 'best_model.pth'
     cfg = experiment_dir / args.train_week / 'config.json'
     with open(cfg) as fh:
-        use_multimodal = json.load(fh).get('USE_MULTIMODAL', True)
-    assert use_multimodal, "This baseline supports the multimodal backbone only"
+        _cfg = json.load(fh)
+    backbone = _cfg.get('BACKBONE')
+    use_multimodal = _cfg.get('USE_MULTIMODAL', True)
+    # Supported backbones: the multimodal PPI+flowstats CESNET model, and the
+    # FS-Net backbone (BACKBONE=fsnet_etc, USE_MULTIMODAL=false). Both consume
+    # the same parquet PPI(+flowstats) loader (create_week_loader use_multimodal=True,
+    # matching run_fsnet_inference.py) and both expose out['class_preds'] for the
+    # self-training CE, so no code below needs to branch on the backbone.
+    assert use_multimodal or backbone == 'fsnet_etc', \
+        "This baseline supports the multimodal or fsnet_etc backbone only"
     model = load_model_from_checkpoint(ckpt, cfg, num_classes, args.device)
     source_state = deepcopy(model.state_dict())
     print(f"  Loaded source model from {ckpt}")

@@ -52,7 +52,8 @@ from plot_density_drift import load_all, class_names, rank_classes, inference_we
 
 def build_or_load_embedding(weeks, embs, labs, focal, cache_path,
                             max_bg_per_class, max_focal_per_week, perplexity,
-                            seed, refit, highlight_week=None, max_highlight_per_class=60):
+                            seed, refit, highlight_week=None, max_highlight_per_class=60,
+                            n_iter=1000):
     """Return (xy, cls, week) where, for EVERY point i, cls[i] is its class id and
     week[i] is its (real) week. A point can serve multiple figures: focal-app
     plots read the points whose cls == focal; the by-class map reads the points
@@ -93,7 +94,7 @@ def build_or_load_embedding(weeks, embs, labs, focal, cache_path,
     print(f'fitting t-SNE once on {len(X)} points ({n_focal} focal-class, '
           f'{len(X) - n_focal} other; highlight_week={hw}), perplexity {perplexity}...')
 
-    xy = TSNE(n_components=2, perplexity=perplexity, n_iter=1000, init='pca',
+    xy = TSNE(n_components=2, perplexity=perplexity, n_iter=n_iter, init='pca',
               random_state=seed, n_jobs=-1, verbose=1).fit_transform(X)
 
     cache_path.parent.mkdir(parents=True, exist_ok=True)
@@ -219,6 +220,11 @@ def main():
     ap.add_argument('--highlight_week', type=int, default=None,
                     help='if given, also render a by-class map of this week from the SAME fit')
     ap.add_argument('--perplexity', type=float, default=40.0)
+    ap.add_argument('--n_iter', type=int, default=1000,
+                    help='t-SNE optimization iterations (1000 underfits at ~40k points)')
+    ap.add_argument('--suffix', default='',
+                    help='appended to cache + output basenames (e.g. _hiq) so a '
+                         'higher-quality refit never overwrites the originals')
     ap.add_argument('--min_week', type=int, default=None)
     ap.add_argument('--max_week', type=int, default=None)
     ap.add_argument('--refit', action='store_true', help='recompute the t-SNE fit')
@@ -243,12 +249,13 @@ def main():
     if args.min_week is not None or args.max_week is not None:
         tag += f'_{weeks[0]}to{weeks[-1]}'
     hi_suffix = '' if args.highlight_week is None else f'_hi{args.highlight_week}'
-    cache_path = Path(args.cache_dir) / f'tsne_{tag}_top{len(focal)}{hi_suffix}.npz'
+    cache_path = Path(args.cache_dir) / f'tsne_{tag}_top{len(focal)}{hi_suffix}{args.suffix}.npz'
 
     xy, cls, week = build_or_load_embedding(
         weeks, embs, labs, focal, cache_path,
         args.max_bg_per_class, args.max_focal_per_week, args.perplexity, args.seed, args.refit,
-        highlight_week=args.highlight_week, max_highlight_per_class=args.max_highlight_per_class)
+        highlight_week=args.highlight_week, max_highlight_per_class=args.max_highlight_per_class,
+        n_iter=args.n_iter)
 
     # shared axis limits (same frame for every figure, so plots are comparable)
     xlo, xhi = np.percentile(xy[:, 0], [0.5, 99.5]); ylo, yhi = np.percentile(xy[:, 1], [0.5, 99.5])
@@ -258,12 +265,12 @@ def main():
     out_dir = Path(args.out_dir)
     for c in focal:
         render_app(xy, cls, week, c, names[c], xlim, ylim,
-                   out_dir / f'tsne_temporal_{tag}_{c:03d}_{names[c]}.png')
+                   out_dir / f'tsne_temporal_{tag}_{c:03d}_{names[c]}{args.suffix}.png')
     print(f'done: {len(focal)} per-app plots in {out_dir}')
 
     if args.highlight_week is not None:
         render_background(xy, cls, week, args.highlight_week, xlim, ylim,
-                          out_dir / f'tsne_background_{tag}_week{args.highlight_week}_byclass.png')
+                          out_dir / f'tsne_background_{tag}_week{args.highlight_week}_byclass{args.suffix}.png')
         print(f'done: by-class map for week {args.highlight_week}')
 
 

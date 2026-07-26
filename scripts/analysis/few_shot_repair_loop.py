@@ -99,11 +99,15 @@ K_LIST = [1, 5, 10, 50]
 SEEDS = [1, 2, 3, 4, 42]
 
 
+_EMB_DIM = [600]  # updated on first load; only the empty-pool fallback shape uses it
+
+
 def load_week_embeddings(week):
-    """Return (emb [n,600], labels [n]) for the 10% embedded subsample."""
+    """Return (emb [n,D], labels [n]) for the 10% embedded subsample."""
     f = os.path.join(INF_DIR, f"WEEK-2022-{week:02d}.npz")
     d = np.load(f)
     emb = d["embeddings"].astype(np.float64)
+    _EMB_DIM[0] = emb.shape[1]
     lab = d["true_labels"][d["embedding_indices"]].astype(np.int64)
     return emb, lab
 
@@ -320,7 +324,7 @@ def _support_pool(c, drift_week, eval_week):
         if drift_week <= w < eval_week:
             emb, lab = load_week_embeddings(w)
             pool.append(emb[lab == c])
-    return np.concatenate(pool, axis=0) if pool else np.zeros((0, 600))
+    return np.concatenate(pool, axis=0) if pool else np.zeros((0, _EMB_DIM[0]))
 
 
 def _separability(emb_c, new_proto, c, src_protos, src_valid):

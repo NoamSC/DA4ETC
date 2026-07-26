@@ -244,6 +244,7 @@ def main():
         negbank = src_feat[np.isin(src_lab, repairable, invert=True)]
 
         gb_w, sb_w, ga_w, sa_w, sm_w = [], [], [], [], []
+        ab_w, aa_w = [], []  # plain accuracy (deployed/base BEFORE, post-repair AFTER)
         head_seeds = seeds[:2] if args.decision == 'multinomial' else seeds  # head fit is costly
         for seed in head_seeds:
             rng = np.random.default_rng(seed)
@@ -336,6 +337,8 @@ def main():
                 sa_w.append(jr.macro_f1_all(lab_e[em], pred[em], stable_classes))
                 # honest baseline: the DEPLOYED frozen softmax head on the same eval mask
                 sm_w.append(jr.macro_f1_all(lab_e[em], pred_e[em], all_classes))
+                ab_w.append(float(np.mean(pred_e[em] == lab_e[em])))
+                aa_w.append(float(np.mean(pred[em] == lab_e[em])))
                 continue
             rep = src_protos.copy(); rv = src_valid.copy(); clf_prob = {}; confuser = {}; thr_c = {}
             for c in repairable:
@@ -443,13 +446,16 @@ def main():
             sb_w.append(jr.macro_f1_all(lab_e[em], base[em], stable_classes))
             ga_w.append(jr.macro_f1_all(lab_e[em], pred[em], all_classes))
             sa_w.append(jr.macro_f1_all(lab_e[em], pred[em], stable_classes))
+            ab_w.append(float(np.mean(base[em] == lab_e[em])))
+            aa_w.append(float(np.mean(pred[em] == lab_e[em])))
         if sm_w:
             sm.append(float(np.mean(sm_w)))
         gb.append(float(np.mean(gb_w))); sb.append(float(np.mean(sb_w)))
         ga.append(float(np.mean(ga_w))); sa.append(float(np.mean(sa_w)))
+        acc_seg = (f" | acc {np.mean(ab_w):.4f}->{np.mean(aa_w):.4f}" if ab_w else "")
         print(f"[wk {w:>2}] flagged={len(flagged):>3} rep={len(repairable):>3} | "
               f"globalF1 {np.mean(gb_w):.4f} -> {np.mean(ga_w):.4f} (Δ{np.mean(ga_w)-np.mean(gb_w):+.4f}) | "
-              f"stable {np.mean(sb_w):.4f}->{np.mean(sa_w):.4f}", flush=True)
+              f"stable {np.mean(sb_w):.4f}->{np.mean(sa_w):.4f}{acc_seg}", flush=True)
 
     res = dict(experiment=f"discriminative_joint_repair:{tag}", source_week=REF_WEEK,
                clf=args.clf, feat=args.feat, clusters=args.clusters,
