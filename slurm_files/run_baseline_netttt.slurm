@@ -25,12 +25,13 @@ cd /home/anatbr/students/noamshakedc/da4etc
 mkdir -p logs
 PYTHON=/home/anatbr/students/noamshakedc/env/anaconda3/envs/ml2/bin/python
 
+export CESNET_NORM_STATS=normalization_stats_clipmask.npz
 echo "=== baseline_netttt shard ${SLURM_ARRAY_TASK_ID}/${NUM_JOBS} EXTRA_ARGS='${EXTRA_ARGS:-}' ==="
 $PYTHON scripts/baselines/netttt_selftrain.py \
-    --experiment_dir exps/cesnet_multimodal_each_week_train_v01 \
+    --experiment_dir exps/cesnet_mm_repro_w16_nw2 \
     --dataset_root /home/anatbr/dataset/CESNET-TLS-Year22_v2 \
-    --train_week week_16 \
-    --output_dir results/inference/baseline_netttt_st_w16 \
+    --train_week WEEK-2022-16 \
+    --output_dir results/inference_repro/baseline_netttt_st_w16 \
     --batch_size 64 \
     --num_workers 0 \
     --data_sample_frac 0.1 \

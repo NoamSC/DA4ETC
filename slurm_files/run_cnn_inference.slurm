@@ -2,7 +2,7 @@
 #SBATCH --job-name=cnn_infer
 #SBATCH --output=logs/slurm-%A_%a.out.tmp
 #SBATCH --error=logs/slurm-%A_%a.err.tmp
-#SBATCH --time=08:00:00
+#SBATCH --time=12:00:00
 #SBATCH --partition=killable
 #SBATCH --requeue
 #SBATCH --nodes=1
