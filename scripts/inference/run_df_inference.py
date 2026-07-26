@@ -1,0 +1,128 @@
+"""Frozen forward inference for the Deep Fingerprinting (DF) backbone (models/df_etc.py).
+
+Loads the source-week DF checkpoint and runs it FROZEN over every forward week,
+writing per-week NPZ in the canonical maintenance format (identical keys/schema to
+results/inference_auditfix/week_16_vanilla_bs64):
+    true_labels        (N,)
+    pred_labels        (N,)
+    softmax            (N, C)
+    embeddings         (N//10, D)   10% subsample, deterministic embed_seed
+    embedding_indices  (N//10,)
+
+Shared input normalization (normalization_stats.npz) and the protocol loader
+(data_sample_frac=0.1, seed=42) come from create_week_loader, so per-week samples
+match every other frozen-source run.
+
+Usage:
+  python scripts/inference/run_df_inference.py \
+     --exp_dir exps/cesnet_df_src16 --train_week week_16 \
+     --output_dir results/inference/df_source16 --min_week_index 16
+"""
+import sys as _sys
+from pathlib import Path as _Path
+_root = _Path(__file__).resolve().parents[2]
+for _p in [_root, *sorted((_root / 'scripts').glob('*'))]:
+    if _p.is_dir() and str(_p) not in _sys.path:
+        _sys.path.insert(0, str(_p))
+
+import argparse
+import json
+import numpy as np
+import torch
+import torch.nn.functional as F
+from tqdm import tqdm
+
+from temporal_generalization import create_week_loader, get_available_weeks
+from data_utils.cesnet_labels import load_label_mapping
+from models.df_etc import DF_ETC
+
+
+def subsample_embeddings(emb, n_total, seed):
+    n = max(1, n_total // 10)
+    idx = np.sort(np.random.RandomState(seed).choice(n_total, n, replace=False))
+    return emb[idx], idx
+
+
+def run_vanilla(model, loader, device):
+    model.eval()
+    T, P, S, E = [], [], [], []
+    with torch.no_grad():
+        for inputs, labels in tqdm(loader, desc='  batches', leave=False, ncols=100):
+            inputs = [x.to(device) for x in inputs] if isinstance(inputs, (list, tuple)) else inputs.to(device)
+            out = model(inputs)
+            logits, feats = out['class_preds'], out['features']
+            T.append(labels.numpy())
+            P.append(logits.argmax(1).cpu().numpy())
+            S.append(F.softmax(logits, 1).cpu().numpy())
+            E.append(feats.cpu().numpy())
+    return np.concatenate(T), np.concatenate(P), np.concatenate(S), np.concatenate(E)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--exp_dir', default='exps/cesnet_df_src16')
+    ap.add_argument('--train_week', default='week_16')
+    ap.add_argument('--dataset_root', default='/home/anatbr/dataset/CESNET-TLS-Year22_v2')
+    ap.add_argument('--output_dir', default='results/inference/df_source16')
+    ap.add_argument('--checkpoint_name', default='best_model.pth')
+    ap.add_argument('--batch_size', type=int, default=256)
+    ap.add_argument('--num_workers', type=int, default=4)
+    ap.add_argument('--data_sample_frac', type=float, default=0.1)
+    ap.add_argument('--seed', type=int, default=42)
+    ap.add_argument('--embed_seed', type=int, default=0)
+    ap.add_argument('--min_week_index', type=int, default=16)
+    ap.add_argument('--device', default='cuda:0')
+    ap.add_argument('--smoke', action='store_true', help='only first 2 forward weeks')
+    args = ap.parse_args()
+
+    dataset_root = _Path(args.dataset_root)
+    label_map, num_classes = load_label_mapping(dataset_root)
+
+    exp = _root / args.exp_dir / args.train_week
+    cfg = json.load(open(exp / 'config.json'))
+    ckpt = exp / 'weights' / args.checkpoint_name
+    model = DF_ETC(num_classes=num_classes, ppi_input_channels=3, seq_len=30,
+                   use_signed_length=cfg.get('USE_SIGNED_LENGTH', False),
+                   embed_dim=cfg.get('EMBED_DIM', 512)).to(args.device)
+    sd = torch.load(ckpt, map_location=args.device, weights_only=False)
+    state = sd['model_state_dict'] if isinstance(sd, dict) and 'model_state_dict' in sd else sd
+    model.load_state_dict(state, strict=True)
+    print(f"loaded {ckpt}")
+    model.eval()
+
+    out_dir = _root / args.output_dir
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    weeks = get_available_weeks(dataset_root)
+    done = 0
+    for wd in weeks:
+        idx = int(wd.name.rsplit('-', 1)[-1])
+        if idx < args.min_week_index:
+            continue
+        out_path = out_dir / f'{wd.name}.npz'
+        if out_path.exists():
+            print(f"  {wd.name}: exists, skip"); continue
+        loader = create_week_loader(wd, label_map, batch_size=args.batch_size,
+                                    num_workers=args.num_workers,
+                                    data_sample_frac=args.data_sample_frac,
+                                    seed=args.seed, use_multimodal=True)
+        if loader is None:
+            print(f"  {wd.name}: no data, skip"); continue
+        print(f"  {wd.name}: inferring...")
+        true_labels, pred_labels, softmax, emb = run_vanilla(model, loader, args.device)
+        emb_sub, emb_idx = subsample_embeddings(emb, len(true_labels), args.embed_seed)
+        tmp = out_path.with_name(out_path.name + '.tmp')
+        with open(tmp, 'wb') as fh:
+            np.savez_compressed(fh, true_labels=true_labels, pred_labels=pred_labels,
+                                softmax=softmax, embeddings=emb_sub, embedding_indices=emb_idx)
+        tmp.replace(out_path)
+        acc = float((true_labels == pred_labels).mean())
+        print(f"    saved {len(true_labels)} rows, {len(emb_idx)} emb, micro-acc {acc:.4f} -> {out_path}")
+        done += 1
+        if args.smoke and done >= 2:
+            break
+    print('Done.')
+
+
+if __name__ == '__main__':
+    main()

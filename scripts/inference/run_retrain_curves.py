@@ -34,19 +34,18 @@ from run_inference import run_vanilla
 from temporal_generalization import load_model_from_checkpoint, create_week_loader
 from train_per_week_cesnet import load_label_mapping
 
-EXP = Path('exps/cesnet_multimodal_each_week_train_v01')
 DATASET_ROOT = Path('/home/anatbr/dataset/CESNET-TLS-Year22_v2')
 
 
-def build_pairs():
+def build_pairs(out_root):
     """[(model_week, eval_week, out_dir)] — diagonal + the two 6-month forwards."""
     pairs = []
     for w in range(53):
-        pairs.append((w, w, 'results/inference/weekly_retrain_diagonal'))
+        pairs.append((w, w, f'{out_root}/weekly_retrain_diagonal'))
     for w in range(28, 53):
-        pairs.append((27, w, 'results/inference/retrain_w27_fwd'))
+        pairs.append((27, w, f'{out_root}/retrain_w27_fwd'))
     for w in range(43, 53):
-        pairs.append((42, w, 'results/inference/retrain_w42_fwd'))
+        pairs.append((42, w, f'{out_root}/retrain_w42_fwd'))
     return pairs
 
 
@@ -56,9 +55,20 @@ def main():
     ap.add_argument('--shard-id', type=int, default=0)
     ap.add_argument('--device', default='cuda:0')
     ap.add_argument('--batch_size', type=int, default=64)
+    ap.add_argument('--experiment_dir', default='exps/cesnet_multimodal_each_week_train_v01',
+                    help='Per-week training experiment root')
+    ap.add_argument('--week_dir_format', default='week_{w}',
+                    help="Per-week subdir name inside experiment_dir; '{w}' is the week "
+                         "number (e.g. 'week_{w}' for the multimodal exp, "
+                         "'WEEK-2022-{w:02d}' for exps/cesnet_cnn)")
+    ap.add_argument('--out_root', default='results/inference',
+                    help='Root for the three output dirs (weekly_retrain_diagonal, '
+                         'retrain_w27_fwd, retrain_w42_fwd)')
     args = ap.parse_args()
 
-    pairs = build_pairs()[args.shard_id::args.num_shards]
+    EXP = Path(args.experiment_dir)
+
+    pairs = build_pairs(args.out_root)[args.shard_id::args.num_shards]
     label_mapping, num_classes = load_label_mapping(DATASET_ROOT)
     print(f"shard {args.shard_id}/{args.num_shards}: {len(pairs)} pairs, "
           f"{num_classes} classes")
@@ -69,20 +79,25 @@ def main():
         if out.exists():
             print(f"  m{mw:02d}->w{ew:02d}: exists, skipping")
             continue
-        ckpt = EXP / f'week_{mw}' / 'weights' / 'best_model.pth'
+        mdir = EXP / args.week_dir_format.format(w=mw)
+        ckpt = mdir / 'weights' / 'best_model.pth'
         if not ckpt.exists() or ckpt.stat().st_size == 0:
             print(f"  m{mw:02d}->w{ew:02d}: MISSING/CORRUPT CHECKPOINT {ckpt}, skipping")
             continue
+        import json as _json
+        with open(mdir / 'config.json') as _fh:
+            use_multimodal = _json.load(_fh).get('USE_MULTIMODAL', True)
         if mw not in model_cache:
             model_cache.clear()          # keep one model resident
             model_cache[mw] = load_model_from_checkpoint(
-                ckpt, EXP / f'week_{mw}' / 'config.json', num_classes, args.device)
+                ckpt, mdir / 'config.json', num_classes, args.device)
         model = model_cache[mw]
 
         week_dir = DATASET_ROOT / f'WEEK-2022-{ew:02d}'
         loader = create_week_loader(week_dir, label_mapping,
                                     batch_size=args.batch_size, num_workers=0,
-                                    data_sample_frac=0.1, seed=42)
+                                    data_sample_frac=0.1, seed=42,
+                                    use_multimodal=use_multimodal)
         if loader is None:
             print(f"  m{mw:02d}->w{ew:02d}: no data, skipping")
             continue

@@ -47,6 +47,9 @@ from temporal_generalization import (
     get_available_weeks,
 )
 from train_per_week_cesnet import load_label_mapping
+from models.multimodal_cesnet import Multimodal_CESNET
+from models.arcface import ArcMarginProduct
+from models.rpl import RPLHead
 
 
 # ── shared helpers ────────────────────────────────────────────────────────────
@@ -95,6 +98,122 @@ def run_vanilla(model, loader, device):
             all_embeds.append(feats.cpu().numpy())
     return (np.concatenate(all_true), np.concatenate(all_pred),
             np.concatenate(all_softmax), np.concatenate(all_embeds))
+
+
+# ── ArcFace (cosine head) ─────────────────────────────────────────────────────
+
+def load_arcface_model(ckpt_path, num_classes, device):
+    """Build the multimodal backbone WITH the ArcFace cosine head, then load the
+    frozen snapshot. Construction MUST pass arcface=True: otherwise self.classifier
+    is a plain nn.Linear whose param names/shapes differ from the saved
+    ArcMarginProduct head, and load_state_dict(strict=False) would SILENTLY SKIP the
+    head, leaving it random. We load with strict=False (the checkpoint has no
+    domain_classifier since lambda_rgl=0), print the missing/unexpected keys, and
+    ASSERT the cosine head weight actually loaded."""
+    model = Multimodal_CESNET(
+        num_classes=num_classes,
+        flowstats_input_size=44,
+        ppi_input_channels=3,
+        arcface=True,
+    ).to(device)
+    assert isinstance(model.classifier, ArcMarginProduct), \
+        "classifier is not ArcMarginProduct — arcface=True was not honored"
+
+    checkpoint = torch.load(ckpt_path, map_location=device, weights_only=False)
+    state = checkpoint['model_state_dict'] if 'model_state_dict' in checkpoint else checkpoint
+    result = model.load_state_dict(state, strict=False)
+    print(f"  [arcface] load_state_dict missing_keys:    {list(result.missing_keys)}")
+    print(f"  [arcface] load_state_dict unexpected_keys: {list(result.unexpected_keys)}")
+
+    # The cosine head MUST have loaded. If 'classifier.weight' is in missing_keys the
+    # head is random and every prediction is garbage — fail loudly rather than emit it.
+    assert 'classifier.weight' not in result.missing_keys, \
+        "ArcMarginProduct head (classifier.weight) NOT loaded — check construction"
+    assert 'classifier.weight' in state, \
+        "checkpoint has no classifier.weight — snapshot is not an arcface model"
+    model.eval()
+    return model
+
+
+# ── RPL (reciprocal-point head) ───────────────────────────────────────────────
+
+def load_rpl_model(ckpt_path, num_classes, device, rpl_gamma=1.0, rpl_use_dot=True):
+    """Build the multimodal backbone WITH the RPL reciprocal-point head, then load
+    the frozen snapshot. Construction MUST pass rpl=True (and the SAME gamma/use_dot
+    the checkpoint was trained with): otherwise self.classifier is a plain nn.Linear
+    whose param names/shapes (weight/bias) differ from the saved RPLHead
+    (points/_raw_R), and load_state_dict(strict=False) would SILENTLY SKIP the head,
+    leaving it random. We load with strict=False (no domain_classifier since
+    lambda_rgl=0), print missing/unexpected keys, and ASSERT the head loaded."""
+    model = Multimodal_CESNET(
+        num_classes=num_classes,
+        flowstats_input_size=44,
+        ppi_input_channels=3,
+        rpl=True, rpl_gamma=rpl_gamma, rpl_use_dot=rpl_use_dot,
+    ).to(device)
+    assert isinstance(model.classifier, RPLHead), \
+        "classifier is not RPLHead — rpl=True was not honored"
+
+    checkpoint = torch.load(ckpt_path, map_location=device, weights_only=False)
+    state = checkpoint['model_state_dict'] if 'model_state_dict' in checkpoint else checkpoint
+    result = model.load_state_dict(state, strict=False)
+    print(f"  [rpl] load_state_dict missing_keys:    {list(result.missing_keys)}")
+    print(f"  [rpl] load_state_dict unexpected_keys: {list(result.unexpected_keys)}")
+
+    assert 'classifier.points' not in result.missing_keys, \
+        "RPLHead (classifier.points) NOT loaded — check construction"
+    assert 'classifier.points' in state, \
+        "checkpoint has no classifier.points — snapshot is not an rpl model"
+    model.eval()
+    return model
+
+
+def run_vanilla_rpl(model, loader, device):
+    """Frozen forward-eval for the reciprocal-point head. RPLHead.forward returns
+    per-class logits = -(distance to reciprocal point) (no labels). pred =
+    argmax(logits) (the class whose reciprocal point is FARTHEST). softmax =
+    softmax(logits) is the class posterior; embeddings = penultimate features (the
+    same representation the CE / ArcFace models expose). The raw negative-distance
+    logits are additionally returned so downstream energy/maxlogit OSR detectors
+    read the exact RPL geometry."""
+    model.eval()
+    all_true, all_pred, all_softmax, all_rpl, all_embeds = [], [], [], [], []
+    with torch.no_grad():
+        for inputs, labels in tqdm(loader, desc="  batches", leave=False, ncols=100):
+            labels = labels.to(device).long()
+            outputs = model(_move(inputs, device))
+            logits, feats = outputs['class_preds'], outputs['features']
+            all_true.append(labels.cpu().numpy())
+            all_pred.append(logits.argmax(1).cpu().numpy())
+            all_softmax.append(F.softmax(logits, 1).cpu().numpy())
+            all_rpl.append(logits.cpu().numpy())
+            all_embeds.append(feats.cpu().numpy())
+    return (np.concatenate(all_true), np.concatenate(all_pred),
+            np.concatenate(all_softmax), np.concatenate(all_rpl),
+            np.concatenate(all_embeds))
+
+
+def run_vanilla_arcface(model, loader, device, arcface_s):
+    """Frozen forward-eval for the cosine head. ArcMarginProduct.forward returns
+    cosine logits in [-1, 1] (no labels). pred = argmax(cosine) (scale-invariant).
+    softmax = softmax(s * cosine) so downstream entropy/detection is calibrated (raw
+    cosines would give a near-flat distribution). embeddings = penultimate features,
+    same representation the cross-entropy model exposes."""
+    model.eval()
+    all_true, all_pred, all_softmax, all_cosine, all_embeds = [], [], [], [], []
+    with torch.no_grad():
+        for inputs, labels in tqdm(loader, desc="  batches", leave=False, ncols=100):
+            labels = labels.to(device).long()
+            outputs = model(_move(inputs, device))
+            cosine, feats = outputs['class_preds'], outputs['features']
+            all_true.append(labels.cpu().numpy())
+            all_pred.append(cosine.argmax(1).cpu().numpy())
+            all_softmax.append(F.softmax(arcface_s * cosine, 1).cpu().numpy())
+            all_cosine.append(cosine.cpu().numpy())
+            all_embeds.append(feats.cpu().numpy())
+    return (np.concatenate(all_true), np.concatenate(all_pred),
+            np.concatenate(all_softmax), np.concatenate(all_cosine),
+            np.concatenate(all_embeds))
 
 
 # ── BN-stats diagnostic (no adaptation) ───────────────────────────────────────
@@ -232,8 +351,10 @@ def _ema_update(teacher, student, alpha):
 
 
 def _augment(inputs, std):
-    ppi, fs = inputs
-    return [ppi + torch.randn_like(ppi) * std, fs + torch.randn_like(fs) * std]
+    if isinstance(inputs, (list, tuple)):
+        ppi, fs = inputs
+        return [ppi + torch.randn_like(ppi) * std, fs + torch.randn_like(fs) * std]
+    return inputs + torch.randn_like(inputs) * std
 
 
 @torch.enable_grad()
@@ -337,6 +458,11 @@ def main():
     parser.add_argument('--device',         default='cuda:0')
     parser.add_argument('--num_jobs',       type=int,   default=1)
     parser.add_argument('--job_id',         type=int,   default=0)
+    parser.add_argument('--min_week_index', type=int,   default=None,
+                        help='If set, only evaluate weeks with WEEK-2022-NN index >= '
+                             'this value (e.g. 16 for a forward-from-week-16 run). '
+                             'Applied AFTER the same 53-week shard split, so per-shard '
+                             'subsampling/seed is unchanged.')
     # TENT
     parser.add_argument('--tent_lr',        type=float, default=1e-3)
     parser.add_argument('--tent_steps',     type=int,   default=1)
@@ -350,7 +476,34 @@ def main():
     parser.add_argument('--noise_std',      type=float, default=0.02)
     parser.add_argument('--no_reset',       action='store_true',
                         help='CoTTA continual mode: keep adapted state between weeks')
+    # ArcFace (cosine head). Only valid with --method vanilla.
+    parser.add_argument('--arcface',        action='store_true',
+                        help='Build the backbone with the ArcFace cosine head and read '
+                             'class_preds as cosine logits. softmax = softmax(s*cosine).')
+    parser.add_argument('--arcface_s',      type=float, default=30.0,
+                        help='ArcFace scale s used to calibrate the saved softmax '
+                             '(must match ARCFACE_S from training; default 30.0)')
+    # RPL (reciprocal-point head). Only valid with --method vanilla.
+    parser.add_argument('--rpl', action='store_true',
+                        help='Build the backbone with the RPL reciprocal-point head '
+                             'and read class_preds as logits = -(reciprocal-point '
+                             'distance). pred=argmax, softmax=softmax(logits), raw '
+                             'logits saved under "rpl_logits".')
+    parser.add_argument('--rpl_gamma', type=float, default=1.0,
+                        help='RPL distance scale gamma (must match training; default 1.0)')
+    parser.add_argument('--rpl_no_dot', action='store_true',
+                        help='RPL: pure squared-Euclidean distance (must match training)')
+    parser.add_argument('--checkpoint_name', default='best_model.pth',
+                        help='Weights filename under <train_week>/weights/ to load '
+                             '(e.g. best_model_SNAPSHOT.pth for a frozen arcface run)')
     args = parser.parse_args()
+
+    if args.arcface and args.method != 'vanilla':
+        parser.error("--arcface is only supported with --method vanilla")
+    if args.rpl and args.method != 'vanilla':
+        parser.error("--rpl is only supported with --method vanilla")
+    if args.rpl and args.arcface:
+        parser.error("--rpl and --arcface are mutually exclusive")
 
     experiment_dir = Path(args.experiment_dir)
     dataset_root   = Path(args.dataset_root)
@@ -364,9 +517,18 @@ def main():
     label_mapping, num_classes = load_label_mapping(dataset_root)
     print(f"  {num_classes} classes")
 
-    ckpt   = experiment_dir / args.train_week / 'weights' / 'best_model.pth'
+    ckpt   = experiment_dir / args.train_week / 'weights' / args.checkpoint_name
     cfg    = experiment_dir / args.train_week / 'config.json'
-    model  = load_model_from_checkpoint(ckpt, cfg, num_classes, args.device)
+    import json as _json
+    with open(cfg) as _fh:
+        use_multimodal = _json.load(_fh).get('USE_MULTIMODAL', True)
+    if args.arcface:
+        model = load_arcface_model(ckpt, num_classes, args.device)
+    elif args.rpl:
+        model = load_rpl_model(ckpt, num_classes, args.device,
+                               rpl_gamma=args.rpl_gamma, rpl_use_dot=not args.rpl_no_dot)
+    else:
+        model  = load_model_from_checkpoint(ckpt, cfg, num_classes, args.device)
     original_state = deepcopy(model.state_dict())
     print(f"  Loaded model from {ckpt}")
 
@@ -381,6 +543,10 @@ def main():
 
     for week_dir in all_week_dirs:
         week_name = week_dir.name
+        if args.min_week_index is not None:
+            wk_idx = int(week_name.rsplit('-', 1)[-1])
+            if wk_idx < args.min_week_index:
+                continue
         out_path  = output_dir / f'{week_name}.npz'
 
         if out_path.exists():
@@ -391,6 +557,7 @@ def main():
             week_dir, label_mapping,
             batch_size=args.batch_size, num_workers=args.num_workers,
             data_sample_frac=args.data_sample_frac, seed=args.seed,
+            use_multimodal=use_multimodal,
         )
         if loader is None:
             print(f"  {week_name}: no data, skipping")
@@ -398,7 +565,19 @@ def main():
 
         print(f"  {week_name}: running {args.method}...")
 
-        if args.method == 'vanilla':
+        cosine_logits = None
+        rpl_logits = None
+        if args.method == 'vanilla' and args.arcface:
+            (true_labels, pred_labels, softmax,
+             cosine_logits, embeddings) = run_vanilla_arcface(
+                model, loader, args.device, args.arcface_s)
+
+        elif args.method == 'vanilla' and args.rpl:
+            (true_labels, pred_labels, softmax,
+             rpl_logits, embeddings) = run_vanilla_rpl(
+                model, loader, args.device)
+
+        elif args.method == 'vanilla':
             true_labels, pred_labels, softmax, embeddings = run_vanilla(
                 model, loader, args.device)
 
@@ -433,12 +612,22 @@ def main():
             print(f"    saved {len(true_labels)} samples (acc_only) → {out_path}")
         else:
             emb, idx = _subsample_embeddings(embeddings, len(true_labels), args.embed_seed)
+            save_kwargs = dict(
+                true_labels=true_labels, pred_labels=pred_labels, softmax=softmax,
+                embeddings=emb, embedding_indices=idx,
+            )
+            # Extra key for the cosine head: the raw [-1,1] cosine logits. softmax
+            # above is already the s-scaled softmax(s*cosine); this is purely for
+            # downstream diagnostics and does not change the canonical keys.
+            if cosine_logits is not None:
+                save_kwargs['cosine_logits'] = cosine_logits
+            # Extra key for the RPL head: the raw negative-distance logits. softmax
+            # above is already softmax(these logits); saved for downstream OSR
+            # (energy/maxlogit) diagnostics on the exact reciprocal-point geometry.
+            if rpl_logits is not None:
+                save_kwargs['rpl_logits'] = rpl_logits
             with open(tmp_path, 'wb') as _fh:
-                np.savez_compressed(
-                    _fh,
-                    true_labels=true_labels, pred_labels=pred_labels, softmax=softmax,
-                    embeddings=emb, embedding_indices=idx,
-                )
+                np.savez_compressed(_fh, **save_kwargs)
             tmp_path.replace(out_path)
             print(f"    saved {len(true_labels)} samples, {len(idx)} embeddings → {out_path}")
 

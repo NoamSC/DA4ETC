@@ -134,14 +134,20 @@ def main():
 
         rng = np.random.RandomState(args.seed)
         emb_idx = np.sort(rng.choice(len(true_labels), max(1, len(true_labels) // 10), replace=False))
-        np.savez_compressed(
-            out_path,
-            true_labels=true_labels,
-            pred_labels=pred_labels,
-            softmax=softmax,
-            embeddings=embeddings[emb_idx],
-            embedding_indices=emb_idx,
-        )
+        # Atomic write: save via a file handle to a .tmp, then rename. A preempted
+        # job leaves only the .tmp — a partial write can never masquerade as a
+        # complete .npz (which the skip-existing guard would then skip forever).
+        tmp_path = out_path.with_name(out_path.name + '.tmp')
+        with open(tmp_path, 'wb') as _fh:
+            np.savez_compressed(
+                _fh,
+                true_labels=true_labels,
+                pred_labels=pred_labels,
+                softmax=softmax,
+                embeddings=embeddings[emb_idx],
+                embedding_indices=emb_idx,
+            )
+        tmp_path.replace(out_path)
         print(f"    saved {len(true_labels)} samples ({len(emb_idx)} embeddings) -> {out_path}")
 
     print("\nDone.")

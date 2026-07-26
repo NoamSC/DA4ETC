@@ -1,4 +1,5 @@
 from itertools import cycle
+import os
 import time
 
 import numpy as np
@@ -260,6 +261,15 @@ def train_model(model, train_loader, criterion, optimizer, num_epochs, device,
     best_val_acc = 0.0
     best_epoch = 0
 
+    # Optional LR schedule (env-gated; default OFF so existing runs are unchanged).
+    # CESNET_LR_SCHED=cosine  -> CosineAnnealingLR decaying to ~0 over num_epochs.
+    import os as _os
+    _sched_name = _os.environ.get('CESNET_LR_SCHED', '').lower()
+    scheduler = None
+    if _sched_name == 'cosine':
+        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=num_epochs)
+        print(f"[lr-sched] CosineAnnealingLR enabled (T_max={num_epochs})")
+
     # other losses
     mmd_loss_name = 'MMD Loss'
     dann_loss_name = 'DANN Loss'
@@ -319,6 +329,12 @@ def train_model(model, train_loader, criterion, optimizer, num_epochs, device,
             with_stack=True
         )
         profiler_context.__enter__()
+
+    # Fast-forward the LR schedule if resuming mid-run (killable preemption).
+    if scheduler is not None and start_epoch > 0:
+        for _ in range(start_epoch):
+            scheduler.step()
+        print(f"[lr-sched] fast-forwarded to epoch {start_epoch}, lr={optimizer.param_groups[0]['lr']:.2e}")
 
     for epoch in range(start_epoch, num_epochs):
         epoch_start_time = time.time()
@@ -442,6 +458,11 @@ def train_model(model, train_loader, criterion, optimizer, num_epochs, device,
             }, best_model_path)
             print(f"         *** New best model saved! Val Acc: {best_val_acc:.2f}% ***")
 
+        # Step the optional LR scheduler once per epoch and log the current LR.
+        if scheduler is not None:
+            writer.add_scalar('LR', optimizer.param_groups[0]['lr'], epoch)
+            scheduler.step()
+
         # Log confusion matrix to TensorBoard (normalized for better visualization)
         viz_start_time = time.time()
         with record_function("visualizations"):
@@ -452,16 +473,17 @@ def train_model(model, train_loader, criterion, optimizer, num_epochs, device,
                 writer.add_figure('Confusion_Matrix/validation', cm_fig, epoch)
                 plt.close(cm_fig)
 
-            # Create and log t-SNE visualization each validation
-            try:
-                tsne_fig = create_tsne_visualization(
-                    all_features, np.array(all_labels), class_names,
-                    epoch=epoch+1, save_dir=plots_save_dir,
-                    n_samples=min(5000, len(all_features))
-                )
-                print(f"         t-SNE visualization saved to plots/tsne_epoch_{epoch+1}.html")
-            except Exception as e:
-                print(f"         Warning: Failed to create t-SNE visualization: {e}")
+            # Create and log t-SNE visualization each validation (skippable via SKIP_TSNE=1)
+            if not os.environ.get('SKIP_TSNE'):
+                try:
+                    tsne_fig = create_tsne_visualization(
+                        all_features, np.array(all_labels), class_names,
+                        epoch=epoch+1, save_dir=plots_save_dir,
+                        n_samples=min(5000, len(all_features))
+                    )
+                    print(f"         t-SNE visualization saved to plots/tsne_epoch_{epoch+1}.html")
+                except Exception as e:
+                    print(f"         Warning: Failed to create t-SNE visualization: {e}")
         viz_time = time.time() - viz_start_time
 
         # Log metrics plot to TensorBoard (only at the end to show full history)

@@ -137,10 +137,15 @@ def main():
             print(f"  {week_name}: no DANN checkpoint at {ckpt}, skipping")
             continue
 
+        import json as _json
+        with open(cfg) as _fh:
+            use_multimodal = _json.load(_fh).get('USE_MULTIMODAL', True)
+
         loader = create_week_loader(
             week_dir, label_mapping,
             batch_size=args.batch_size, num_workers=args.num_workers,
             data_sample_frac=args.data_sample_frac, seed=args.seed,
+            use_multimodal=use_multimodal,
         )
         if loader is None:
             print(f"  {week_name}: no data, skipping")

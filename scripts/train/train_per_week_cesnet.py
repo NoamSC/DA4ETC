@@ -34,6 +34,8 @@ from data_utils.csv_dataloader import create_csv_flowpic_loader
 from data_utils.cesnet_dataloader import create_parquet_loader
 from models.configurable_cnn import ConfigurableCNN
 from models.multimodal_cesnet import Multimodal_CESNET
+from models.arcface import ArcFaceLoss
+from models.rpl import RPLLoss
 from training.trainer import train_model, train_one_epoch
 from training.utils import set_seed, save_config_to_json
 from config import Config
@@ -165,15 +167,47 @@ def train_week(cfg, week_dir, label_indices_mapping, num_classes, override=False
     # Save configuration
     save_config_to_json(config_module=cfg, output_file_path=experiment_path / "config.json")
 
-    # Create model first (before loading data) for sanity check
-    if use_multimodal:
-        model = Multimodal_CESNET(
+    # ArcFace config (multimodal only); default off keeps all existing runs identical.
+    use_arcface = getattr(cfg, 'ARCFACE', False)
+    arcface_s = getattr(cfg, 'ARCFACE_S', 30.0)
+    arcface_m = getattr(cfg, 'ARCFACE_M', 0.5)
+
+    # RPL / ARPL config (multimodal only); default off keeps all existing runs identical.
+    use_rpl = getattr(cfg, 'RPL', False)
+    rpl_lambda = getattr(cfg, 'RPL_LAMBDA', 0.1)
+    rpl_gamma = getattr(cfg, 'RPL_GAMMA', 1.0)
+    rpl_use_dot = getattr(cfg, 'RPL_USE_DOT', True)
+    rpl_adversarial = getattr(cfg, 'RPL_ADVERSARIAL', False)
+
+    # Latent (shared-MLP embedding) dimension. Default 600 keeps every existing
+    # run byte-identical; the architecture search overrides it via --mlp_shared_size.
+    mlp_shared_size = getattr(cfg, 'MLP_SHARED_SIZE', 600)
+
+    def build_multimodal():
+        return Multimodal_CESNET(
             num_classes=num_classes,
             flowstats_input_size=44,
             ppi_input_channels=3,
+            mlp_shared_size=mlp_shared_size,
             lambda_rgl=cfg.MODEL_PARAMS.get('lambda_rgl', 0.0),
             lambda_grl_gamma=cfg.MODEL_PARAMS.get('lambda_grl_gamma', 10.0),
+            arcface=use_arcface,
+            rpl=use_rpl, rpl_gamma=rpl_gamma, rpl_use_dot=rpl_use_dot,
         ).to(cfg.DEVICE)
+
+    def build_criterion(m):
+        # ArcFace and RPL swap the loss (and the head is constructed to match);
+        # default is plain softmax cross-entropy, byte-unchanged for existing runs.
+        if use_arcface:
+            return ArcFaceLoss(s=arcface_s, m=arcface_m)
+        if use_rpl:
+            return RPLLoss(m.classifier, lam=rpl_lambda,
+                           adversarial=rpl_adversarial).to(cfg.DEVICE)
+        return nn.CrossEntropyLoss()
+
+    # Create model first (before loading data) for sanity check
+    if use_multimodal:
+        model = build_multimodal()
     else:
         cfg.MODEL_PARAMS['num_classes'] = num_classes
         model = ConfigurableCNN(cfg.MODEL_PARAMS).to(cfg.DEVICE)
@@ -191,7 +225,7 @@ def train_week(cfg, week_dir, label_indices_mapping, num_classes, override=False
         mock_test_loader = DataLoader(mock_dataset, batch_size=8, shuffle=False)
 
         mock_optimizer = optim.Adam(model.parameters(), lr=1e-4)
-        mock_criterion = nn.CrossEntropyLoss()
+        mock_criterion = build_criterion(model)
 
         model.set_epoch(0)
         metrics = train_one_epoch(
@@ -210,13 +244,7 @@ def train_week(cfg, week_dir, label_indices_mapping, num_classes, override=False
 
         # Reinitialize model after sanity check
         if use_multimodal:
-            model = Multimodal_CESNET(
-                num_classes=num_classes,
-                flowstats_input_size=44,
-                ppi_input_channels=3,
-                lambda_rgl=cfg.MODEL_PARAMS.get('lambda_rgl', 0.0),
-                lambda_grl_gamma=cfg.MODEL_PARAMS.get('lambda_grl_gamma', 10.0),
-            ).to(cfg.DEVICE)
+            model = build_multimodal()
         else:
             model = ConfigurableCNN(cfg.MODEL_PARAMS).to(cfg.DEVICE)
 
@@ -228,9 +256,15 @@ def train_week(cfg, week_dir, label_indices_mapping, num_classes, override=False
         # shared stats — used only for the DANN no-normalization CONTRAST experiment
         # (shows the domain classifier separates weeks via raw input-scale differences,
         # a normalization artifact, not real covariate drift). NOT a valid benchmark.
-        normalization_stats_path = None if disable_normalization else week_dir.parent / 'normalization_stats.npz'
+        # CESNET_NORM_STATS env var overrides the shared-stats filename (relative to
+        # the dataset root) so the clip+mask normfix stats can be used without touching
+        # the default path. Default = 'normalization_stats.npz' (byte-unchanged).
+        _stats_name = os.environ.get('CESNET_NORM_STATS', 'normalization_stats.npz')
+        normalization_stats_path = None if disable_normalization else week_dir.parent / _stats_name
         if disable_normalization:
             print("  [no_normalization] shared input normalization DISABLED (contrast run)")
+        else:
+            print(f"  [normalization] using shared stats: {normalization_stats_path}")
         train_loader = create_parquet_loader(
             parquet_files=[train_path],
             label_mapping=label_indices_mapping,
@@ -294,7 +328,15 @@ def train_week(cfg, week_dir, label_indices_mapping, num_classes, override=False
 
     # Create optimizer and loss
     optimizer = optim.Adam(model.parameters(), lr=cfg.LEARNING_RATE, weight_decay=cfg.WEIGHT_DECAY)
-    criterion = nn.CrossEntropyLoss()
+    # Build the criterion on the FINAL model instance (RPLLoss holds a reference to
+    # model.classifier, so it must bind to the post-sanity-check model).
+    criterion = build_criterion(model)
+    if use_arcface:
+        print(f"Using ArcFace loss (s={arcface_s}, m={arcface_m}) with cosine head")
+    elif use_rpl:
+        print(f"Using RPL loss (lambda={rpl_lambda}, gamma={rpl_gamma}, "
+              f"use_dot={rpl_use_dot}, adversarial={rpl_adversarial}) with "
+              f"reciprocal-point head")
 
     # Create a simple label mapping for visualization (just use indices)
     label_mapping = {i: str(i) for i in range(num_classes)}
@@ -468,15 +510,87 @@ def main():
         help='Use Multimodal_CESNET model with PPI and flowstats instead of flowpic CNN'
     )
     parser.add_argument(
+        '--mlp_shared_size',
+        type=int,
+        default=600,
+        help='Multimodal only: latent (shared-MLP embedding) dimension. Default 600 '
+             '(the published backbone). This is the embedding extracted at inference and '
+             'the input width of the classification head. Used by the latent-dim search.'
+    )
+    parser.add_argument(
         '--skip_sanity_check',
         action='store_true',
         help='Skip the sanity check that runs a synthetic batch through the model before training'
+    )
+    parser.add_argument(
+        '--arcface',
+        action='store_true',
+        help='Multimodal only: train the classifier with ArcFace (additive angular '
+             'margin) loss instead of plain softmax cross-entropy. Replaces the linear '
+             'head with a cosine head; the margin is applied in the loss.'
+    )
+    parser.add_argument(
+        '--arcface_s',
+        type=float,
+        default=30.0,
+        help='ArcFace scale s (default: 30.0)'
+    )
+    parser.add_argument(
+        '--arcface_m',
+        type=float,
+        default=0.5,
+        help='ArcFace angular margin m in radians (default: 0.5)'
+    )
+    parser.add_argument(
+        '--rpl',
+        action='store_true',
+        help='Multimodal only: train the classifier with Reciprocal Point Learning '
+             '(RPL/ARPL) instead of plain softmax cross-entropy. Replaces the linear '
+             'head with a reciprocal-point head whose logits are negative '
+             'reciprocal-point distances; the open-space margin R is applied in the '
+             'RPL loss, reserving an open region beyond R for non-members.'
+    )
+    parser.add_argument(
+        '--rpl_lambda',
+        type=float,
+        default=0.1,
+        help='RPL open-space regularization weight (default: 0.1)'
+    )
+    parser.add_argument(
+        '--rpl_gamma',
+        type=float,
+        default=1.0,
+        help='RPL distance scale gamma (default: 1.0)'
+    )
+    parser.add_argument(
+        '--seed',
+        type=int,
+        default=None,
+        help='Override config.SEED (random init, data shuffle). Default: keep '
+             'config.SEED (42). Used for multi-seed baseline reruns.'
+    )
+    parser.add_argument(
+        '--rpl_no_dot',
+        action='store_true',
+        help='RPL: use pure squared-Euclidean distance to the reciprocal points '
+             '(drop the dot-product open-space term). Default keeps the dot term.'
+    )
+    parser.add_argument(
+        '--rpl_adversarial',
+        action='store_true',
+        help='Use the ARPL adversarial variant: also push each sample away from the '
+             'other classes reciprocal points (hinge inside R), tightening the '
+             'reserved open region (TPAMI 2021).'
     )
 
     args = parser.parse_args()
 
     # Create configuration
     cfg = Config()
+    # Random seed override (default keeps config.SEED). Used for multi-seed
+    # baseline reruns so training-time variance can be reported (Table V).
+    if args.seed is not None:
+        cfg.SEED = args.seed
     # cfg.RESOLUTION = 256  # Force 256x256 flowpics
     cfg.TRAIN_DATA_FRAC = args.train_data_frac
     cfg.VAL_DATA_FRAC = args.val_data_frac if args.val_data_frac is not None else (args.train_data_frac * args.train_per_epoch_data_frac)
@@ -512,6 +626,28 @@ def main():
 
     # Set multimodal flag
     cfg.USE_MULTIMODAL = args.multimodal
+
+    # Latent (shared-MLP embedding) dimension for the multimodal backbone.
+    # Recorded on cfg so it lands in config.json.
+    cfg.MLP_SHARED_SIZE = args.mlp_shared_size
+
+    # ArcFace loss (multimodal only). Recorded on cfg so it lands in config.json.
+    cfg.ARCFACE = args.arcface
+    cfg.ARCFACE_S = args.arcface_s
+    cfg.ARCFACE_M = args.arcface_m
+    if args.arcface and not args.multimodal:
+        raise ValueError("--arcface is only supported with --multimodal")
+
+    # RPL / ARPL loss (multimodal only). Recorded on cfg so it lands in config.json.
+    cfg.RPL = args.rpl
+    cfg.RPL_LAMBDA = args.rpl_lambda
+    cfg.RPL_GAMMA = args.rpl_gamma
+    cfg.RPL_USE_DOT = not args.rpl_no_dot
+    cfg.RPL_ADVERSARIAL = args.rpl_adversarial
+    if args.rpl and not args.multimodal:
+        raise ValueError("--rpl is only supported with --multimodal")
+    if args.rpl and args.arcface:
+        raise ValueError("--rpl and --arcface are mutually exclusive")
 
     # Set sanity check flag
     cfg.RUN_SANITY_CHECK = not args.skip_sanity_check
