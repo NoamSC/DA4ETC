@@ -28,10 +28,12 @@ real = dc['macro_f1s'][m]; feat = dc['corrected_f1s'][m]; lab = dc['synthetic_f1
 # ---------- bottom panel: MEDIC-narrow (BBSE K=2) + wide/static/retrain ----------
 narrow = json.load(open(ROOT / 'results/critics_repro/w1_bbse_narrow_K2_repro.json'))['per_week']['medic']
 famj = json.load(open(ROOT / 'results/critics_repro/medic_fullrlls_maintenance_w1_K2_repro.json'))['per_week']
+# MEDIC-wide (shipped) = ∝ BBSE-estimated distribution (flat_bbse_pred), not uniform 'flat'
+wide_bbse = json.load(open(ROOT / 'results/critics_repro/w1_wide_bbse_repro.json'))['per_week']
 jc = lambda src, k: {int(w): src[k][w] for w in src[k]} if k in src else {int(w): src[w] for w in src}
 canon = {'Static model': jc(famj, 'deployed'),
          'MEDIC-narrow (ours)': {int(w): narrow[w] for w in narrow},
-         'MEDIC-wide (ours)': jc(famj, 'flat'),
+         'MEDIC-wide (ours)': {int(w): wide_bbse[w] for w in wide_bbse},
          'Retrain weekly': jc(famj, 'retrain')}
 
 
