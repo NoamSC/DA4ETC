@@ -40,6 +40,8 @@ export REPAIR_INF_DIR="$INFDIR"
 export JR_REF_WEEK=16
 export JR_PANEL="$PWD/figs_repro/isolation_scores_cache.npz"
 export MEDIC_EST_CACHE="$PWD/figs_repro/estimator_variants_cache.npz"
+# Oracle from the NEW-backbone weekly-retrain diagonal, NOT the old-backbone default.
+export RETRAIN_DIR=results/inference_repro/weekly_retrain_diagonal
 $PYTHON scripts/analysis/medic_fullrlls_maintenance.py --tag w16 --out_suffix _repro --n_jobs 16
 
 echo "=== done: figs_repro/estimator_variants_cache.npz + results/critics/medic_fullrlls_maintenance_w16_repro.json ==="

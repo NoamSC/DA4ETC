@@ -22,8 +22,13 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
+import os as _os
 ROOT = Path('/home/anatbr/students/noamshakedc/da4etc')
-VAN = ROOT / 'results/inference_auditfix/week_16_vanilla_bs64'
+# Env-overridable so new-backbone builds use the repro vanilla + oracle dirs.
+_VAN_DIR = _os.environ.get('VAN_DIR', 'results/inference_auditfix/week_16_vanilla_bs64')
+_RT_DIR = _os.environ.get('RETRAIN_DIR', 'results/inference/weekly_retrain_diagonal')
+_RT_FWD = _os.environ.get('RETRAIN_FWD_DIR', 'results/inference/retrain_w42_fwd')
+VAN = ROOT / _VAN_DIR
 N = 180
 WEEKS = list(range(17, 53))
 FQ = [w for w in WEEKS if w >= 41]
@@ -87,7 +92,7 @@ def curve_log(pat):
 
 
 def sixmonth(froz, diag):
-    fwd, _ = curve_dir('results/inference/retrain_w42_fwd')
+    fwd, _ = curve_dir(_RT_FWD)
     return {w: (froz[w] if w < RETRAIN_WK else
                 diag.get(w, np.nan) if w == RETRAIN_WK else
                 fwd.get(w, np.nan)) for w in WEEKS}
@@ -95,8 +100,8 @@ def sixmonth(froz, diag):
 
 def main():
     allnotes = {}
-    froz, allnotes['untouched'] = curve_dir('results/inference_auditfix/week_16_vanilla_bs64')
-    rt, allnotes['retrain'] = curve_dir('results/inference/weekly_retrain_diagonal')
+    froz, allnotes['untouched'] = curve_dir(_VAN_DIR)
+    rt, allnotes['retrain'] = curve_dir(_RT_DIR)
     dann, allnotes['dann'] = curve_dir('results/inference/dann_fwd_w16_diagonal')
     cotta, allnotes['cotta'] = curve_dir('results/inference_auditfix/week_16_cotta_bs256')
     rt26 = sixmonth(froz, rt)

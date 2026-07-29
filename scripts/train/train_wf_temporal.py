@@ -85,6 +85,9 @@ def main():
     ap.add_argument("--lambda_dann", type=float, default=0.0)
     ap.add_argument("--grl_gamma", type=float, default=10.0)
     ap.add_argument("--seq_len", type=int, default=5000)
+    ap.add_argument("--cache", default=None,
+                    help="override the input cache dir (e.g. the clip+mask normfix cache). "
+                         "Default: /home/anatbr/dataset/wf_temporal/cache")
     ap.add_argument("--out", required=True)
     ap.add_argument("--dump_val_npz", default=None,
                     help="after training, save best-model preds on the val/held-out set here "
@@ -94,6 +97,11 @@ def main():
                          "(used for transductive DANN eval on the target day)")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
+
+    if args.cache:
+        global CACHE
+        CACHE = _Path(args.cache)
+        print(f"using cache dir: {CACHE}")
 
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")

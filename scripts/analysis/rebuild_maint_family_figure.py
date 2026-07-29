@@ -9,7 +9,7 @@ results/critics/medic_fullrlls_maintenance_w16.json, and 'Flat weekly labeling'
 legend label ('Untouched model' to pixel-verify against the current PNG, then
 'Static model' for the final), argv[2] the output png path.
 """
-import sys, json, importlib.util
+import sys, os, json, importlib.util
 from pathlib import Path
 import numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
@@ -21,10 +21,10 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else str(ROOT / 'figs/repair/fig_maintena
 spec = importlib.util.spec_from_file_location('fmp2', ROOT / 'scripts/analysis/fig_maintenance_p2.py')
 fmp2 = importlib.util.module_from_spec(spec); spec.loader.exec_module(fmp2)  # defines helpers only
 
-froz, _ = fmp2.curve_dir('results/inference_auditfix/week_16_vanilla_bs64')
-rt, _ = fmp2.curve_dir('results/inference/weekly_retrain_diagonal')
-dann, _ = fmp2.curve_dir('results/inference/dann_fwd_w16_diagonal')
-cotta, _ = fmp2.curve_dir('results/inference_auditfix/week_16_cotta_bs256')
+froz, _ = fmp2.curve_dir(os.environ.get('VAN_DIR','results/inference_auditfix/week_16_vanilla_bs64'))
+rt, _ = fmp2.curve_dir(os.environ.get('RETRAIN_DIR','results/inference/weekly_retrain_diagonal'))
+dann, _ = fmp2.curve_dir(os.environ.get('DANN_DIR','results/inference/dann_fwd_w16_diagonal'))
+cotta, _ = fmp2.curve_dir(os.environ.get('COTTA_DIR','results/inference_auditfix/week_16_cotta_bs256'))
 rt26 = fmp2.sixmonth(froz, rt)
 flat, _ = fmp2.curve_dir('results/inference/baseline_flat_bankrefit_w16_sel42', 'labeled_mask')
 selftr, _ = fmp2.curve_dir('results/inference/baseline_netttt_st_w16')

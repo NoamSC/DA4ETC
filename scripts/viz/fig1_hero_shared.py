@@ -37,13 +37,17 @@ FIGS = ROOT / _os.environ.get('TSNE_OUT', 'figs')
 SEED = 42
 SOURCE_WEEK = 16
 
-# featured applications (id -> name, output stem) and their approximate jump week
+# featured applications (id -> name, output stem) and their approximate jump week.
+# Panel (a) is a STABLE application (microsoft-diagnostic, FQ ~= its source-week
+# F1): its week-coloured flows stay in one region, so the pre/post centroids
+# overlap - the contrast case for the three jumping applications (b,c,d).
 PANELS = [
+    (99, 'microsoft-diagnostic', 'tsne_temporal_w16_16to52_099_microsoft-diagnostic_v2', 34),
     (57, 'eset-edtd', 'tsne_temporal_w16_16to52_057_eset-edtd_v2', 17),
     (49, 'docker-registry', 'tsne_temporal_w16_16to52_049_docker-registry_v2', 27),
     (56, 'eset-edf', 'tsne_temporal_w16_16to52_056_eset-edf_v2', 34),
 ]
-PANEL_A_STEM = 'tsne_background_w16_16to52_week16_byclass_v2'
+PANEL_A_STEM = 'tsne_background_w16_16to52_week16_byclass_v2'  # legacy, no longer emitted
 
 GREY = '#d2d2d6'
 
@@ -98,37 +102,10 @@ def main():
             s.set_color('#999')
             s.set_linewidth(0.8)
 
-    # ---------------- Panel (a): restyled per-application separation ----------
-    # Use ONLY reference-week points coloured by application (clean regions),
-    # all other-week points as a faint grey context behind. Small alpha-blended
-    # points, one colour per application, cluster-ordered palette so adjacent
-    # regions get well-separated hues; no legend, no on-plot text.
-    src = week == SOURCE_WEEK
-    src_app = app[src]
-    uniq = np.unique(src_app)
+    # Panel (a) is now a stable-application temporal panel (see PANELS[0]); the
+    # legacy by-class separation map is no longer emitted.
 
-    # order applications by their reference-week centroid angle so the palette
-    # walks around the map -> neighbouring regions get distinct hues
-    ang = {}
-    cx, cy = xy[src, 0].mean(), xy[src, 1].mean()
-    for c in uniq:
-        mm = src_app == c
-        ang[c] = np.arctan2(xy[src][mm, 1].mean() - cy, xy[src][mm, 0].mean() - cx)
-    order = sorted(uniq, key=lambda c: ang[c])
-    pal = glasbey_like(len(uniq))
-    cmap = {c: pal[i] for i, c in enumerate(order)}
-
-    fig, ax = plt.subplots(figsize=FIGSIZE)
-    ax.scatter(xy[~src, 0], xy[~src, 1], s=3, c=GREY, alpha=0.30,
-               linewidths=0, zorder=1, rasterized=True)
-    ax.scatter(xy[src, 0], xy[src, 1], s=7,
-               c=[cmap[c] for c in src_app], alpha=0.75, linewidths=0,
-               zorder=3, rasterized=True)
-    frame(ax)
-    fig.tight_layout()
-    _save(fig, PANEL_A_STEM)
-
-    # ---------------- Panels (b,c,d): per-application temporal jump -----------
+    # ---------------- Panels (a,b,c,d): per-application temporal jump ----------
     norm = plt.Normalize(week.min(), week.max())
     for cid, cname, stem, jw in PANELS:
         m = app == cid
@@ -162,8 +139,30 @@ def main():
             ax.scatter(*c_late, marker='s', s=170, facecolor='none',
                        edgecolor='black', linewidths=0.9, zorder=6)
         frame(ax)
+        # NO per-panel colorbar: a single shared horizontal colorbar is emitted
+        # separately (tsne_hero_colorbar_v2) and placed once under the 2x2 grid.
         fig.tight_layout()
         _save(fig, stem)
+
+    # ---------------- one shared horizontal colorbar for the whole figure ------
+    # Same viridis mapping as the panels, displayed as weeks-since-retrain
+    # (0 at the reference/retrain week -> whi-wlo at year end).
+    import matplotlib as mpl
+    wlo, whi = int(week.min()), int(week.max())
+    span = whi - wlo
+    cbfig, cbax = plt.subplots(figsize=(6, 0.4))
+    cb = mpl.colorbar.ColorbarBase(
+        cbax, cmap=plt.get_cmap('viridis'),
+        norm=plt.Normalize(0, span), orientation='horizontal',
+        ticks=[0, span // 2, span])
+    cb.set_label('time since retrain [weeks]', fontsize=11)
+    cb.ax.tick_params(labelsize=10, width=0.6, length=2.5)
+    cb.outline.set_linewidth(0.6)
+    for ext in ('png', 'pdf'):
+        cbfig.savefig(FIGS / f'tsne_hero_colorbar_v2.{ext}', dpi=350,
+                      bbox_inches='tight', facecolor='white')
+    plt.close(cbfig)
+    print(f'  saved -> {FIGS}/tsne_hero_colorbar_v2.png|pdf', flush=True)
 
     print('done', flush=True)
 

@@ -49,7 +49,8 @@ REGIMES = {
                 est='figs/isolation/estimator_variants_cache.npz',
                 cost='results/labeling_cost/labeling_cost_per_year_w1.json'),
 }
-RETRAIN_DIR = 'results/inference/weekly_retrain_diagonal'
+import os as _os
+RETRAIN_DIR = _os.environ.get('RETRAIN_DIR', 'results/inference/weekly_retrain_diagonal')
 FULL_RETRAIN = 46_000 * 180          # 8.28M labels for one all-180 retrain (repo const)
 BUDGET = 900                         # flat random buys / week (repair_core.BUDGET)
 N = 180

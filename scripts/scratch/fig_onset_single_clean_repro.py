@@ -49,7 +49,7 @@ def build_drift():
     ci = {c: i for i, c in enumerate(classes)}
     D = np.full((len(classes), len(weeks)), np.nan)
     for j, f in enumerate(fwd):
-        for c, v in centroids(f).items():
+        for c, v in centroids(f, stat='median').items():
             if c in ref:
                 D[ci[c], j] = np.linalg.norm(v - ref[c])
     keep = np.isfinite(D).sum(1) >= MIN_WEEKS
@@ -88,9 +88,9 @@ def main():
     xt_idx = list(range(0, len(weeks), 6))
     xt_lab = [str(i) for i in xt_idx]          # reindexed: first eval week = 0
 
-    plt.rcParams.update({'font.size': 10})
-    # Match original fig_drift_onset_single_big.png aspect (1037x876 px, ~1.18 w/h)
-    fig, ax = plt.subplots(figsize=(3.6, 2.25))
+    # Default matplotlib font + figure size (was forcing font.size 10 on a small
+    # 3.6x2.25 canvas, which made the axis text look oversized).
+    fig, ax = plt.subplots()
 
     rm = np.nanmax(D, 1, keepdims=True)
     rm[rm == 0] = 1
@@ -108,8 +108,7 @@ def main():
     ax.set_xticks(xt_idx)
     ax.set_xticklabels(xt_lab)
     cb = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03)
-    cb.set_label('normalized embedding drift', fontsize=8)
-    cb.ax.tick_params(labelsize=7)
+    cb.set_label('normalized embedding drift')
 
     fig.tight_layout()
 

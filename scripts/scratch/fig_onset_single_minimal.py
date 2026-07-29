@@ -106,7 +106,7 @@ def main():
     ax.set_ylabel('application')
 
     cb = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03)
-    cb.set_label('embedding drift', fontsize=9)
+    cb.set_label('normalized median-embedding drift', fontsize=8)
     cb.ax.tick_params(labelsize=8)
 
     fig.tight_layout()

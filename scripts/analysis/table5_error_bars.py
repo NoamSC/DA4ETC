@@ -32,8 +32,22 @@ from pathlib import Path
 
 import numpy as np
 
+import os as _os
 ROOT = Path('/home/anatbr/students/noamshakedc/da4etc')
-VAN = ROOT / 'results/inference_auditfix/week_16_vanilla_bs64'
+VAN = ROOT / _os.environ.get('VAN_DIR', 'results/inference_auditfix/week_16_vanilla_bs64')
+# Oracle dirs env-overridable so tab III error bars use the NEW-backbone diagonal.
+_RT_DIR = _os.environ.get('RETRAIN_DIR', 'results/inference/weekly_retrain_diagonal')
+_RT_FWD = _os.environ.get('RETRAIN_FWD_DIR', 'results/inference/retrain_w42_fwd')
+# Baseline npz dirs + medic seed inputs + output, all env-overridable so a repro
+# run reads/writes ONLY the repro namespace (results/critics_repro/**).
+_COTTA_DIR = _os.environ.get('COTTA_DIR', 'results/inference_auditfix/week_16_cotta_bs256')
+_DANN_DIR = _os.environ.get('DANN_DIR', 'results/inference/dann_fwd_w16_diagonal')
+_ST_DIR = _os.environ.get('ST_DIR', 'results/inference/baseline_netttt_st_w16')
+_DE_DIR = _os.environ.get('DE_DIR', 'results/inference/baseline_droidevolver_w16')
+_UA_DIR = _os.environ.get('UNIALIGN_DIR', 'results/inference/baseline_unialign_w16')
+_SEED_DIR = _os.environ.get('MEDIC_SEED_DIR', 'results/critics')
+_PREDS_NPZ = _os.environ.get('TABLE5_PREDS_NPZ', 'results/critics/table5_preds_w16_seed42.npz')
+_OUT_JSON = _os.environ.get('TABLE5_OUT_JSON', 'results/critics/table5_error_bars.json')
 N = 180
 WEEKS = list(range(17, 53))
 FQ = [w for w in WEEKS if w >= 41]
@@ -93,8 +107,8 @@ def rows_dir(dirname, holdout_key=None, weeks=WEEKS):
 
 def sixmonth_rows(froz_rows):
     """6-month retrain: <42 frozen, ==42 weekly-diagonal, >42 fwd-from-42."""
-    diag = rows_dir('results/inference/weekly_retrain_diagonal')
-    fwd = rows_dir('results/inference/retrain_w42_fwd')
+    diag = rows_dir(_RT_DIR)
+    fwd = rows_dir(_RT_FWD)
     out = {}
     for w in WEEKS:
         if w < RETRAIN_WK:
@@ -146,7 +160,7 @@ def seed_std():
     """seed std for medic (narrow) + flat (wide) from the 5 seed JSONs."""
     acc = {'medic': {'whole': [], 'fq': []}, 'flat': {'whole': [], 'fq': []}}
     for s in (1, 2, 3, 4, 42):
-        d = json.load(open(ROOT / f'results/critics/medic_fullrlls_maintenance_w16_seed{s}.json'))
+        d = json.load(open(ROOT / _SEED_DIR / f'medic_fullrlls_maintenance_w16_seed{s}.json'))
         for arm in acc:
             acc[arm]['whole'].append(d['summary'][arm]['whole'])
             acc[arm]['fq'].append(d['summary'][arm]['final_quarter'])
@@ -160,19 +174,19 @@ def seed_std():
 
 
 def main():
-    froz = rows_dir('results/inference_auditfix/week_16_vanilla_bs64')
+    froz = rows_dir(str(VAN.relative_to(ROOT)))
     results = {}
 
     # frozen-npz rows
     npz_rows = {
         'Untouched model': froz,
-        'CoTTA': rows_dir('results/inference_auditfix/week_16_cotta_bs256'),
-        'DANN': rows_dir('results/inference/dann_fwd_w16_diagonal'),
-        'Self-training': rows_dir('results/inference/baseline_netttt_st_w16'),
-        'DroidEvolver++': rows_dir('results/inference/baseline_droidevolver_w16'),
-        'UniAlign': rows_dir('results/inference/baseline_unialign_w16'),
+        'CoTTA': rows_dir(_COTTA_DIR),
+        'DANN': rows_dir(_DANN_DIR),
+        'Self-training': rows_dir(_ST_DIR),
+        'DroidEvolver++': rows_dir(_DE_DIR),
+        'UniAlign': rows_dir(_UA_DIR),
         'Retrain every 6 months': sixmonth_rows(froz),
-        'Retrain weekly': rows_dir('results/inference/weekly_retrain_diagonal'),
+        'Retrain weekly': rows_dir(_RT_DIR),
     }
     for name, rows in npz_rows.items():
         if len(rows) >= 30:
@@ -183,7 +197,7 @@ def main():
             print(f"[skip] {name}: only {len(rows)} weeks", flush=True)
 
     # medic + flat (per-flow preds from the seed-42 dump)
-    pred_npz = ROOT / 'results/critics/table5_preds_w16_seed42.npz'
+    pred_npz = ROOT / _PREDS_NPZ
     if pred_npz.exists():
         medic, flat = medic_flat_rows(pred_npz)
         for name, rows in (('MEDIC-narrow (ours)', medic), ('MEDIC-wide (ours)', flat)):
@@ -196,7 +210,7 @@ def main():
     ss = seed_std()
     results['_seed_std'] = {'MEDIC-narrow (ours)': ss['medic'], 'MEDIC-wide (ours)': ss['flat']}
 
-    out = ROOT / 'results/critics/table5_error_bars.json'
+    out = ROOT / _OUT_JSON
     json.dump({'B': B, 'eval_bootstrap': {k: v for k, v in results.items() if not k.startswith('_')},
                'seed_std': results['_seed_std'],
                'note': 'eval_bootstrap = per-row flow resampling (B=%d); seed_std = 5 seeds {1,2,3,4,42} of the full-RLLS medic/flat arms' % B},
