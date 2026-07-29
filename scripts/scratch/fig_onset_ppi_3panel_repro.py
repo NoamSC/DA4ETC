@@ -92,9 +92,10 @@ def main():
     xt_idx = list(range(0, len(weeks), 6)); xt_lab = [str(i) for i in xt_idx]
     oo = onset.astype(float); yv = np.arange(n_rows); ok = oo < len(weeks)
 
-    panels = [(rownorm(D), 'normalized embedding drift', plt.cm.YlOrRd),
-              (globalnorm(PS), '$\\Delta$ mean packet size (global scale)', plt.cm.YlGnBu),
-              (globalnorm(IAT), '$\\Delta$ mean inter-arrival time (global scale)', plt.cm.PuRd)]
+    CMAP = plt.cm.YlOrRd     # same palette across all three panels
+    panels = [(rownorm(D), 'normalized embedding drift', CMAP),
+              (globalnorm(PS), '$\\Delta$ mean packet size (global scale)', CMAP),
+              (globalnorm(IAT), '$\\Delta$ mean inter-arrival time (global scale)', CMAP)]
     titles = ['(a) embedding', '(b) mean packet size', '(c) inter-arrival time']
 
     fig, axes = plt.subplots(1, 3, figsize=(9.2, 3.6), sharey=True)
