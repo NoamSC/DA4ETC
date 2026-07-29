@@ -83,22 +83,22 @@ def main():
     order = np.argsort(onset, kind='stable')
     D = D[order]; onset = onset[order]; kept = kept[order]
 
-    ppi = np.load(ROOT / 'results/critics_repro/onset_ppi_features_repro.npz')
-    wall = ppi['weeks']
-    PS = feature_drift(ppi['ps_mat'], wall, weeks, kept)
-    IAT = feature_drift(ppi['iat_mat'], wall, weeks, kept)
+    z = np.load(ROOT / 'results/critics_repro/onset_feat25_repro.npz', allow_pickle=True)
+    wall = z['weeks']
+    PS = feature_drift(z['m0'], wall, weeks, kept)      # mean packet size
+    LEN = feature_drift(z['m14'], wall, weeks, kept)    # PPI_LEN (number of packets)
 
     n_rows = D.shape[0]
     xt_idx = list(range(0, len(weeks), 6)); xt_lab = [str(i) for i in xt_idx]
     oo = onset.astype(float); yv = np.arange(n_rows); ok = oo < len(weeks)
 
     CMAP = plt.cm.YlOrRd     # same palette across all three panels
-    panels = [(rownorm(D), 'normalized embedding drift', CMAP),
-              (globalnorm(PS), '$\\Delta$ mean packet size (global scale)', CMAP),
-              (globalnorm(IAT), '$\\Delta$ mean inter-arrival time (global scale)', CMAP)]
-    titles = ['(a) embedding', '(b) mean packet size', '(c) inter-arrival time']
+    panels = [(rownorm(D), 'norm. embedding drift', CMAP),
+              (rownorm(PS), 'norm. $\\Delta$ mean packet size', CMAP),
+              (rownorm(LEN), 'norm. $\\Delta$ number of packets', CMAP)]
+    titles = ['(a) embedding', '(b) mean packet size', '(c) number of packets']
 
-    fig, axes = plt.subplots(1, 3, figsize=(9.2, 3.6), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.8), sharey=True)
     for ax, (M, cblab, cmap), title in zip(axes, panels, titles):
         cm = cmap.copy(); cm.set_bad('white')
         im = ax.imshow(M, aspect='auto', cmap=cm, vmin=0, vmax=1, interpolation='nearest')
@@ -114,7 +114,7 @@ def main():
     fig.savefig(out, dpi=200, bbox_inches='tight'); fig.savefig(str(out).replace('.png', '.pdf'), bbox_inches='tight')
     shutil.copy(out, ROOT / 'paper/figs/fig_drift_onset_single_big.png')
     print('saved 3-panel', out, '+ copied to paper/figs/')
-    for name, M in (('embedding', D), ('mean_pkt_size', PS), ('mean_iat', IAT)):
+    for name, M in (('embedding', D), ('mean_pkt_size', PS), ('num_packets', LEN)):
         frac = np.isfinite(M).any(1).mean()
         print(f'  {name}: rows_with_data={100*frac:.0f}%')
 

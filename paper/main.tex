@@ -128,6 +128,21 @@ We make three main contributions:
 \end{enumerate}
 
 \begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{fig_drift_onset_single_big.png}
+\caption{\textbf{Discrete and asynchronous drift, in the embedding and in the
+raw flow features.} Each row is one application; rows are sorted by the
+embedding jump week and share that order across all three panels. (a)~embedding
+drift: distance from the application's reference-week position. (b)~change in
+mean packet size and (c)~change in the number of packets, computed from the
+raw per-packet sequences as the absolute deviation from the reference week.
+All normalized per application (pale $=$ near, dark $=$ far); black dots mark
+the embedding jump week. The same discrete jumps appear in the raw features,
+confirming the drift is a genuine feature shift rather than an artifact of the
+learned representation.}
+\label{fig:onset}
+\end{figure}
+
+\begin{figure}[t]\centering
 \begin{minipage}[t]{0.48\columnwidth}\centering
 \footnotesize\textbf{(a) microsoft-diagnostic, FQ 0.99}\\[1pt]
 \includegraphics[width=\linewidth]{tsne_temporal_w16_16to52_099_microsoft-diagnostic_v2.png}
@@ -252,10 +267,13 @@ distribution.
 
 \subsection{Datasets}
 \label{sec:setting}
-We study CESNET-TLS-Year22 \cite{hynek2024cesnet}, a year of TLS traffic from
-a national 100\,Gbps backbone, published as 53 weekly snapshots spanning 180
-applications. Each application is a distinct web service identified by its TLS
-server name, and the 180 services span 24 categories of consumer and enterprise
+We study CESNET-TLS-Year22 \cite{hynek2024cesnet}, TLS traffic from
+a national 100\,Gbps backbone spanning 180 applications. From its weekly
+snapshots we use weeks~16 through~52, omitting the earlier weeks, which contain
+the dataset's one documented measurement artifact (Appendix~\ref{app:week10}). Each application is a distinct
+web service identified by its TLS server name (such as Microsoft, Google,
+Facebook, and Dropbox services, and antivirus telemetry from ESET and Avast),
+and the 180 services span 24 categories of consumer and enterprise
 traffic. Together they cover about 45\% of the backbone's TLS traffic, from
 high-volume services down to rarely seen ones. To counter the heavy per-application volume skew of backbone traffic, the dataset flattens the application distribution at collection time, sampling high-volume applications far more sparsely than rare ones so that under-represented applications are effectively upweighted.
 Our main classifier is the dataset authors' multimodal
@@ -267,16 +285,10 @@ field's canonical classifier on its own dataset rather than an artifact of the
 architecture}. Since MEDIC only reads the model's outputs and refits its
 final layer, the specific choice does not matter, as the website-fingerprinting
 experiment on a different classifier confirms (Sec.~\ref{sec:res_wf}). We train
-it on week~16 of the dataset, the \emph{reference week}. The model reaches macro-$F_1$
-0.933 on that week\footnote{Macro-$F_1$ is the mean of each application's $F_1$ (the harmonic mean of its recall and precision), so every
-application weights equally regardless of its relative volume. We use it, rather than accuracy, because being correct on \emph{all} applications matters, not just
-the common high-volume ones.}.
+it on the first week of this window, which we call the \emph{reference week}. The model reaches macro-$F_1$
+0.933 on that week\footnote{Macro-$F_1$ is the mean of each application's $F_1$, the harmonic mean of its recall and precision; we report it so that every application weighs equally regardless of its volume.}.
 We evaluate it on each of
 the 36 following weeks.
-The reference week is chosen so that the weeks after
-it contain no documented measurement artifacts; the dataset's one such
-artifact, which falls elsewhere in the year, is analyzed separately in
-Appendix~\ref{app:week10}.
 
 \textbf{We choose this dataset} because observing drift over time requires
 traffic that is real, labeled per application, and long-horizon. To our knowledge,
@@ -309,13 +321,14 @@ Testbed app sets \cite{draper2016iscxvpn,aceto2019mirage,heng2021utmobile} & hr-
 \end{tabular}}
 \end{table}
 
-\subsection{Drift Is Discrete and Per-Application}
+\subsection{Characterizing Per-Application Drift}
 \label{sec:anatomy}
 Fig.~\ref{fig:onset} decomposes the static model's smooth decline in
 macro-$F_1$ over time per application. It tracks each application's
 median embedding in the multimodal model's feature space relative to the reference week. We can see that this point stays
 near its reference (initial) position for weeks, then abruptly moves to a new region and
-stays there. The jumps are asynchronous, occurring in different weeks for
+stays there. We call this abrupt, once-and-for-all move a \emph{jump}, and the
+week in which it occurs the application's \emph{drift point}. These jumps are asynchronous, occurring in different weeks for
 different applications (Fig.~\ref{fig:hero}, which preserves local
 neighborhoods rather than distances and so is meant mostly for intuition; the
 quantitative evidence for these jumps is the embedding-drift measurement of
@@ -338,21 +351,6 @@ step-carried mass at $76\%$ ($95\%$ CI $68$--$83\%$).}), and
 the steps carry about 76\% of the lost macro-$F_1$.\footnote{This is insensitive to how a degraded application is
 defined: as the $F_1$-drop cutoff varies over 0.10, 0.15, 0.20, and 0.25, the
 step-carried mass holds to $76.5\%\pm0.3$ (range $76.2$--$76.9\%$).}
-
-\begin{figure*}[t]\centering
-\includegraphics[width=\linewidth]{fig_drift_onset_single_big.png}
-\caption{\textbf{Discrete and asynchronous drift, in the embedding and in the
-raw flow features.} Each row is one application; rows are sorted by the
-embedding jump week and share that order across all three panels. (a)~embedding
-drift: distance from the application's reference-week position. (b)~change in
-mean packet size and (c)~change in mean inter-arrival time, computed from the
-raw per-packet sequences as the absolute deviation from the reference week.
-All normalized per application (pale $=$ near, dark $=$ far); black dots mark
-the embedding jump week. The same discrete jumps appear in the raw features,
-confirming the drift is a genuine feature shift rather than an artifact of the
-learned representation.}
-\label{fig:onset}
-\end{figure*}
 
 \begin{figure}[t]\centering
 \includegraphics[width=\linewidth]{fig_step_vs_ramp.png}
@@ -399,12 +397,14 @@ robustness we measure; whether a model trained on the raw distribution would
 respond differently we leave open.
 
 \begin{figure}[t]\centering
-\includegraphics[width=0.92\linewidth]{fig_combined_penalties_ref16_feature_v2.png}
+\includegraphics[width=0.92\linewidth]{fig_combined_penalties_ref16_f1acc_v2.png}
 \caption{\textbf{Attributing the degradation into feature and
-application-distribution components} (macro-$F_1$). Only the feature-only
-curve follows the real degradation; see Sec.~\ref{sec:decompose}. The
-$10^4\times$ curve is synthetic, an artificial amplification of the
-application-distribution shift far beyond the observed range.}
+application-distribution components}, shown for both macro-$F_1$ (top) and
+accuracy (bottom). In both metrics only the feature-only curve follows the real
+degradation, while the application-distribution-only curve stays flat; see
+Sec.~\ref{sec:decompose}. The $10^4\times$ curve is synthetic, an artificial
+amplification of the application-distribution shift far beyond the observed
+range.}
 \label{fig:decomp}
 \end{figure}
 
@@ -541,7 +541,7 @@ traffic can still perturb $\hat\pi_t$, and through it the residuals of
 healthy applications; Appendix~\ref{app:detection} characterizes the
 resulting false flags.
 
-An application is flagged (identified) as drifted when its residual crosses a threshold
+An application is \emph{flagged} as drifted when its residual crosses a threshold
 (threshold calibration in Appendix~\ref{app:detection}). Flags are re-evaluated each
 week: a flag stands while the residual stays high and clears once it falls back,
 while the flows it acquired remain available to every later refit.
