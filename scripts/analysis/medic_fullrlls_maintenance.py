@@ -57,7 +57,7 @@ from joblib import Parallel, delayed           # noqa: E402
 
 N = rc.N_CLASSES; REF = rc.REF_WEEK; FQ = rc.FQ_START; THR = rc.THR; NMIN = rc.N_MIN
 CLS = np.arange(N)
-RETRAIN_DIR = 'results/inference/weekly_retrain_diagonal'  # regime-independent oracle
+RETRAIN_DIR = os.environ.get('RETRAIN_DIR', 'results/inference/weekly_retrain_diagonal')  # regime-independent oracle; env-overridable so repro uses the NEW-backbone diagonal
 
 
 # --------------------------------------------------------------------------- #
@@ -196,6 +196,10 @@ def main():
                     help='reseed the buy/bank sampling for BOTH prep_targeted '
                          '(seed=) and prep_flat (sel_seed=). Default == SEL_SEED '
                          '(42) so the anchor stays bit-identical.')
+    ap.add_argument('--K', type=int, default=None,
+                    help='paid shots per flagged (class,week) for MEDIC-narrow. '
+                         'Default None keeps repair_core.K (10). Set to reposition '
+                         'the narrow operating point (e.g. 2 for the scarce regime).')
     ap.add_argument('--tau_labelfree', type=float, default=None,
                     help='EXPERIMENT B: substitute a LABEL-FREE detection '
                          'threshold (on the RLLS statistic R_rlls) for the '
@@ -228,6 +232,10 @@ def main():
                          'eval set can be bootstrapped. Scalars are unchanged; '
                          'writes results/critics/table5_preds_{tag}_seed{seed}.npz.')
     args = ap.parse_args()
+
+    if args.K is not None:
+        rc.K = args.K
+        print(f'[cfg] MEDIC-narrow K overridden to {rc.K} shots/flag', flush=True)
 
     if args.combine:
         combine_figure()
@@ -296,7 +304,7 @@ def main():
     # ---- MEDIC (full-RLLS): targeted bank + RLLS flags + RLLS prior -------- #
     t0 = time.time()
     mpacks = [pack_of(rc.prep_targeted(rpanel, w, ctx['bank_f'], ctx['bank_idx'],
-                                       ctx['src_by_class'], seed=args.seed,
+                                       ctx['src_by_class'], K=rc.K, seed=args.seed,
                                        noise_cfg=noise_cfg))
               for w in weeks]
     mres = Parallel(n_jobs=args.n_jobs, backend='loky')(
