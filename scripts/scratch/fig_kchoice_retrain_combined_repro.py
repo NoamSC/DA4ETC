@@ -3,7 +3,7 @@
 the NEW multimodal backbone (clip+mask norm, week-16 source), tau=0.10.
 
 Now plots EVERY Table III maintenance method on the label-budget plane:
-  x = labeled flows per week (LOG scale)
+  x = labeled flows per week (LOG scale)   [YPA=1.0; set 52/180 for labels/app/yr]
   y = final-quarter macro-F1 (all-180 apps)
 
 Reads REPRO-namespace jsons only:
@@ -43,9 +43,10 @@ ROOT = Path('/home/anatbr/students/noamshakedc/da4etc')
 CR = ROOT / 'results/critics_repro'
 FT_CURVE_JSON = CR / 'ft_budget_curve_repro.json'   # if present -> FT becomes a curve
 
-# X-axis convention: convert every weekly-TOTAL labeled-flow count into
-# labels-per-year-per-app (52 weeks/yr amortized over all 180 apps).
-YPA = 52.0 / 180.0
+# X-axis convention: plot the weekly-TOTAL labeled-flow count directly
+# (labeled flows per week). YPA=1.0 keeps the raw per-week counts; set it to
+# 52/180 to amortize into labels-per-app-per-year instead.
+YPA = 1.0
 
 # ---- budget knob (K-crossover), MEDIC per-week budget ---------------------- #
 kc = json.load(open(CR / 'medic_k_crossover.json'))
@@ -98,7 +99,7 @@ LABEL_FREE = [
 ]
 
 # --------------------------------------------------------------------------- #
-fig, ax = plt.subplots(figsize=(5.0, 3.3))
+fig, ax = plt.subplots(figsize=(5.4, 3.7))
 
 # Static reference line
 ax.axhline(UNTOUCHED, color='#c0392b', ls=':', lw=1.2, label=f'Static {UNTOUCHED:.3f}')
@@ -106,14 +107,19 @@ ax.axhline(UNTOUCHED, color='#c0392b', ls=':', lw=1.2, label=f'Static {UNTOUCHED
 # MEDIC family (the budget knob), each on its native labels/week axis
 ax.plot(narrow_x, narrow_y, '-o', color='#145a32', lw=1.6, ms=4, label='MEDIC-narrow (ours)')
 ax.plot(wide_x, wide_y, '-s', color='#16a085', lw=1.4, ms=4, label='MEDIC-wide (ours)')
+# K annotations: staggered offsets (dx_pts, dy_pts, ha) so adjacent labels on
+# the flattening narrow curve (esp. K=10 at x~171 and K=25 at x~370) never touch.
+K_LABEL = {1: 'K=1', 2: 'K=2 (operating)', 5: 'K=5', 10: 'K=10', 25: 'K=25'}
+K_OFF = {1: (-3, 9, 'right'), 2: (-7, 13, 'right'), 5: (0, 9, 'center'),
+         10: (-5, 11, 'right'), 25: (7, 9, 'left')}
 for k, b, yv in zip(narrow_K, narrow_x, narrow_y):
     if k == 2:                                   # operating point (scarce-budget)
         ax.plot([b], [yv], 'o', color='#145a32', ms=9, mfc='none', mew=1.6, zorder=7)
-        ax.annotate(f'K={k} (operating)', (b, yv), textcoords='offset points',
-                    xytext=(4, 8), ha='left', fontsize=6.0, color='#145a32', fontweight='bold')
-    elif k in (1, 10, 25):
-        ax.annotate(f'K={k}', (b, yv), textcoords='offset points', xytext=(0, 6),
-                    ha='center', fontsize=5.6, color='#145a32')
+    if k in K_LABEL:
+        dx, dy, ha = K_OFF[k]
+        ax.annotate(K_LABEL[k], (b, yv), textcoords='offset points', xytext=(dx, dy),
+                    ha=ha, fontsize=6.0 if k == 2 else 5.8, color='#145a32',
+                    fontweight='bold' if k == 2 else 'normal')
 
 # retrain from scratch + full-data oracle endpoint
 ax.plot(rx, ry, '-o', color='#8e44ad', lw=1.8, ms=5, zorder=5, label='Retrain from scratch (weekly)')
@@ -122,7 +128,7 @@ ax.plot([ORACLE_X], [ORACLE_Y], '*', color='#7f8c8d', ms=12, zorder=6,
         label=f'Retrain, full week (oracle) {ORACLE_Y:.3f}')
 for xi, yi, n in zip(rx, ry, Ns):
     if n in (500, 2000):
-        ax.annotate(f'{n * 52:,}/app/yr', (xi, yi), textcoords='offset points', xytext=(3, -11),
+        ax.annotate(f'{n:,}/app/wk', (xi, yi), textcoords='offset points', xytext=(3, -11),
                     ha='left', fontsize=5.6, color='#5b2c6f')
 
 # full-network fine-tune: curve if the sweep json exists, else the budget-matched point
@@ -154,27 +160,34 @@ ax.set_xlim(0.5, ORACLE_X * 3)
 ax.text(STRIP_X, 0.855, '0 labels', ha='center', va='top',
         fontsize=6.0, color='0.35', style='italic')
 
-# markers sit at their true FQ on the x=1 column; text labels get vertically
-# de-collided (many FQ values are within ~0.01 of each other) so they stay legible.
+# markers sit at their true FQ on the x=1 column; the text labels are spread out
+# so they never stack (the six ~0.55-0.64 methods otherwise pile on top of each
+# other). The near-0.6 cluster is spread on a FIXED gap centered on its own mean;
+# any far-below outlier (DroidEvolver++, ~0.15) keeps its true height.
 lf_sorted = sorted(LABEL_FREE, key=lambda t: t[1])
-MIN_GAP = 0.028                                   # min vertical spacing for TEXT (data units)
-text_y = []
-last = -1.0
-for _, fq in lf_sorted:
-    ty = fq if fq - last >= MIN_GAP else last + MIN_GAP
-    text_y.append(ty); last = ty
-for (name, fq), ty in zip(lf_sorted, text_y):
+hi = [(n, fq) for n, fq in lf_sorted if fq >= 0.30]   # the crowded ~0.6 cluster
+lo = [(n, fq) for n, fq in lf_sorted if fq < 0.30]    # isolated low outlier(s)
+GAP = 0.050                                            # vertical text spacing (data units)
+# Park the text block in the EMPTY lower-left quadrant (below the static line and
+# the Prototype diamond at y~0.62) with leader lines up to the true-FQ markers,
+# so the long method names never run into the diamond, the static line, or the
+# MEDIC curves. Markers stay at their real FQ on the x=1 column.
+center = 0.43
+placed = [((n, fq), center + (i - (len(hi) - 1) / 2.0) * GAP)
+          for i, (n, fq) in enumerate(hi)]
+placed += [((n, fq), fq) for n, fq in lo]
+for (name, fq), ty in placed:
     ax.plot([STRIP_X], [fq], 'o', color='0.45', ms=3.2, zorder=4)
     # labels sit to the RIGHT of the x=1 marker, in the empty gap before the
-    # MEDIC curves (~15 labels/yr/app), so they never collide with the y-axis.
-    ax.annotate(f'{name} {fq:.3f}', xy=(STRIP_X, fq), xytext=(STRIP_X * 1.6, ty),
-                ha='left', va='center', fontsize=5.2, color='0.3',
+    # MEDIC curves (~18 labels/yr/app), so they never collide with the y-axis.
+    ax.annotate(f'{name} {fq:.3f}', xy=(STRIP_X, fq), xytext=(STRIP_X * 1.7, ty),
+                ha='left', va='center', fontsize=5.4, color='0.3',
                 arrowprops=dict(arrowstyle='-', color='0.7', lw=0.4,
                                 shrinkA=1.5, shrinkB=1.0))
 # one legend proxy for the whole column
 ax.plot([], [], 'o', color='0.45', ms=3.2, label='label-free (0 labels)')
 
-ax.set_xlabel('Labels per year per app (log scale)')
+ax.set_xlabel('Labeled flows per week (log scale)')
 
 ax.legend(loc='upper center', bbox_to_anchor=(0.5, -0.20), ncol=3,
           frameon=False, handlelength=1.6, columnspacing=1.1, fontsize=6.2)

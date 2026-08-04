@@ -79,31 +79,41 @@ STYLE = {'Retrain weekly': dict(ls='--', color='#95a5a6', lw=1.4),
          'MEDIC-narrow (ours)': dict(ls='-', color='#145a32', lw=2.3, marker='o', ms=3)}
 ORDER = ['Retrain weekly', 'MEDIC-narrow (ours)', 'MEDIC-wide (ours)', 'DANN', 'CoTTA', 'Static model']
 
-fig, (axT, axB) = plt.subplots(2, 1, sharex=True, figsize=(6.6, 6.0),
-                               gridspec_kw=dict(height_ratios=[1.0, 1.12], hspace=0.12))
+# Built at native single-column width so nothing is downscaled in the paper, and
+# both legends live OUTSIDE the axes (above the top panel, below the bottom one)
+# so no legend text ever overlaps the curves.
+fig, (axT, axB) = plt.subplots(2, 1, sharex=True, figsize=(3.5, 4.6),
+                               gridspec_kw=dict(height_ratios=[1.0, 1.08], hspace=0.10))
 axT.axhline(baseline, ls=':', color='0.5', lw=1.2, label='Reference-week $F_1$')
-axT.plot(dw, real, '-o', color='#c0392b', lw=1.8, ms=3, label='Real degradation (both shifts)')
-axT.plot(dw, feat, '--s', color='#2980b9', lw=1.6, ms=3, label='Feature-only')
-axT.plot(dw, lab, '-.^', color='#27ae60', lw=1.6, ms=3, label='Application-distribution only')
+axT.plot(dw, real, '-o', color='#c0392b', lw=1.6, ms=2.5, label='Real (both shifts)')
+axT.plot(dw, feat, '--s', color='#2980b9', lw=1.4, ms=2.5, label='Feature-only')
+axT.plot(dw, lab, '-.^', color='#27ae60', lw=1.4, ms=2.5, label='App.-distribution only')
 axT.set_ylabel('Macro-$F_1$'); axT.grid(alpha=0.3)
-axT.legend(fontsize=7.5, loc='center right', framealpha=0.9)
+axT.legend(fontsize=6.2, loc='lower center', bbox_to_anchor=(0.5, 1.005),
+           ncol=2, frameon=False, handlelength=1.7, columnspacing=1.0,
+           handletextpad=0.5, borderaxespad=0.0)
 
 for name in ORDER:
     c = mcur[name]; ws = sorted(w for w in c if np.isfinite(c[w]))
     if ws:
         axB.plot(ws, [c[w] for w in ws], label=name, **STYLE[name])
 axB.set_ylabel('Macro-$F_1$ (180 applications)'); axB.set_xlabel('Week of 2022'); axB.grid(alpha=0.3)
-axB.legend(fontsize=7.5, loc='lower left', framealpha=0.9, ncol=2)
+axB.legend(fontsize=6.2, loc='upper center', bbox_to_anchor=(0.5, -0.22),
+           ncol=3, frameon=False, handlelength=1.7, columnspacing=1.0,
+           handletextpad=0.5, borderaxespad=0.0)
 for ax in (axT, axB):
     ax.axvline(10, color='0.4', ls=':', lw=1.0)
-axT.annotate('week-10 exporter change', xy=(10, baseline - 0.02), xytext=(13, 0.55),
-             fontsize=7.5, color='0.35', ha='left',
+# annotation parked in the empty mid-band after the drop (curves are either
+# ~0.85 flat or ~0.6 dropped there), so it clears every line
+axT.annotate('week-10\nexporter change', xy=(10, baseline - 0.02), xytext=(15, 0.72),
+             fontsize=6.2, color='0.35', ha='left', va='center',
              arrowprops=dict(arrowstyle='->', color='0.5', lw=0.8))
 axB.set_xlim(1, 53)
 plt.tight_layout()
 outr = ROOT / 'figs_repro/fig_appendixE_week10.png'
 for ext in ('png', 'pdf'):
-    fig.savefig(str(outr).replace('.png', f'.{ext}'), dpi=200 if ext == 'png' else None)
+    fig.savefig(str(outr).replace('.png', f'.{ext}'), dpi=220 if ext == 'png' else None,
+                bbox_inches='tight')
 shutil.copy(outr, ROOT / 'paper/figs/fig_appendixE_week10.png')
 print('saved + copied to paper/figs; baseline', round(baseline, 3))
 for name in ORDER:
