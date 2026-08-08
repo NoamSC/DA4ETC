@@ -25,15 +25,15 @@ dw = wn[m]
 baseline = float(dc['baseline_f1'])
 real = dc['macro_f1s'][m]; feat = dc['corrected_f1s'][m]; lab = dc['synthetic_f1s'][m]
 
-# ---------- bottom panel: MEDIC-narrow (BBSE K=2) + wide/static/retrain ----------
-narrow = json.load(open(ROOT / 'results/critics_repro/w1_bbse_narrow_K2_repro.json'))['per_week']['medic']
+# ---------- bottom panel: MEDIC-narrow (BBSE K=5) + wide/static/retrain ----------
+narrow = json.load(open(ROOT / 'results/critics_repro/w1_bbse_narrow_K5_repro.json'))['per_week']['medic']
 famj = json.load(open(ROOT / 'results/critics_repro/medic_fullrlls_maintenance_w1_K2_repro.json'))['per_week']
 # MEDIC-wide (shipped) = ∝ BBSE-estimated distribution (flat_bbse_pred), not uniform 'flat'
 wide_bbse = json.load(open(ROOT / 'results/critics_repro/w1_wide_bbse_repro.json'))['per_week']
 jc = lambda src, k: {int(w): src[k][w] for w in src[k]} if k in src else {int(w): src[w] for w in src}
 canon = {'Static model': jc(famj, 'deployed'),
-         'MEDIC-narrow (ours)': {int(w): narrow[w] for w in narrow},
-         'MEDIC-wide (ours)': {int(w): wide_bbse[w] for w in wide_bbse},
+         'MEDIC - degraded apps (ours)': {int(w): narrow[w] for w in narrow},
+         'MEDIC - all apps (ours)': {int(w): wide_bbse[w] for w in wide_bbse},
          'Retrain weekly': jc(famj, 'retrain')}
 
 
@@ -75,9 +75,9 @@ STYLE = {'Retrain weekly': dict(ls='--', color='#95a5a6', lw=1.4),
          'DANN': dict(ls='-', color='#2980b9', lw=1.6),
          'CoTTA': dict(ls='-', color='#e67e22', lw=1.3),
          'Static model': dict(ls='-', color='#c0392b', lw=1.9),
-         'MEDIC-wide (ours)': dict(ls='-', color='#16a085', lw=1.8),
-         'MEDIC-narrow (ours)': dict(ls='-', color='#145a32', lw=2.3, marker='o', ms=3)}
-ORDER = ['Retrain weekly', 'MEDIC-narrow (ours)', 'MEDIC-wide (ours)', 'DANN', 'CoTTA', 'Static model']
+         'MEDIC - all apps (ours)': dict(ls='-', color='#16a085', lw=1.8),
+         'MEDIC - degraded apps (ours)': dict(ls='-', color='#145a32', lw=2.3, marker='o', ms=3)}
+ORDER = ['Retrain weekly', 'MEDIC - degraded apps (ours)', 'MEDIC - all apps (ours)', 'DANN', 'CoTTA', 'Static model']
 
 # Built at native single-column width so nothing is downscaled in the paper, and
 # both legends live OUTSIDE the axes (above the top panel, below the bottom one)

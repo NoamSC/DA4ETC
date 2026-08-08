@@ -50,7 +50,7 @@ REF_WEEK = 16
 N_MIN_REGION = 20        # min region rows to score r_corr for a class
 N_MIN = 30               # class-present gate for flagging / eval
 HEAD_CAP = 150           # source rows / class in the bank
-KVAL = 10                # paid shots per flagged (class,week) [narrow]
+KVAL = int(os.environ.get('FSNET_K', '10'))   # paid shots per flagged (class,week) [narrow]; FSNET_K=5 for the K=5 ship
 MIN_CURRENT = 15         # min current-week rows to buy shots
 WIDE_PER_CLASS = 10      # shots / present class for the wide (broad relabel) arm
 ORACLE_CAP = 150         # current-week rows / class for the retrain oracle head

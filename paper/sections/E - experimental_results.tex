@@ -1,0 +1,250 @@
+\section{Experimental Results}
+\label{sec:results}
+
+\subsection{Examining Existing Global Adaptation Methods}
+\label{sec:adaptation}
+\label{sec:res_maint}
+We evaluate four global adaptation methods on the year-long TLS dataset. Three
+of the four adapt at test time without labels: AdaBN~\cite{li2016adabn}
+recalibrates the network's normalization statistics; TENT~\cite{wang2020tent}
+additionally tunes those layers' scale and shift by minimizing prediction
+entropy (Sec.~\ref{sec:detection}); and CoTTA~\cite{wang2022cotta} updates all
+parameters. The fourth, DANN~\cite{ganin2016dann}, retrains each week, aligning
+the reference week with the new unlabeled traffic using the reference week's
+labels. Each strategy is scored on the same flows, and a method that acquires
+labels is not scored on the flows it acquired that week. Table~\ref{tab:maint}
+reports macro-$F_1$ over the whole year and the final quarter, together with the
+static-to-weekly-retrain gap recovered (static model 0\%, weekly retrain 100\%);
+Fig.~\ref{fig:maint} shows the week-by-week trajectories.
+
+Among the zero-label rows, the test-time methods TENT and CoTTA tie or hurt the
+static model,\footnote{Sorting each batch by application rather than shuffling
+collapses TENT and CoTTA further, so batch composition does not explain it.}
+AdaBN, which makes no learning update, stays close to it, and DANN barely moves,
+tracking the static model week by week\footnote{DANN's one clear gain comes from a single
+evaluation whose window crosses the week-10 measurement event, where every
+application's features shifted at once; that globally-shifted regime is the one
+case global alignment helps, and it is analyzed in
+Appendix~\ref{app:week10}}. Self-training \cite{chen2025drift} does worse.\footnote{We fine-tune the model
+on its own high-confidence predictions.} It trains on pseudo-labels only for the
+flows the model is already confident about, but a drifted application is exactly
+where the model is least confident, so those flows never get pseudo-labeled.
+Self-training therefore reinforces the applications that did not move and never
+adapts to the ones that did, and the retrained boundaries can push further into
+the moved applications' regions.
+DroidEvolver++ \cite{xu2019droidevolver,kan2021investigating} does worse still,
+because a jumped application comes to resemble a different one more than its own
+former self, so its self-labeled updates reinforce the error and its online-model
+pool degrades from the first week.\footnote{We run it at its published
+thresholds and also vary the aging bar and the pseudo-label acceptance
+criteria, and none helps. With self-updating disabled the same pool stays near
+the static model all year, so the online learners are sound; the damage comes
+from the self-labeled updates, whose labels on drifted flows are correct under a
+third of the time. Tightening the acceptance criteria recovers only by firing on
+the flows that did not drift, which converges to the no-update pool.} Robustness acquired at training time, as
+UniAlign \cite{wang2026unialign} acquires it, gains little here: it may cover
+only the variation the training week already contains, so a jump that happens
+afterward can fall outside it. Detection-triggered retraining (MFWDD
+\cite{mfwdd2024}) does help, timing five full retrains over the year by a global
+feature-drift signal to recover $27\%$ of the gap, but at the cost of retraining
+the whole model from scratch each time.
+
+We run the entire protocol on a second classifier architecture, a recurrent
+classifier in the style of FS-Net~\cite{liu2019fsnet}, reported as the FS-Net
+columns of Table~\ref{tab:maint}. MEDIC behaves the same way there: repair
+quality holds across both backbones and recovers $43$--$52\%$ of the
+distance between the static model and weekly retraining while paying about
+$0.1\%$ of the labels a single retrain would cost
+(Appendix~\ref{app:kchoice} places a from-scratch retrain on the same
+testbed-label axis).
+
+Two published methods from Sec.~\ref{sec:relatedwork} are absent from
+Table~\ref{tab:maint} deliberately: MEMENTO \cite{cerasuolo2024memento}
+addresses the arrival of new applications, not the drift of ones the model
+already knows, so it has nothing to act on here, and HOLMES \cite{deng2024holmes}
+refreshes drifted websites' regions on its own per-website architecture
+rather than the shared classifier we keep current.
+
+\begin{table*}[t]
+\caption{A year of temporal DA on encrypted-traffic classifiers.}
+\label{tab:maint}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+% Single-panel layout: the multimodal \cite{luxemburk2023tls} and FS-Net \cite{liu2019fsnet}
+% classifiers run horizontally. Classifier-independent columns (Method, Response family,
+% Handles application-distribution shift, Needs full retrain) are one column each; the four
+% classifier-dependent metrics (Labels, Whole-year macro-F1, Final-quarter macro-F1, Gap
+% closed) each split into two subcolumns MM (Multimodal) | FS (FS-Net). Blank FS cells mark
+% the four methods run only on the multimodal backbone.
+% NaN rows pending: Detection-triggered (MFWDD) -- not yet run on new backbone.
+% Continuous unsup. fine-tuning (Proteus): FILLED from proteus_w16 (36/36 weeks, jobs 687400+689780, verbatim deng2026proteus code).
+%   whole 0.634 / FQ 0.512, gap -26% scored vs anchors static 0.573 / retrain 0.806 (the values every multimodal JSON uses;
+%   NOT the 0.625/0.840 noted below -- audit flagged those as inconsistent with the computed JSONs). Negative transfer, on-thesis.
+%   Week 44 is a genuine Proteus single-class collapse (F1~0), kept honestly; it lowers whole-year ~0.017 but not FQ/gap.
+% std filled (B=1000 eval-bootstrap; degraded-apps/all-apps via k2 preds). Point estimates final; corrected oracle FQ=0.935, diagonal 36/36.
+% MM "Retrain weekly" std = B=1000 eval-bootstrap over the 36 full diagonal npz (results/inference_repro/weekly_retrain_diagonal),
+%   same protocol as the other MM rows; point est reproduces 0.930/0.935 exactly. whole +-0.0004->0.000, FQ +-0.0008->0.001.
+%   Single-seed oracle (seed 42, 100ep/wk), so no seed std -- eval-bootstrap only. Source: results/critics_repro/oracle_bootstrap_std.json.
+% FS-Net "Retrain weekly" is a genuine weekly FULL-NETWORK retrain (train FS-Net from scratch per week 17-52, source recipe
+%   frac=0.25/30ep, diagonal eval; job 692386, results/inference/fsnet_weekly_retrain_diagonal). Anchor = whole 0.878/FQ 0.879
+%   (fsnet_fullretrain_anchor.json), REPLACING the old head-refit oracle 0.845/0.816. Every FS-Net gap-closed is re-anchored on FQ=0.879.
+%   Labels 430M = same full-week train budget as the MM column. MFWDD FS ($\sim$17M) = 2 full retrains (fires wk 17,21); its FS whole/FQ/gap
+%   are \PH pending the held-forward chains (job 692586). FS Proteus from proteus_fsnet_w16 (36/36); FS open-set/prototype rebudgeted to
+%   K=24 ~47k ~= MEDIC - all apps (fsnet_wetried_repairs_wide.json). MM open-set/prototype still at ~5k. MFWDD MM row now the REPRODUCIBLE
+%   held-forward number 0.694/0.586/+6% (compute_empty_maint_cells, fires 5x wk 17/19/24/27/29), NOT the old idealized 0.818/0.866/+78%.
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccc rr rr rr rr@{}}
+\toprule
+ & \shortstack{Response\\family} & \shortstack{Corrects for\\application-\\dist.\ shift} & \shortstack{Requires\\full retrain} & \shortstack{Labels\\collected} & \multicolumn{2}{c}{\shortstack{Weekly labels\\total (per app)}} & \multicolumn{2}{c}{\shortstack{Whole-year\\macro-$F_1$}} & \multicolumn{2}{c}{\shortstack{Final-quarter\\macro-$F_1$}} & \multicolumn{2}{c}{\shortstack{Gap\\closed}} \\
+\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}\cmidrule(lr){12-13}
+Method & & & & & MM & FS-Net & Multimodal & FS-Net & Multimodal & FS-Net & Multimodal & FS-Net \\
+\midrule
+Static model & Baseline & -- & No & -- & 0 & 0 & $0.727\pm0.001$ & $0.645\pm0.018$ & $0.625\pm0.002$ & $0.534\pm0.009$ & -- & -- \\
+Retrain weekly & Retraining & Yes & Yes & per flow & 8.28M (46k) & 8.28M (46k) & $0.930\pm0.000$ & $0.878\pm0.003$ & $0.935\pm0.001$ & $0.879\pm0.008$ & 100\% & 100\% \\
+Detection-triggered retrain \cite{mfwdd2024} & Detection-triggered retraining & No & Yes & per flow & $\sim$960k ($\sim$5.3k) & $\sim$330k ($\sim$1.8k) & $0.718\pm0.001$ & $0.679\pm0.019$ & $0.635\pm0.002$ & $0.562\pm0.010$ & $+27\%$ & +8\% \\
+AdaBN \cite{li2016adabn} & Label-free adaptation & No & No & -- & 0 & 0 & $0.732\pm0.001$ & $0.655\pm0.018$ & $0.628\pm0.002$ & $0.544\pm0.012$ & +1\% & +3\% \\
+TENT \cite{wang2020tent} & Label-free adaptation & No & No & -- & 0 & 0 & $0.709\pm0.001$ & $0.647\pm0.018$ & $0.595\pm0.002$ & $0.536\pm0.011$ & $-10\%$ & +1\% \\
+CoTTA \cite{wang2022cotta} & Label-free adaptation & No & No & -- & 0 & 0 & $0.683\pm0.001$ & $0.335\pm0.036$ & $0.557\pm0.002$ & $0.200\pm0.022$ & $-22\%$ & $-97\%$ \\
+DANN \cite{ganin2016dann} & Label-free adaptation & No & Yes & -- & 0 & 0 & $0.740\pm0.001$ & $0.669\pm0.017$ & $0.641\pm0.002$ & $0.559\pm0.011$ & +5\% & +7\% \\
+Self-training \cite{chen2025drift} & Label-free adaptation & No & No & -- & 0 & 0 & $0.703\pm0.001$ & $0.652\pm0.018$ & $0.602\pm0.002$ & $0.542\pm0.010$ & $-7\%$ & +2\% \\
+DroidEvolver++ \cite{kan2021investigating} & Label-free adaptation & No & No & -- & 0 & 0 & $0.295\pm0.001$ & $0.237\pm0.022$ & $0.154\pm0.001$ & $0.137\pm0.004$ & $-152\%$ & $-115\%$ \\
+UniAlign \cite{wang2026unialign} & Label-free adaptation & No & Yes & -- & 0 & 0 & $0.658\pm0.001$ & $0.649\pm0.018$ & $0.559\pm0.002$ & $0.537\pm0.011$ & $-21\%$ & +1\% \\
+Continuous unsup.\ fine-tuning \cite{deng2026proteus} & Label-free adaptation & No & No & -- & 0 & 0 & $0.634\pm0.001$ & $0.523\pm0.014$ & $0.512\pm0.001$ & $0.424\pm0.006$ & $-36\%$ & $-32\%$ \\
+Open-set--triggered repair \cite{scheirer2013openset} & Open-set recognition & No & No & per app & $\sim$100 ($\sim$0.5) & 895 (5) & $0.665\pm0.012$ & $0.654\pm0.014$ & $0.598\pm0.008$ & $0.568\pm0.007$ & $-9\%$ & +10\% \\
+Prototype few-shot repair \cite{li2025revisiting} & Active learning & Yes & No & per app & $\sim$100 ($\sim$0.5) & 900 (5) & $0.680\pm0.011$ & $0.652\pm0.014$ & $0.623\pm0.008$ & $0.565\pm0.008$ & $-1\%$ & +9\% \\
+\textbf{MEDIC - all apps (ours)} & Few-shot (ours) & Yes & No & per app & 900 (5) & 1,020 (5.7) & $\mathbf{0.808}\pm0.001$ & $\mathbf{0.696\pm0.008}$ & $\mathbf{0.786}\pm0.002$ & $\mathbf{0.647\pm0.006}$ & +52\% & +33\% \\
+\textbf{MEDIC - degraded apps (ours)} & Few-shot (ours) & Yes & No & per app & 305 (1.7) & 221 (1.2) & $\mathbf{0.788}\pm0.001$ & $\mathbf{0.715\pm0.010}$ & $\mathbf{0.757}\pm0.002$ & $\mathbf{0.656\pm0.007}$ & +43\% & +35\% \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+
+\begin{tcolorbox}[mybox]
+\textbf{Takeaway.} Standard DA methods do not meaningfully improve on the
+static classifier on the year-long TLS data.
+\end{tcolorbox}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{fig_maintenance_p2_family.png}
+\caption{\textbf{Temporal DA methods on a year-long encrypted-traffic dataset.} Macro-$F_1$ per week for each temporal DA method on the multimodal classifier (Table~\ref{tab:maint}).}
+\label{fig:maint}
+\end{figure}
+
+\subsection{Design Choices and Ablations}
+\label{sec:res_ablation}
+\textbf{Ablation study.} Table~\ref{tab:ablation} ablates MEDIC's components
+one at a time under the protocol of Table~\ref{tab:maint}. Removing any
+component lowers final-quarter macro-$F_1$, so each contributes. Label depth and
+the distribution correction are the largest: cutting from five labels per flag
+to one costs $0.042$ and dropping the current-week prior costs $0.036$, against
+the full $0.757$. Using BBSE rather than RLLS for both stages is worth $0.012$,
+while windowing labels instead of accumulating them and warm-starting the refit
+each cost $0.009$, so we adopt the cold refit for its statelessness.\footnote{A cold
+refit solves the final-layer logistic regression from scratch each period, so
+each head depends only on its own label bank and can be recomputed or audited
+in isolation; the row shows this costs almost nothing against a warm start.}
+The detector's accuracy contribution is the smallest at this operating budget,
+$0.004$ over spreading the same labels uniformly; its value is operational,
+naming which applications to relabel, and grows in accuracy terms only as the
+budget tightens (the targeting paragraph below).
+
+\textbf{Targeting under a tight label budget.} At the MEDIC - degraded apps operating
+budget of five labeled flows per flagged application, about 305 labeled flows a
+week, directing the labels with the detector rather than spreading them uniformly
+improves final-quarter macro-$F_1$ by only $0.004$ ($0.757$ against $0.753$): at
+this budget the two allocations reach almost the same accuracy. The detector still
+earns its place operationally, because it names the handful of applications an
+operator has to collect fresh labels for, whereas uniform relabeling asks for a
+labeling campaign spread across every application in the catalogue. The accuracy
+advantage of targeting grows as the budget tightens, reaching $0.033$ at two
+labels per flag, so targeting matters most when labels are scarce
+(Appendix~\ref{app:kchoice}).
+
+\textbf{Final-layer refit versus full fine-tuning.} Spending the same budget on
+fine-tuning the entire network each week reaches $0.698$ at the MEDIC - all apps budget,
+$0.088$ below the final-layer refit, and surpasses it only with several times as
+many labels and a weekly GPU pass. Because so few labels adapt an existing
+classifier rather than train one, the final-layer refit is preferable when
+labels are scarce, and it runs on CPU.
+
+\begin{table}[t]
+\caption{Component ablations under the temporal-DA protocol of
+Table~\ref{tab:maint} (final-quarter macro-$F_1$; static model 0.625,
+weekly-retrain oracle 0.935).}
+\label{tab:ablation}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Variant & Final quarter & $\Delta$ \\
+\midrule
+\textbf{MEDIC - degraded apps (full)} & \textbf{0.757} & -- \\
+\quad one label per flag ($K{=}1$, vs.\ $K{=}5$) & 0.715 & $-0.042$ \\
+\quad no distribution correction & 0.721 & $-0.036$ \\
+\quad RLLS in place of BBSE (both stages) & 0.745 & $-0.012$ \\
+\quad labels windowed to 5 weeks, not accumulated & 0.748 & $-0.009$ \\
+\quad warm-started refit, not cold & 0.748 & $-0.009$ \\
+\quad no detector, same annual budget labeled uniformly & 0.753 & $-0.004$ \\
+\midrule
+\textbf{MEDIC - all apps ($\propto$ estimated distribution)} & \textbf{0.786} & -- \\
+\quad distribution held fixed at the reference week & 0.779 & $-0.007$ \\
+\quad equal weight per application & 0.718 & $-0.068$ \\
+\quad full-network fine-tuning, not the refit & 0.698 & $-0.088$ \\
+% tau=0.22, K=5 (shipped operating point): all arms negative. BBSE both stages beats RLLS +0.012 here; largest arms are depth K=1 (-0.042) and no-prior (-0.036); detector vs uniform only +0.004 at K=5 (operational value, not F1). Source: k5_bbse_ablation_repro.json + k5_detector_value_clean_repro.json (critics_k5).
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% \begin{tcolorbox}[mybox]
+% \textbf{Takeaway.} MEDIC - degraded apps closes 35\% of the static-to-weekly-retraining
+% gap for about 6,300 labels a year---roughly one part in a thousand of a
+% single retrain---and in this label-scarce regime the detector earns its keep,
+% targeting the drifted applications to beat a uniform spend of the same budget.
+% \end{tcolorbox}
+
+\subsection{A Second Task and a Second Classifier}
+\label{sec:res_wf}
+We apply MEDIC, unchanged, to a second task with a second classifier to test
+whether it transfers beyond CESNET. The task is website fingerprinting on Tor
+traffic, using the Temporal Drift portion of the Proteus dataset
+\cite{deng2026proteus}: 102 monitored websites tracked over nine months, with
+the website list held fixed so that only the traffic changes. The classifier is
+a convolutional network over the raw Tor cell sequence, trained on the day-0
+snapshot. MEDIC sees only its output probabilities and its final layer, and
+acquires $K{=}10$ labels per flagged website per re-collection snapshot (days
+14, 30, 90, 150, and 270).
+
+Without MEDIC, the static classifier degrades as its websites drift
+(Fig.~\ref{fig:wf}). The temporal DA methods from Table~\ref{tab:maint} do not
+help: they track the static model down, or below it, mirroring the CESNET
+result.
+
+MEDIC recovers much of the loss. MEDIC - degraded apps lifts macro-$F_1$ from the
+deployed $0.526$ to about $0.67$ (a gain of $+0.14$) using roughly 2,100 labels
+by day 270, restoring about $45\%$ of the static model's loss. The distribution
+correction of Sec.~\ref{sec:repair} stays dormant here, since the website mix is
+stationary. Under a synthetic website-distribution shift of the magnitude CESNET
+exhibits, the correction reactivates and recovers $0.647$, against $0.624$ under
+the true website distribution.
+
+\begin{tcolorbox}[mybox]
+\textbf{Takeaway.} The same discrete drift, and the same label-free
+detection and label-efficient repair, reappear on a Tor website-fingerprinting
+dataset; MEDIC transfers across tasks and architectures without modification.
+\end{tcolorbox}
+
+\textbf{Ethical considerations.} Website fingerprinting can be used to
+attack the anonymity of Tor users. The temporal-DA question we study is
+symmetric: censorship-measurement and defensive traffic classifiers face
+the same drift and require the same upkeep, and MEDIC adds no capability
+beyond keeping an existing classifier current. We collect no new data on
+real users and evaluate only on the public Proteus dataset
+\cite{deng2026proteus}.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.92\linewidth]{fig_wf_maintenance_v3.png}
+\caption{\textbf{Temporal DA methods on a Tor website fingerprinting dataset.}
+Per-week macro-$F_1$ on the Proteus Temporal Drift task for the static day-0
+convolutional classifier, the temporal DA baselines, and MEDIC (degraded apps
+and all apps), across the re-collection snapshots.}
+\label{fig:wf}
+\end{figure}

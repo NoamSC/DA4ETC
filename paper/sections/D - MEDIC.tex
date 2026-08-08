@@ -1,0 +1,198 @@
+
+
+\section{MEDIC}
+\label{sec:method}
+
+MEDIC (Minimal Effort Drift Identification and Correction) is our method for keeping a deployed ETC classifier current under the drift characterized in Sec.~\ref{sec:finding}. MEDIC has two components: detection
+(Sec.~\ref{sec:detection}) identifies \emph{which} applications have drifted,
+and repair (Sec.~\ref{sec:repair}) fixes them by refitting the model's
+final layer. Both run from unlabeled incoming traffic.
+Algorithm~\ref{alg:medic} shows the pseudo code of MEDIC.
+
+% TODO: notation table commented out for now (re-enable before submission)
+\iffalse
+\begin{table}[t]
+\centering
+\caption{Notation used by MEDIC.}
+\label{tab:params}
+\begin{tabular}{ |l | p{0.66\columnwidth} |}
+\hline
+\textbf{Symbol} & \textbf{Meaning} \\
+\hline
+\multicolumn{2}{|l|}{\emph{Indices and objects}} \\
+\hline
+$t$ & Evaluation week \\
+$k$ & The application a flow truly belongs to \\
+$c$ & The application the model predicts; MEDIC monitors the flows predicted as $c$ \\
+$f$ & The deployed classifier being maintained \\
+$K$ & Labeled flows drawn for a flagged application, each week it stays flagged \\
+$\mathcal{L}$ & Set of all labeled flows drawn so far, used to refit $f$ \\
+$\tau$ & Residual value above which an application is flagged as drifted \\
+\hline
+\multicolumn{2}{|l|}{\emph{Reference-week statistics (computed once, from labels)}} \\
+\hline
+$C_{kc}$ & Confusion matrix: fraction of true-$k$ flows the model predicts as $c$ \\
+$h^{\mathrm{ref}}_{kc}$ & Mean prediction entropy of the true-$k$ flows predicted as $c$ \\
+\hline
+\multicolumn{2}{|l|}{\emph{Per-week quantities (from unlabeled traffic)}} \\
+\hline
+$\hat{\pi}_t[k]$ & Estimated share of application $k$ in week-$t$ traffic \\
+$w_{kc}(t)$ & Estimated fraction of the predicted-$c$ flows that are truly $k$ \\
+$\overline{H}_c(t)$ & Observed mean entropy over the week-$t$ flows predicted as $c$ \\
+$R_c(t)$ & Drift residual for $c$: observed entropy minus its distribution-explained value \\
+\hline
+\end{tabular}
+\end{table}
+\fi
+
+\begin{algorithm}[t]
+\caption{MEDIC: the weekly temporal-DA method (degraded-apps and all-apps variants)}
+\label{alg:medic}
+\begin{algorithmic}[1]
+\REQUIRE deployed classifier $f$; reference-week statistics $C$,
+$h^{\mathrm{ref}}$; flag threshold $\tau$; $K$: labeled flows acquired per
+flagged application each week it is flagged
+\STATE $\mathcal{L} \gets$ the reference week's labeled flows
+\COMMENT{shared: $\mathcal{L}$ holds all labeled flows received so far}
+\FOR{each week $t$}
+  \STATE predict the week's unlabeled flows with $f$
+  \COMMENT{shared}
+  \STATE estimate $\hat{\pi}_t$ from the predictions and $C$
+  \COMMENT{shared; RLLS (degraded apps) / BBSE (all apps)}
+  \IF{variant is \textsc{degraded apps}}
+    \FOR{each application $c$}
+      \STATE compute $R_c(t)$ from $\hat{\pi}_t$, $C$, $h^{\mathrm{ref}}$
+      \COMMENT{degraded apps; Eq.~\eqref{eq:residual}}
+      \IF{$R_c(t) > \tau$ \OR no flows predicted as $c$}
+        \STATE flag $c$: acquire $K$ labeled flows of $c$, add to $\mathcal{L}$
+        \COMMENT{degraded apps; flags weekly, labels persist}
+      \ENDIF
+    \ENDFOR
+  \ELSE
+    \STATE for every application acquire labeled flows $\propto \hat{\pi}_t$, add to $\mathcal{L}$
+    \COMMENT{all apps; no detector, no threshold}
+  \ENDIF
+  \STATE refit the final layer of $f$ on the labeled flows $\mathcal{L}$
+  \COMMENT{shared; repair}
+  \STATE output week-$t$ predictions, shifted toward $\hat{\pi}_t$
+  \COMMENT{shared; distribution correction}
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Detection: Identifying Drifted Applications}
+\label{sec:detection}
+Sec.~\ref{sec:decompose} attributed the degradation to feature shift rather
+than to shifts in the application distribution, so the detector must respond to
+the former while staying insensitive to the latter. For each flow, the model outputs a probability for every
+application; the \emph{prediction entropy} of that output is low when the
+model is certain and rises as the probability is divided more evenly across applications. For each
+application $c$, MEDIC tracks the incoming flows the model currently
+labels as $c$; throughout, $c$ denotes the model's \emph{predicted} label and
+$k$ a flow's \emph{true} application. When $c$ drifts, its flows move to a part of the feature
+space the model already associates with other applications, so the
+model misreads them as those applications and their mean entropy rises; but that entropy could also rise harmlessly when a confusable
+application merely grows in share and pushes more of its uncertain flows
+among those predicted as $c$.
+
+MEDIC therefore predicts what the entropy over the predicted-$c$ flows
+would be if only the application distribution had changed, and compares the
+observed entropy against that prediction. From the
+labeled reference week it stores the model's confusion matrix $C_{kc}$ (the
+probability that a flow of application $k$ is predicted as $c$) and the mean
+entropy $h^{\mathrm{ref}}_{kc}$ of such flows. On each evaluation week $t$,
+an estimator predicts the current application distribution
+$\hat\pi_t$ from the predicted labels and the stored confusion matrix; MEDIC
+uses the BBSE
+estimator \cite{lipton2018bbse}. MEDIC works with any standard
+label-shift estimator; the choice is not critical for detection
+(Appendix~\ref{app:estimators}).
+
+Writing $\overline{H}_c(t)$ for the mean
+prediction entropy over the flows predicted as $c$ in week $t$ and
+$\hat\pi_t[k]$ for application $k$'s estimated proportion in the application distribution, the per-application
+signal is the residual
+\begin{equation}
+R_c(t) = \overline{H}_c(t) - \sum_k w_{kc}(t)\, h^{\mathrm{ref}}_{kc},
+\quad w_{kc}(t) = \frac{\hat{\pi}_t[k]\, C_{kc}}{\sum_{k'} \hat{\pi}_t[k']\, C_{k'c}},
+\label{eq:residual}
+\end{equation}
+the observed mean entropy over the flows predicted as $c$ minus its
+distribution-explained expectation. If a confusable application merely grew in share,
+both terms rise together and $R_c(t) \approx 0$. The residual therefore centers
+near zero under a pure application-distribution shift: as long as each application's features
+hold. Feature shift elsewhere in the
+traffic can still perturb $\hat\pi_t$, and through it the residuals of
+healthy applications; Appendix~\ref{app:detection} characterizes the
+resulting false flags.
+
+An application is \emph{flagged} as drifted when its residual crosses a threshold
+(threshold calibration in Appendix~\ref{app:detection}). Flags are re-evaluated each
+week: a flag stands while the residual stays high and clears once it falls back,
+while the flows it acquired remain available to every later refit.
+
+\subsection{Repair: Refitting the Final Layer}
+\label{sec:repair}
+Repair refits the model's final classification layer while the rest of the
+network, the feature extractor, stays fixed. Refitting only the final layer
+follows the transfer-learning finding that when the pretrained features are
+good and the shift is large, full fine-tuning distorts those features and
+underperforms a linear-head refit out of distribution; and with very few
+labels per application, as here, a linear-head refit is the better choice even
+in-distribution \cite{kumar2022lpft}. The labeled flows for the
+refit accumulate from week to week alongside the reference week's labels.
+Those accumulated labeled flows do not reflect the current week's application distribution, so the
+refit is corrected for that mismatch. The current application distribution is
+estimated from the model's own predictions, with the same estimator the
+detector uses. Each application's final-layer score is then re-weighted by the
+ratio of its estimated current share to its share in the accumulated labels, so
+predictions follow the live application mix rather than the bank's.
+\footnote{In Sec.~\ref{sec:decompose} we showed that a shift in the live application mixture leaves a fixed classifier's macro-$F_1$ unmoved. Yet, incorporating a skewed prior into the final layer of a classifier during an uncorrected refit changes its predictions and is no longer comparable; applying our correction removes this stale prior to keep the fixed-decision regime and prevent a 0.025 performance drop (Table~\ref{tab:ablation}).}
+% removed (not important): shared-layer poaching + macro-F1-vs-recall grading, and the bakeoff appendix pointer
+% The final layer scores all applications together, so fixing one drifted
+% application can steal flows from the neighbors it is confused with. We
+% therefore grade a repair by macro-$F_1$ over all applications, which counts
+% both the gain on the repaired application and any new errors it causes on the
+% others, not by the repaired application's own recall, which would hide that
+% damage.
+% Appendix~\ref{app:bakeoff} shows simple prototype and nearest-mean
+% repairs that look strong on the repaired application alone but lose under the
+% all-application score.
+
+The two members of the MEDIC family drive this same refit with different
+labeling budgets.
+\begin{itemize}
+\item \textbf{MEDIC - degraded apps} labels only the flagged applications: each
+receives $K{=}5$ newly labeled flows from the current traffic every week
+it stays flagged (Appendix~\ref{app:kchoice} varies $K$), so the labels
+track drift for as long as it continues. The year's total works out to
+roughly 15,900 labels, false positives included, against 8.28M labels for a
+single retrain.
+\item \textbf{MEDIC - all apps} instead skips the flags: for each
+application it takes flows the model currently predicts as that
+application, in numbers proportional to the estimated current application
+distribution (estimated with BBSE; Appendix~\ref{app:estimators}), and labels them.
+
+
+\end{itemize}
+Appendix~\ref{app:kchoice} compares the two across label budgets: the
+degraded-apps variant wins at small budgets, all apps at larger ones. In both members, labels
+are acquired per \emph{named} application, a few flows of each, not per
+individually chosen flow.
+
+In the first weeks after the reference week the static model has not degraded yet, so we came up with a simple rule to keep it in service early and adopt MEDIC once drift is sustained. For the traffic that the static model and the MEDIC-modified model do not agree on, we measure each's confidence (entropy) and adopt MEDIC once it is more confident than the static model.
+
+Neither step depends on the classifier's internals. Detection reads
+the model's output probabilities, and repair refits the final layer that
+any classifier ends with. MEDIC therefore attaches to a running classifier as-is;
+Sec.~\ref{sec:results} runs it unchanged on a second task with a different
+classifier.
+
+\begin{tcolorbox}[mybox]
+\textbf{Takeaway.} A distribution-corrected
+entropy residual flags the few applications whose features have moved using
+unlabeled traffic alone. It ignores harmless shifts in the application
+distribution. A repair then refits
+only the final layer of the classifier on a few newly acquired labels per flagged application, so
+it attaches to any trained classifier.
+\end{tcolorbox}

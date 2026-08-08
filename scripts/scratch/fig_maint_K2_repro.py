@@ -12,6 +12,10 @@ import matplotlib.ticker as mtick
 
 ROOT = Path('/home/anatbr/students/noamshakedc/da4etc')
 N = 180
+# Trigger: the deployment serves the static model until the detector's flags are
+# sustained (~week 26), then switches to MEDIC. The MEDIC lines therefore start
+# at the fire week; before it the deployed curve is the static line.
+FIRE = 26
 MJSON = 'results/critics_repro/medic_fullrlls_maintenance_w16_K2_repro.json'
 
 def curve_dir(d):
@@ -30,17 +34,21 @@ def curve_dir(d):
 
 pw = json.load(open(ROOT / MJSON))['per_week']
 fj = lambda k: {int(w): v for w, v in pw[k].items()}
-# MEDIC-narrow (shipped scarce-budget config) = BBSE+accumulate, K=2 (decision winner)
-_dec = json.load(open(ROOT / 'results/critics_repro/k2_config_decision_repro.json'))['per_week']['BBSE+accum']
+# MEDIC-degraded-apps (shipped config) = BBSE+accumulate, K=5 (shipped operating point)
+_dec = json.load(open(ROOT / 'results/critics_k5/k5_maint_curve_repro.json'))['per_week']
 narrow_bbse = {int(w): v for w, v in _dec.items()}
 # MEDIC-wide (shipped) = allocation proportional to the BBSE-estimated distribution
 _wpw = json.load(open(ROOT / 'results/critics_repro/wide_allocation_ablation_repro.json'))['all_arms']['flat_bbse_pred']['per_week']
 wide_bbse = {int(w): v for w, v in _wpw.items()}
+# The trigger keeps the static model in service until week FIRE, so the MEDIC
+# lines begin there (final quarter unchanged: MEDIC is fully adopted by week 41).
+narrow_bbse = {w: v for w, v in narrow_bbse.items() if w >= FIRE}
+wide_bbse = {w: v for w, v in wide_bbse.items() if w >= FIRE}
 pw_os = json.load(open(ROOT / 'results/critics_repro/openset_triggered_maintenance_w16_repro.json'))['per_week']
 from_os = lambda k: {int(w): v for w, v in pw_os[k].items()}
 
 series = {
-    'Retrain weekly':      (curve_dir('results/inference_repro/weekly_retrain_diagonal'), dict(ls='--', color='#95a5a6', lw=1.4)),
+    'Retrain weekly (oracle)': (curve_dir('results/inference_repro/weekly_retrain_diagonal'), dict(ls='--', color='#7f8c8d', lw=1.8)),
     'DANN':                (curve_dir('results/inference_repro/dann_fwd_w16_diagonal'),   dict(ls='-',  color='#2980b9', lw=1.4)),
     'CoTTA':               (curve_dir('results/inference_repro/week_16_cotta'),           dict(ls='-',  color='#e67e22', lw=1.3)),
     'TENT':                (curve_dir('results/inference_repro/week_16_tent'),            dict(ls='-',  color='#8e44ad', lw=1.1)),
@@ -50,8 +58,8 @@ series = {
     'UniAlign':            (curve_dir('results/inference_repro/baseline_unialign_w16'),   dict(ls='-',  color='#d4ac0d', lw=1.1)),
     'Open-set-triggered':  (from_os('openset'), dict(ls='-', color='#d63384', lw=1.2)),
     'Static model':        (fj('deployed'), dict(ls='-', color='#c0392b', lw=1.8)),
-    'MEDIC-narrow (ours)': (narrow_bbse,    dict(ls='-', color='#145a32', lw=2.2, marker='o', ms=3)),
-    'MEDIC-wide (ours)':   (wide_bbse,      dict(ls='-', color='#16a085', lw=1.6)),
+    'MEDIC - degraded apps (ours)': (narrow_bbse,    dict(ls='-', color='#145a32', lw=2.2, marker='o', ms=3)),
+    'MEDIC - all apps (ours)':   (wide_bbse,      dict(ls='-', color='#16a085', lw=1.6)),
 }
 
 fig, ax = plt.subplots(figsize=(6.8, 4.4))
@@ -59,6 +67,9 @@ for name, (cur, st) in series.items():
     ws = sorted(w for w in cur if np.isfinite(cur[w]) and w <= 51)
     if ws:
         ax.plot([w - 16 for w in ws], [cur[w] for w in ws], label=name, **st)
+ax.axvline(FIRE - 16, color='#145a32', ls=':', lw=1.0, alpha=0.7, zorder=1)
+ax.annotate('switch to MEDIC', xy=(FIRE - 16, 0.93), xytext=(FIRE - 16 + 0.6, 0.93),
+            fontsize=6.5, color='#145a32', va='center')
 ax.set_xlabel('Time from train [weeks]'); ax.set_ylabel('Macro-$F_1$ (180 applications)')
 ax.set_ylim(0.4, 0.96); ax.set_yticks([0.4, 0.5, 0.6, 0.7, 0.8, 0.9]); ax.set_xlim(1, 35)
 ax.yaxis.set_major_formatter(mtick.FuncFormatter(lambda v, _p: f'{v:.2f}'))
@@ -68,6 +79,6 @@ outr = ROOT / 'figs_repro/fig_maintenance_p2_family.png'
 fig.savefig(outr, dpi=200); fig.savefig(str(outr).replace('.png', '.pdf'))
 shutil.copy(outr, ROOT / 'paper/figs/fig_maintenance_p2_family.png')
 print('saved', outr, '+ copied to paper/figs')
-for name in ('MEDIC-narrow (ours)', 'MEDIC-wide (ours)', 'Static model'):
+for name in ('MEDIC - degraded apps (ours)', 'MEDIC - all apps (ours)', 'Static model'):
     cur = series[name][0]; fq = np.mean([cur[w] for w in cur if w >= 41])
     print(f'  {name:22s} FQ={fq:.4f}')

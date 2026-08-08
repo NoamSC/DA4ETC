@@ -19,7 +19,7 @@ import repair_core as rc
 import medic_fullrlls_maintenance as MF
 import tau0p22_K2_ablation_repro as AB
 
-N=rc.N_CLASSES; REF=rc.REF_WEEK; K=2
+N=rc.N_CLASSES; REF=rc.REF_WEEK; K=int(os.environ.get('W1_K','2'))
 assert REF == 1, f'expected wk1 env (REF=1), got REF={REF}'
 weeks=list(range(REF+1,53))
 print(f'[cfg] REF={REF} weeks {weeks[0]}..{weeks[-1]} inf={os.environ.get("REPAIR_INF_DIR")}',flush=True)
@@ -45,5 +45,5 @@ def fq(c,lo):
 out={'tag':'w1','config':'BBSE both stages + accumulate, K=2','reference_week':REF,'weeks':weeks,
      'per_week':{'medic':{str(w):cur[w] for w in weeks if w in cur}},
      'fq_last12':fq(cur,41),'whole':float(np.mean([cur[w] for w in weeks if w in cur]))}
-json.dump(out,open(ROOT/'results/critics_repro/w1_bbse_narrow_K2_repro.json','w'),indent=2)
+json.dump(out,open(ROOT/f'results/critics_repro/w1_bbse_narrow_K{K}_repro.json','w'),indent=2)
 print(f'[done] wk1 BBSE narrow K=2: whole={out["whole"]:.4f} fq(41-52)={out["fq_last12"]:.4f}',flush=True)

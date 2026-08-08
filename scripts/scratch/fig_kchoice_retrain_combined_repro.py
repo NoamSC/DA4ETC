@@ -31,7 +31,7 @@ the single FT marker for a curve -- see FT_CURVE_JSON below.
 NOTE(oracle): the full-week-retrain star FQ is the deflated proxy (0.839, = top
 budget N=2000 FQ) pending an oracle_corrected repro; leave as-is, update later.
 """
-import json, os
+import json, os, argparse
 from pathlib import Path
 import numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
@@ -43,10 +43,26 @@ ROOT = Path('/home/anatbr/students/noamshakedc/da4etc')
 CR = ROOT / 'results/critics_repro'
 FT_CURVE_JSON = CR / 'ft_budget_curve_repro.json'   # if present -> FT becomes a curve
 
-# X-axis convention: plot the weekly-TOTAL labeled-flow count directly
-# (labeled flows per week). YPA=1.0 keeps the raw per-week counts; set it to
-# 52/180 to amortize into labels-per-app-per-year instead.
-YPA = 1.0
+# X-axis convention (--mode). Every per-week TOTAL labeled-flow count is scaled
+# by YPA. Since it is a single multiplicative factor, all three modes are a rigid
+# log-shift of the same plot -- only the tick labels / axis title change. To keep
+# the label-free strip and x-limits in the same VISUAL spot, they scale by YPA too.
+#   week    : YPA=1        labeled flows per week           (shipped Fig 8)
+#   appweek : YPA=1/180    labels per app per week
+#   appyear : YPA=52/180   labels per app per year
+NAPPS = 180.0
+_ap = argparse.ArgumentParser()
+_ap.add_argument('--mode', choices=['week', 'appweek', 'appyear'], default='week')
+_ap.add_argument('--paper', action='store_true',
+                 help='also overwrite paper/figs (only honored for the shipped week mode)')
+_args = _ap.parse_args()
+_MODES = {
+    'week':    (1.0,          'Labeled flows per week (log scale)',  'fig_kchoice_retrain_combined'),
+    'appweek': (1.0 / NAPPS,  'Labels per app per week (log scale)', 'fig_kchoice_perappweek'),
+    'appyear': (52.0 / NAPPS, 'Labels per app per year (log scale)', 'fig_kchoice_perappyear'),
+}
+YPA, XLABEL, OUT_STEM = _MODES[_args.mode]
+COPY_TO_PAPER = _args.paper and _args.mode == 'week'
 
 # ---- budget knob (K-crossover), MEDIC per-week budget ---------------------- #
 kc = json.load(open(CR / 'medic_k_crossover.json'))
@@ -105,21 +121,21 @@ fig, ax = plt.subplots(figsize=(5.4, 3.7))
 ax.axhline(UNTOUCHED, color='#c0392b', ls=':', lw=1.2, label=f'Static {UNTOUCHED:.3f}')
 
 # MEDIC family (the budget knob), each on its native labels/week axis
-ax.plot(narrow_x, narrow_y, '-o', color='#145a32', lw=1.6, ms=4, label='MEDIC-narrow (ours)')
-ax.plot(wide_x, wide_y, '-s', color='#16a085', lw=1.4, ms=4, label='MEDIC-wide (ours)')
+ax.plot(narrow_x, narrow_y, '-o', color='#145a32', lw=1.6, ms=4, label='MEDIC - degraded apps (ours)')
+ax.plot(wide_x, wide_y, '-s', color='#16a085', lw=1.4, ms=4, label='MEDIC - all apps (ours)')
 # K annotations: staggered offsets (dx_pts, dy_pts, ha) so adjacent labels on
 # the flattening narrow curve (esp. K=10 at x~171 and K=25 at x~370) never touch.
-K_LABEL = {1: 'K=1', 2: 'K=2 (operating)', 5: 'K=5', 10: 'K=10', 25: 'K=25'}
-K_OFF = {1: (-3, 9, 'right'), 2: (-7, 13, 'right'), 5: (0, 9, 'center'),
+K_LABEL = {1: 'K=1', 2: 'K=2', 5: 'K=5 (operating)', 10: 'K=10', 25: 'K=25'}
+K_OFF = {1: (-3, 9, 'right'), 2: (-7, 13, 'right'), 5: (0, 10, 'center'),
          10: (-5, 11, 'right'), 25: (7, 9, 'left')}
 for k, b, yv in zip(narrow_K, narrow_x, narrow_y):
-    if k == 2:                                   # operating point (scarce-budget)
+    if k == 5:                                   # operating point
         ax.plot([b], [yv], 'o', color='#145a32', ms=9, mfc='none', mew=1.6, zorder=7)
     if k in K_LABEL:
         dx, dy, ha = K_OFF[k]
         ax.annotate(K_LABEL[k], (b, yv), textcoords='offset points', xytext=(dx, dy),
-                    ha=ha, fontsize=6.0 if k == 2 else 5.8, color='#145a32',
-                    fontweight='bold' if k == 2 else 'normal')
+                    ha=ha, fontsize=6.0 if k == 5 else 5.8, color='#145a32',
+                    fontweight='bold' if k == 5 else 'normal')
 
 # retrain from scratch + full-data oracle endpoint
 ax.plot(rx, ry, '-o', color='#8e44ad', lw=1.8, ms=5, zorder=5, label='Retrain from scratch (weekly)')
@@ -154,8 +170,8 @@ ax.grid(alpha=0.3, which='both')
 # Label-free (0 labels) methods.  On a log axis 0 labels is -inf, so we draw
 # them at x = 1 (10^0) as a dedicated leftmost column, annotated "0 labels".
 # --------------------------------------------------------------------------- #
-STRIP_X = 1.0                            # 10^0 column for the label-free methods
-ax.set_xlim(0.5, ORACLE_X * 3)
+STRIP_X = 1.0 * YPA                      # label-free column, scaled with the axis
+ax.set_xlim(0.5 * YPA, ORACLE_X * 3)
 
 ax.text(STRIP_X, 0.855, '0 labels', ha='center', va='top',
         fontsize=6.0, color='0.35', style='italic')
@@ -187,32 +203,34 @@ for (name, fq), ty in placed:
 # one legend proxy for the whole column
 ax.plot([], [], 'o', color='0.45', ms=3.2, label='label-free (0 labels)')
 
-ax.set_xlabel('Labeled flows per week (log scale)')
+ax.set_xlabel(XLABEL)
 
 ax.legend(loc='upper center', bbox_to_anchor=(0.5, -0.20), ncol=3,
           frameon=False, handlelength=1.6, columnspacing=1.1, fontsize=6.2)
 plt.tight_layout()
 
-out_png = ROOT / 'figs_repro/fig_kchoice_retrain_combined.png'
-out_pdf = ROOT / 'figs_repro/fig_kchoice_retrain_combined.pdf'
+out_png = ROOT / f'figs_repro/{OUT_STEM}.png'
+out_pdf = ROOT / f'figs_repro/{OUT_STEM}.pdf'
 for p in (out_png, out_pdf):
     os.makedirs(p.parent, exist_ok=True)
     fig.savefig(p, dpi=200, bbox_inches='tight'); print('->', os.path.relpath(p, ROOT))
 
-# copy to paper/figs (retry on transient failure since a human may edit concurrently)
+# copy to paper/figs only for the shipped week mode (variants stay in figs_repro/)
 import shutil, time
-for src, dstname in ((out_png, 'fig_kchoice_retrain_combined.png'),
-                     (out_pdf, 'fig_kchoice_retrain_combined.pdf')):
-    dst = ROOT / 'paper/figs' / dstname
-    for attempt in range(5):
-        try:
-            os.makedirs(dst.parent, exist_ok=True)
-            shutil.copyfile(src, dst)
-            print('copied ->', os.path.relpath(dst, ROOT))
-            break
-        except Exception as e:
-            print(f'copy attempt {attempt} failed: {e}; retrying'); time.sleep(1.0)
-    else:
-        print('FAILED to copy', dstname)
+if COPY_TO_PAPER:
+    for src, dstname in ((out_png, f'{OUT_STEM}.png'), (out_pdf, f'{OUT_STEM}.pdf')):
+        dst = ROOT / 'paper/figs' / dstname
+        for attempt in range(5):
+            try:
+                os.makedirs(dst.parent, exist_ok=True)
+                shutil.copyfile(src, dst)
+                print('copied ->', os.path.relpath(dst, ROOT))
+                break
+            except Exception as e:
+                print(f'copy attempt {attempt} failed: {e}; retrying'); time.sleep(1.0)
+        else:
+            print('FAILED to copy', dstname)
+else:
+    print(f'(mode={_args.mode}) figs_repro only; paper/figs untouched')
 
 print('FT_IS_CURVE =', FT_IS_CURVE, '(point until', os.path.relpath(FT_CURVE_JSON, ROOT), 'lands)')
