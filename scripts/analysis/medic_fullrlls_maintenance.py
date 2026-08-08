@@ -132,8 +132,9 @@ def medic_worker(pack, Xval, yval, max_iter, dump_preds=False):
     pis = LP._prior_from_counts(np.bincount(yb, minlength=N), eps=1e-6)
     pit = PE.estimate_priors(clf, Xval, yval, Xe)['rlls']
     if dump_preds:
-        f1, yt, pr = LP.eval_with_prior(clf, Xe, ye, pi_t=pit, pi_s=pis, return_preds=True)
-        return w, float(f1), yt.astype(np.int32), pr.astype(np.int32)
+        f1, yt, pr, sm = LP.eval_with_prior(clf, Xe, ye, pi_t=pit, pi_s=pis,
+                                            return_preds=True, return_proba=True)
+        return w, float(f1), yt.astype(np.int32), pr.astype(np.int32), sm
     return w, float(LP.eval_with_prior(clf, Xe, ye, pi_t=pit, pi_s=pis))
 
 
@@ -141,8 +142,9 @@ def flat_worker(pack, max_iter, dump_preds=False):
     w, Xb, yb, Xe, ye = pack['w'], pack['Xb'], pack['yb'], pack['Xe'], pack['ye']
     clf = LP.fit_lr(Xb, yb, balanced=True, max_iter=max_iter)
     if dump_preds:
-        f1, yt, pr = LP.eval_with_prior(clf, Xe, ye, return_preds=True)
-        return w, float(f1), yt.astype(np.int32), pr.astype(np.int32)
+        f1, yt, pr, sm = LP.eval_with_prior(clf, Xe, ye, return_preds=True,
+                                            return_proba=True)
+        return w, float(f1), yt.astype(np.int32), pr.astype(np.int32), sm
     return w, float(LP.eval_with_prior(clf, Xe, ye))     # no prior corr
 
 
@@ -231,6 +233,11 @@ def main():
                          '(true,pred) arrays for the medic + flat arms so the '
                          'eval set can be bootstrapped. Scalars are unchanged; '
                          'writes results/critics/table5_preds_{tag}_seed{seed}.npz.')
+    ap.add_argument('--preds_out', default=None,
+                    help='explicit output path for the --dump_preds npz (overrides '
+                         'the default results/critics/table5_preds_{tag}_seed{seed}.'
+                         'npz). Use to add clearly-named softmax dumps without '
+                         'clobbering the canonical seed42 npz.')
     args = ap.parse_args()
 
     if args.K is not None:
@@ -312,9 +319,10 @@ def main():
         for p in mpacks)
     dump = {} if args.dump_preds else None
     if args.dump_preds:
-        medic = {w: v for w, v, _, _ in mres}
-        for w, _, yt, pr in mres:
+        medic = {w: v for w, v, _, _, _ in mres}
+        for w, _, yt, pr, sm in mres:
             dump[f'medic_true_{w}'] = yt; dump[f'medic_pred_{w}'] = pr
+            dump[f'medic_softmax_{w}'] = sm
     else:
         medic = {w: v for w, v in mres}
     print(f'[medic] {len(weeks)} weeks in {time.time()-t0:.0f}s', flush=True)
@@ -330,9 +338,10 @@ def main():
             delayed(flat_worker)(p, args.head_max_iter, args.dump_preds)
             for p in fpacks)
         if args.dump_preds:
-            flat = {w: v for w, v, _, _ in fres}
-            for w, _, yt, pr in fres:
+            flat = {w: v for w, v, _, _, _ in fres}
+            for w, _, yt, pr, sm in fres:
                 dump[f'flat_true_{w}'] = yt; dump[f'flat_pred_{w}'] = pr
+                dump[f'flat_softmax_{w}'] = sm
         else:
             flat = {w: v for w, v in fres}
         print(f'[flat] {len(weeks)} weeks in {time.time()-t0:.0f}s', flush=True)
@@ -376,9 +385,15 @@ def main():
     json.dump(out, open(outp, 'w'), indent=2)
 
     if args.dump_preds and dump:
-        predp = out_base / f'table5_preds_{args.tag}_seed{args.seed}.npz'
+        if args.preds_out:
+            predp = Path(args.preds_out)
+            if not predp.is_absolute():
+                predp = ROOT / predp
+        else:
+            predp = out_base / f'table5_preds_{args.tag}_seed{args.seed}.npz'
+        predp.parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(predp, weeks=np.array(weeks), fq_start=FQ, **dump)
-        print(f'[preds] -> {predp}  ({len(dump)//2} arm-weeks)', flush=True)
+        print(f'[preds] -> {predp}  ({len(dump)//3} arm-weeks x3 keys)', flush=True)
 
     print('\n==== FQ (>= %d) / whole macro-F1 ====' % FQ)
     for k in ('deployed', 'flat', 'medic', 'retrain'):

@@ -326,6 +326,85 @@ retraining (dashed). Same all-180 macro-$F_1$ protocol as Fig.~\ref{fig:maint}.}
 \label{fig:maint_w1}
 \end{figure}
 
+\section{Per-Application Drift Case Studies}
+\label{app:cases}
+The jumps of Sec.~\ref{sec:anatomy} are behavioral, not statistical artifacts.
+For an application that funnels through a single operator-controlled endpoint,
+an individual jump can often be tied to a dated, externally-grounded change in
+the service. This appendix works through two such cases. Each is put through a
+measurement-side audit that separates a genuine server-side change from a change
+in \emph{which clients are observed}: we account for the exporter's per-packet
+information semantics (it records TCP-payload bytes only and drops zero-payload
+packets), and stratify by client TLS fingerprint (JA3), destination AS, IP
+version, and source IP, with a paired-source-IP control (does the change persist
+for the \emph{same} client?) and a boundary placebo sweep across all services
+(is the change per-application, or network-wide?). Numbers are the frozen
+Week-16 source model's per-application $F_1$, recomputed from the raw flows.
+
+\subsection{Firefox Remote Settings: a server endpoint migration}
+SNI \emph{firefox.settings.services.mozilla.com}, the endpoint Firefox polls
+for configuration and CRLite certificate-revocation blocklists. Its per-application
+$F_1$ collapses in one week: $0.80$ (week~42) $\to 0.47$ (week~43) $\to 0.00$
+from week~44 on, permanently.
+
+Across the same weeks the destination migrates off Amazon AWS (AS16509) onto
+Shared Services Canada (AS3766): the AWS share falls $95\%\to43\%\to0\%$ while
+SSC rises $5\%\to57\%\to100\%$. The client request is unchanged (median request
+bytes $1452\to1575$); only the server$\to$client download grows, and only in the
+tail (reverse-byte $p_{90}$ $13\,\mathrm{kB}\to49\,\mathrm{kB}$, median flat),
+consistent with the new endpoint serving larger CRLite/intermediates attachments.
+
+The causal control is that week~43 carries both endpoints at once. Restricting to
+the $140$ source IPs seen on \emph{both} AS16509 and AS3766 that week, the same
+source IP receives a reverse-byte $p_{90}$ of $9.8\,\mathrm{kB}$ via AWS versus
+$38.2\,\mathrm{kB}$ via SSC ($\approx3.9\times$), with the median flat: the same
+client, same week, gets a larger download from the new endpoint, which isolates a
+server-side cause. A placebo sweep (weeks~42 vs 45, all $176$ services) makes
+firefox-settings the top reverse-tail outlier ($99$th percentile) and the only
+such service migrating a majority of traffic to AS3766, so this is a
+per-application server change, not a network-wide client-fleet event. A concurrent
+Firefox client update (a JA3 change) rides along but is ruled out by the
+paired-IP control. The migration is externally verifiable (public AS ownership),
+and a Mozilla Remote Settings attachment-download spike on 25~Oct~2022 (Bugzilla
+1795710) falls inside the onset week, though no Mozilla post names the exact
+cutover date.
+
+\subsection{Docker registry: a server-side protocol change}
+SNI \emph{registry-1.docker.io}, the Docker Hub container-registry endpoint.
+Its per-application $F_1$ collapses from $0.998$ (week~26) to $0.136$ (week~27)
+and stays near zero.
+
+The registry's flow volume, duration, total bytes, and dominant TLS handshake
+are unchanged at the boundary; what changes is that each flow gains roughly five
+short ($80$--$600\,\mathrm{B}$) records folded into the middle (median packets
+$12\to17$ forward, $11\to16$ reverse), with round-trips and total bytes flat, so
+the inserted exchange is control/token traffic, not payload. This is server-side,
+not a client-mix artifact: within a fixed JA3 the fold appears (e.g. fingerprint
+\emph{8269c5d3} goes $12\to16$ forward, $10\to16$ reverse), and restricting to
+the $79$ source IPs present in both weeks the median per-IP gain is $+4$ forward /
+$+5$ reverse ($76$--$87\%$ of these unchanged clients gain $\geq3$ packets). The
+same physical clients grow the fold.
+
+The mechanism is visible in a sibling class. The separate bearer-token host
+\emph{auth.docker.io} (its own service label) drains in the same week,
+$9{,}675\to860\to73$ flows across weeks~26--28, while the registry volume holds.
+The pattern is consistent with Docker Hub folding the bearer-token round-trip off
+the standalone auth host onto the registry session: a whole class of separate auth
+connections disappears, and short token records appear inside the registry flow.
+We could not date this to a Docker changelog, so the external anchor is weak; but
+a whole sibling class vanishing in one week cannot be a sampling artifact.
+
+\subsection{The audit also declines to over-attribute}
+The same procedure reduces a superficially similar case to \emph{cause
+unresolved}. For a self-hosted GitLab instance the per-application $F_1$ collapses
+permanently and a forced security-patch window sits on the onset, but the apparent
+server change proves to be a measurement (packet-slot) artifact, most client
+fingerprints turn over, and the model fails on all post-onset flows regardless of
+handshake size, so no single cause is isolable and the security patch is neither
+confirmed nor excluded. We note this to show the audit is falsifiable: it confirms
+a server-side external cause when the data support one and withholds the claim when
+they do not.
+
 \section*{Use of AI Disclosure}
 We used AI coding assistants in this work and disclose their role here. The
 primary system was Claude Code, an agentic command-line environment running

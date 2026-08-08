@@ -135,11 +135,16 @@ def fit_lr(Xb, yb, balanced, max_iter):
                               solver='lbfgs', n_jobs=1).fit(Xb, yb)
 
 
-def eval_with_prior(clf, X_eval, y_eval, pi_t=None, pi_s=None, return_preds=False):
+def eval_with_prior(clf, X_eval, y_eval, pi_t=None, pi_s=None, return_preds=False,
+                    return_proba=False):
     """argmax of adjusted log-scores.  logit'_c = logit_c + log pi_t(c) - log pi_s(c)
     over the classes the head knows (clf.classes_).  Returns joint all-180 macro-F1.
     With return_preds=True also returns the per-flow (y_eval, pred) arrays so callers
-    can bootstrap the eval set (used by the Table-V error-bar dumper)."""
+    can bootstrap the eval set (used by the Table-V error-bar dumper).
+    With return_proba=True also returns the per-flow adjusted probability matrix
+    softmax(S + adj) mapped back to the full N_CLASSES-dim space (columns =
+    clf.classes_; absent classes zero-filled), float32 shape (n, N_CLASSES). This
+    row-normalized proba reproduces `pred` under argmax by construction."""
     S = clf.predict_log_proba(X_eval)             # (n, n_present)
     classes = clf.classes_.astype(int)
     adj = np.zeros(len(classes))
@@ -147,12 +152,24 @@ def eval_with_prior(clf, X_eval, y_eval, pi_t=None, pi_s=None, return_preds=Fals
         adj = adj + np.log(np.clip(pi_t[classes], 1e-12, None))
     if pi_s is not None:
         adj = adj - np.log(np.clip(pi_s[classes], 1e-12, None))
-    pred_local = np.argmax(S + adj[None, :], axis=1)
+    adjusted = S + adj[None, :]                    # (n, n_present) adjusted log-scores
+    pred_local = np.argmax(adjusted, axis=1)
     pred = classes[pred_local]
     f1 = jr.macro_f1_all(y_eval, pred, CLS)
+    if not (return_preds or return_proba):
+        return f1
+    ret = [f1]
     if return_preds:
-        return f1, np.asarray(y_eval), pred
-    return f1
+        ret += [np.asarray(y_eval), pred]
+    if return_proba:
+        # softmax over present classes (numerically stable), scatter into 180-dim.
+        z = adjusted - adjusted.max(axis=1, keepdims=True)
+        ez = np.exp(z)
+        sm = ez / ez.sum(axis=1, keepdims=True)   # (n, n_present)
+        proba = np.zeros((adjusted.shape[0], N_CLASSES), dtype=np.float32)
+        proba[:, classes] = sm.astype(np.float32)
+        ret.append(proba)
+    return tuple(ret)
 
 
 # --------------------------------------------------------------------------- #

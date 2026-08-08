@@ -55,3 +55,4 @@ paper/missfont.log
 *.fdb_latexmk
 *.synctex*
 /main.log
+docs/drift_case_studies/_cache/

@@ -24,6 +24,7 @@ class ParquetCESNETDataset(Dataset):
         seed=42,
         columns=None,
         normalization_stats=None,
+        per_app_cap=None,
     ):
         # ---------- basic sanity ----------
         assert isinstance(parquet_files, (list, tuple)) and len(parquet_files) > 0, \
@@ -39,6 +40,15 @@ class ParquetCESNETDataset(Dataset):
         self.max_packets = max_packets
         self.data_sample_frac = data_sample_frac
         self.seed = seed
+        # Optional per-application sampling cap. When set (int > 0), this REPLACES
+        # the fractional `data_sample_frac` subsample: rows are grouped by APP and
+        # up to `per_app_cap` are drawn per app (all rows if fewer than the cap),
+        # uniformly at random with a per-file seed derived from `seed`. Used to build
+        # a DENSER embedding cache (~2000 flows/app) for per-app clustering/covariance.
+        self.per_app_cap = per_app_cap
+        if per_app_cap is not None:
+            assert isinstance(per_app_cap, int) and per_app_cap > 0, \
+                "per_app_cap must be a positive int"
 
         if columns is None:
             columns = [
@@ -119,7 +129,19 @@ class ParquetCESNETDataset(Dataset):
             assert len(df) > 0, f"No valid labels left after filtering in {f}"
 
             # ---------- optional sampling ----------
-            if self.data_sample_frac is not None:
+            # per_app_cap takes precedence over data_sample_frac: group by APP and
+            # sample up to `per_app_cap` rows per app (all if fewer), so every app
+            # present that week is retained with a dense (up to `per_app_cap`) sample.
+            if self.per_app_cap is not None:
+                file_seed = int(rng.randint(0, 2**31 - 1))
+                df = (
+                    df.groupby("APP", group_keys=False, sort=False)
+                      .apply(lambda g: g.sample(
+                          n=min(len(g), self.per_app_cap),
+                          random_state=file_seed))
+                )
+                assert len(df) > 0, f"Per-app sampling removed all rows in {f}"
+            elif self.data_sample_frac is not None:
                 file_seed = int(rng.randint(0, 2**31 - 1))
                 df = df.sample(frac=self.data_sample_frac, random_state=file_seed)
                 assert len(df) > 0, f"Sampling removed all rows in {f}"
@@ -244,6 +266,7 @@ def create_parquet_loader(
     normalization_stats=None,
     drop_last=True,
     generator=None,
+    per_app_cap=None,
 ):
     assert batch_size > 0, "batch_size must be > 0"
     assert num_workers >= 0, "num_workers must be >= 0"
@@ -256,6 +279,7 @@ def create_parquet_loader(
         seed=seed,
         columns=columns,
         normalization_stats=normalization_stats,
+        per_app_cap=per_app_cap,
     )
 
     return DataLoader(

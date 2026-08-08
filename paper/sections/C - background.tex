@@ -256,6 +256,12 @@ step-carried mass at $76\%$ ($95\%$ CI $68$--$83\%$).}), and
 the steps carry about 76\% of the lost macro-$F_1$.\footnote{This is insensitive to how a degraded application is
 defined: as the $F_1$-drop cutoff varies over 0.10, 0.15, 0.20, and 0.25, the
 step-carried mass holds to $76.5\%\pm0.3$ (range $76.2$--$76.9\%$).}
+These jumps are behavioral, not artifacts of the fit: where an application funnels
+through a single operator-controlled endpoint, an individual jump can be traced to
+a dated, externally-grounded change in the service. Appendix~\ref{app:cases} works
+through two such cases with a measurement-side audit that isolates the cause from
+client-population confounds: a server endpoint migration (Firefox Remote Settings)
+and a server-side protocol change (Docker registry).
 
 \begin{figure}[t]\centering
 \includegraphics[width=\linewidth]{fig_step_vs_ramp.png}

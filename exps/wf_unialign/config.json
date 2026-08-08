@@ -1,0 +1,23 @@
+{
+    "EXPERIMENT_NAME": "wf_unialign",
+    "BACKBONE": "multimodal_wf",
+    "NUM_CLASSES": 102,
+    "LEARNING_RATE": 0.002,
+    "WEIGHT_DECAY": 0.0001,
+    "NUM_EPOCHS": 40,
+    "SEED": 42,
+    "UNIALIGN": {
+        "paper": "wang2026unialign (arXiv:2605.17575)",
+        "source_domains": "5 KMeans pseudo-domains over day-0 embeddings (WF has no collection-day metadata)",
+        "alpha": 0.5,
+        "label_smoothing": 0.1,
+        "batch_per_domain": 64,
+        "ensembling": {
+            "n_s": 10,
+            "n_e": 5,
+            "r": 1.1,
+            "tau": 0.01
+        },
+        "alignment_features": "mlp_shared output (D=225)"
+    }
+}

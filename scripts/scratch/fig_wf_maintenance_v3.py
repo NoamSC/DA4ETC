@@ -90,8 +90,8 @@ line(selftr, "-", color="#7f8c8d", lw=1.4, marker="x", ms=4, label="Self-trainin
 line(droid, "-", color="#a04000", lw=1.4, marker="*", ms=5, label="DroidEvolver++")
 line(unialign, "-", color="#d4ac0d", lw=1.4, marker="P", ms=4, label="UniAlign")
 line(deployed, "-", color="#c0392b", lw=1.9, marker="o", ms=4, label="Static model")
-line(wide_c, "--", color="#27ae60", lw=2.0, marker="o", ms=4, label="MEDIC-wide (ours)")
-line(ours_c, "-", color="#145a32", lw=2.3, marker="o", ms=5, label="MEDIC-narrow (ours)")
+line(wide_c, "--", color="#27ae60", lw=2.0, marker="o", ms=4, label="MEDIC - all apps (ours)")
+line(ours_c, "-", color="#145a32", lw=2.3, marker="o", ms=5, label="MEDIC - degraded apps (ours)")
 
 ax.set_xlabel("Days since training")
 ax.set_ylabel("Macro-$F_1$ (websites present)")
