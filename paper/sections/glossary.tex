@@ -36,11 +36,11 @@ Drift & The over-time degradation of a deployed ETC classifier; argued to be dis
 Discrete / per-application drift & The central finding: each application holds its features for months then jumps once to a new region, so aggregate decline is a sum of asynchronous local drops. \\
 Jump & An application's abrupt, once-and-for-all move to a new region of feature space. \\
 Drift point & The specific week in which an application makes its jump. \\
-Feature shift & A change in what an application's traffic looks like (packet sizes/timings) so it no longer matches what the classifier learned; the cause of degradation (a.k.a. covariate shift). \\
-Application-distribution shift & A change in applications' relative volume/share that leaves the input-to-label mapping intact; shown harmless to macro-$F_1$ (a.k.a. label / volume shift). \\
-Label shift & The ML-literature name for application-distribution shift: class priors change, features fixed. \\
-Covariate shift & The ML-literature name for feature shift: inputs change, mapping fixed. \\
-Negative transfer & When a global adaptation method lowers performance below the static model by realigning to a shift that is actually local. \\
+Feature drift & A change in what an application's traffic looks like (packet sizes/timings) so it no longer matches what the classifier learned; the cause of degradation (a.k.a. covariate shift). \\
+Application-distribution drift & A change in applications' relative volume/share that leaves the input-to-label mapping intact; shown harmless to macro-$F_1$ (a.k.a. label / volume shift). \\
+Label shift & The ML-literature name for application-distribution drift: class priors change, features fixed. \\
+Covariate shift & The ML-literature name for feature drift: inputs change, mapping fixed. \\
+Negative transfer & When a global adaptation method lowers performance below the static model by realigning to drift that is actually local. \\
 Macro-$F_1$ & The unweighted mean of each application's $F_1$, so every application counts equally regardless of volume. \\
 Prediction entropy & The entropy of the model's per-flow probability output; low when confident, rising as probability spreads across applications. MEDIC's raw drift signal. \\
 Confusable neighbor & An application into whose feature region a drifted application's flows move, so its predicted-bin entropy rises and its residual may cross threshold instead of the drifter's. \\
@@ -51,7 +51,7 @@ Confusable neighbor & An application into whose feature region a drifted applica
 MEDIC & Minimal Effort Drift Identification and Correction: the paper's temporal-DA method that detects drifted applications label-free and refits only the final layer to repair them. \\
 Detection & The label-free stage that identifies which applications drifted, using the distribution-corrected entropy residual and no live-traffic labels. \\
 Repair & The stage that fixes flagged applications by refitting the classifier's final layer on a few newly acquired labels per application, feature extractor fixed. \\
-Distribution-corrected entropy residual & MEDIC's per-application signal: observed mean entropy over predicted-$c$ flows minus its distribution-explained expectation, flagging feature shift while ignoring application-distribution shift. \\
+Distribution-corrected entropy residual & MEDIC's per-application signal: observed mean entropy over predicted-$c$ flows minus its distribution-explained expectation, flagging feature drift while ignoring application-distribution drift. \\
 Threshold ($\tau$) & The residual value above which an application is flagged as drifted; calibratable from the reference week alone. \\
 Label-free & Property of MEDIC's detector, which uses no live-traffic labels; the repair still uses a few labeled flows per flagged application. \\
 MEDIC - degraded apps & The variant that labels only flagged applications ($K$ flows each per flagged week); best under scarce budgets. \\

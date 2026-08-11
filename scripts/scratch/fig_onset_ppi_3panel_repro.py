@@ -9,7 +9,7 @@ embedding panel) overlaid on all three so alignment of the jump is visible.
 
 Reads embeddings from the frozen inference npz (embedding drift) and the raw-PPI
 per-app features from onset_ppi_features_repro.npz (stage 1). Writes
-figs_repro/fig_drift_onset_single_big.{png,pdf} + copy to paper/figs/finding/.
+figs_repro/fig_driftmap_single_big.{png,pdf} + copy to paper/figs/.
 """
 import glob, os, shutil
 from pathlib import Path
@@ -110,9 +110,9 @@ def main():
     axes[0].set_ylabel('application (sorted by embedding jump week)')
     fig.tight_layout()
 
-    out = ROOT / 'figs_repro/fig_drift_onset_single_big.png'
+    out = ROOT / 'figs_repro/fig_driftmap_single_big.png'
     fig.savefig(out, dpi=200, bbox_inches='tight'); fig.savefig(str(out).replace('.png', '.pdf'), bbox_inches='tight')
-    shutil.copy(out, ROOT / 'paper/figs/fig_drift_onset_single_big.png')
+    shutil.copy(out, ROOT / 'paper/figs/fig_driftmap_single_big.png')
     print('saved 3-panel', out, '+ copied to paper/figs/')
     for name, M in (('embedding', D), ('mean_pkt_size', PS), ('num_packets', LEN)):
         frac = np.isfinite(M).any(1).mean()

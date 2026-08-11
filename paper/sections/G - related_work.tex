@@ -15,7 +15,7 @@ knows, which is the problem MEDIC targets.
 trains one classifier per website, so one classifier can be refreshed without touching
 the others \cite{deng2023ares}; this isolates repairs but multiplies inference
 cost and still requires a signal for which classifier to refresh. HOLMES detects
-per-application (per-website) feature shift against a per-website decision region
+per-application (per-website) feature drift against a per-website decision region
 and refreshes the applications that drifted, but it is a supervised fingerprinting
 attack, not label-free detection that keeps a deployed classifier current through
 temporal DA \cite{deng2024holmes}.
@@ -28,6 +28,21 @@ temporal DA \cite{deng2024holmes}.
 % distribution \cite{greco2024driftlens}. Neither separates the feature shift
 % that breaks the classifier from harmless application-distribution shift, which is what
 % MEDIC does.
+
+\textbf{Active learning.} Active learning spends a small labeling budget by
+choosing individual flows and querying an oracle for their labels
+\cite{chen2023continuous,li2025revisiting,pesek2022alntc}. No such oracle exists
+for encrypted traffic, since a flow's application cannot be read off its payload,
+and labels are obtained only by generating traffic from a known application.
+MEDIC works within this constraint, using its detector to flag the drifted
+applications (Sec.~\ref{sec:detection}) and requesting a batch of labeled flows
+for each rather than labeling flows one by one.
+
+\textbf{Encrypted-traffic test-time adaptation.} NetTTT adapts a traffic
+classifier at test time from unlabeled flows \cite{liu2026netttt}. We do not
+include it in our benchmark, but it shares the whole-model realignment design of
+the label-free methods we do evaluate (Sec.~\ref{sec:adaptation}) and likewise
+does not localize drift to the individual applications that moved.
 
 \textbf{Pretrained traffic representations.} A parallel line pretrains general
 traffic encoders, ET-BERT \cite{lin2022etbert} and later foundation-model

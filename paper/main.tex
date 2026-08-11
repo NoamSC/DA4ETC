@@ -1,4 +1,41 @@
 
+%=======================================================================
+% PAPER MAP  -  sections / subsections / figures, and the file each lives in.
+% Render order = the \input sequence in the body below. Keep this in sync.
+% Legend:  [FIG ...] figure   [TAB ...] table   [ALG ...] algorithm   [label]
+%=======================================================================
+% main.tex ................. preamble, \title/abstract, \input order, appendices, bibliography
+% sections/glossary.tex ....................................... [TAB tab:glossary]
+%
+% I    Introduction ................ "sections/B - introduction.tex"    [FIG fig:headline]
+% II   Motivation and Background ... "sections/C - background.tex"
+% III  MEDIC ....................... "sections/D - MEDIC.tex"    [FIG fig:system] [ALG alg:medic]
+%        III-A  Detection: Identifying Drifted Applications
+%        III-B  Repair: Refitting the Final Layer
+% IV   The Anatomy of ETC Drift .... "sections/E - anatomy.tex"
+%        IV-A   Datasets ................................. [TAB tab:datasets] [FIG fig:driftmap] [FIG fig:hero]
+%        IV-B   Characterizing Per-Application Drift ..... [FIG fig:stepramp]
+%        IV-C   Attributing the Degradation: Feature vs. Application-Distribution Drift ... [FIG fig:decomp]
+% V    Experimental Results ........ "sections/F - experimental_results.tex"
+%        V-A    Examining Existing Global Adaptation Methods ... [TAB tab:maint] [FIG fig:maint]
+%        V-B    Design Choices and Ablations ............. [TAB tab:ablation]
+%        V-C    A Second Task and a Second Classifier .... [FIG fig:wf]
+% VI   Related Work ............... "sections/G - related_work.tex"
+% VII  Conclusion ................. main.tex
+%
+% APPENDICES  (all in main.tex):
+%   A  Detector Operating Points ....................... [app:detection]  [TAB tab:detection]
+%   B  The Estimator Choice ............................ [app:estimators]
+%   C  Why Per-Application Recall Misleads ............. [app:bakeoff]   [FIG fig:bakeoff]
+%   D  The Choice of K, and the Cost of Retraining ..... [app:kchoice]   [FIG fig:kchoice]
+%   E  When Global Adaptation Helps .................... [app:week10]    [FIG fig:maint_w1]
+%   F  Per-Application Drift Case Studies ............... [app:cases]
+%        F-1  Firefox Remote Settings: a server endpoint migration ... [FIG fig:firefox_endpoint]
+%        F-2  Docker registry: a server-side protocol change
+%        F-3  The audit also declines to over-attribute
+%   *  Use of AI Disclosure  +  thebibliography
+%=======================================================================
+
 \documentclass[10pt, conference, letterpaper]{IEEEtran}
 
 \usepackage{graphicx}
@@ -39,8 +76,8 @@
 \maketitle
 
 \begin{abstract}
-While Domain Adaptation (DA) has shown remarkable success in fields like Computer Vision and NLP, our analysis of a year of ISP backbone traffic reveals that classical DA methods underperform in Encrypted Traffic Classification (ETC). ETC models suffer severe degradation over time, a problem exacerbated by the scarcity of labeled retraining data. We identify the root cause: the perceived gradual drop in overall performance is deceptive. Rather than the entire data distribution drifting slowly, individual applications undergo abrupt and severe traffic shifts. These rapid, localized changes accumulate over time, masquerading as a slow global drift.
-To address this, we introduce MEDIC (Minimal Effort Drift Identification and Correction), a temporal DA method tailored to this specific degradation pattern. MEDIC identifies the specific applications that have drifted and refits the final layer of a classifier to address only their changes, requiring a minimal budget of newly labeled flows. Evaluated over a year of traffic, MEDIC closes 43--52\% of the macro-\begin{math}F_1\end{math} gap between a static model and weekly full retraining. Because the repair refits only the final layer, it could be applied to any trained classifier.
+While Domain Adaptation (DA) has shown remarkable success in fields like Computer Vision and NLP, our analysis of a year of ISP backbone traffic reveals that classical DA methods underperform in Encrypted Traffic Classification (ETC). ETC models suffer severe degradation over time, a problem exacerbated by the scarcity of labeled retraining data. We identify the root cause: the perceived gradual drop in overall performance is deceptive. Rather than the entire data distribution drifting slowly, individual applications undergo abrupt, severe jumps. These rapid, localized jumps accumulate over time, masquerading as a slow global drift.
+To address this, we introduce MEDIC (Minimal Effort Drift Identification and Correction), a temporal DA method tailored to this specific degradation pattern. MEDIC identifies the specific applications that have drifted and refits the final layer of a classifier to address only their drift, requiring a minimal budget of newly labeled flows. Evaluated over a year of traffic, MEDIC closes 43--52\% of the macro-\begin{math}F_1\end{math} gap between a static model and weekly full retraining. Because the repair refits only the final layer, it could be applied to any trained classifier.
 \end{abstract}
 
 
@@ -48,22 +85,22 @@ To address this, we introduce MEDIC (Minimal Effort Drift Identification and Cor
 \input{sections/B - introduction}
 \input{sections/C - background}
 \input{sections/D - MEDIC}
-\input{sections/E - experimental_results}
-\input{sections/F - related_work}
+\input{sections/E - anatomy}
+\input{sections/F - experimental_results}
+\input{sections/G - related_work}
 
 
 \section{Conclusion}
 \label{sec:conclusion}
 Over a year of backbone traffic, the smooth accuracy decline of an
-encrypted-traffic classifier resolved into abrupt, per-application changes. An
+encrypted-traffic classifier resolved into abrupt, per-application jumps. An
 application holds its features for months and then jumps in a single week to a
 form the model no longer recognizes, while most applications hold still, so the
-aggregate decline is really many sudden per-application drops. Decomposing the
-degradation showed that it is driven by this feature shift, not by shifts in the
-application distribution: changes in how much of each application the traffic
+aggregate decline is really many per-application drops. Decomposing the
+degradation showed that it is driven by this feature drift, not by application-distribution drift: changes in how much of each application the traffic
 carries leave a fixed classifier's macro-$F_1$ almost unmoved. This is why
 global DA and test-time adaptation methods do not help on encrypted traffic: they assume a single
-distribution drifting as a whole, so when the change is local rather than shared
+distribution drifting as a whole, so when the drift is local rather than shared
 they have little to realign and gain little over leaving the model static.
 
 MEDIC is our method for this setting. It
@@ -82,7 +119,7 @@ whether protocol updates, client-update cadence, or shared serving
 infrastructure, could turn reactive detection into proactive prediction,
 flagging an application as at risk before its traffic moves. A related open
 question is why a minority of applications drift gradually rather than jumping:
-most degraded applications shift in a step, but a ramp-selected minority does
+most degraded applications drift in a step, but a ramp-selected minority does
 not, and what sets those specific applications apart remains open. Second, the
 few labels MEDIC requires still come from testbed-generated flows, which may
 not represent an application's in-network traffic and can be noisy when several
@@ -222,14 +259,22 @@ operating point elsewhere is $K{=}5$.}
 \label{app:kchoice}
 
 \begin{figure}[t]\centering
-\includegraphics[width=\linewidth]{fig_kchoice_retrain_combined.png}
-\caption{\textbf{The label budget: MEDIC vs.\ retraining.} Final-quarter
-macro-$F_1$ against labels per year per app (log scale). MEDIC reaches
-$\approx$0.75 at a few tens of labels per app a year; a weekly from-scratch retrain requires
-$\approx$$10^5$ to match it and the full week ($0.935$, oracle) to top out.
-The retrain curve is the 5-week subset, $\approx$0.01 below the full-quarter
-MEDIC curves. Label-free methods use no labels; on a log axis that is
-$-\infty$, so they are drawn at $10^0$ for visualization.}
+\includegraphics[width=\linewidth]{fig_kchoice_retrain_combined.png}\\[2pt]
+{\footnotesize (a) by labeled flows per week}\\[6pt]
+\includegraphics[width=\linewidth]{fig_kchoice_apps_updated.png}\\[2pt]
+{\footnotesize (b) by share of applications relabeled}
+\caption{\textbf{Two views of MEDIC's labeled flows requirements.}
+\textbf{(a)} Final-quarter macro-$F_1$ against labeled flows per week (log
+scale). MEDIC reaches $\approx$0.75 at about a hundred labeled flows per week; a
+weekly from-scratch retrain requires $\approx$$10^5$ to match it. Label-free methods use no
+labels and are drawn at $10^0$ (instead of at $-\infty$).
+\textbf{(b)} The same trade-off by \emph{amount of unique applications}: final-quarter macro-$F_1$
+against the share of active applications relabeled per week.
+Each MEDIC (degraded apps) curve fixes $K$ and sweeps the detection threshold; the
+MEDIC (all apps) curve appears as multiple points because each point is a different
+label budget (the $\propto$BBSE split of a larger total).
+Label-free methods update none ($0\%$), a complete weekly retrain every one
+($100\%$).}
 \label{fig:kchoice}
 \end{figure}
 
@@ -275,7 +320,7 @@ widens as the budget tightens, reaching $0.033$ at two labels per flag, where
 every label must fall on an application that actually moved. What the detector
 contributes at the operating point is therefore operational rather than
 statistical: it names the handful of applications an operator has to collect
-fresh labels for each week, whereas matching that accuracy uniformly presumes a
+newly acquired labels for each week, whereas matching that accuracy uniformly presumes a
 labeling campaign spread across all 180 applications, far harder to mount in
 practice for the same nominal budget. We keep the detector because it runs
 label-free at no cost and localizes the labeling effort, even where its accuracy
@@ -284,7 +329,7 @@ margin over uniform spending is small.
 \section{When Global Adaptation Helps}
 \label{app:week10}
 The dataset carries one documented change that is genuinely global, which
-lets us test the converse of our thesis: when a shift really does move every
+lets us test the converse of our thesis: when a drift really does move every
 application simultaneously, global correction should help. In week~10 the network's
 traffic exporter was upgraded, and the new version stopped recording
 retransmitted packets \cite{hynek2024cesnet}. The model reads each flow as the
@@ -296,7 +341,7 @@ change to the features the model depends on, not the asynchronous
 per-application jumps of Sec.~\ref{sec:anatomy}. An independent drift detector flags
 the same week \cite{mfwdd2024}, and the feature-vs-application-distribution
 decomposition of Sec.~\ref{sec:decompose}, run across the event, attributes the
-drop almost entirely to feature shift while the application distribution barely
+drop almost entirely to feature drift while the application distribution barely
 moves.
 
 This is the regime global adaptation was designed for, and it behaves
@@ -305,7 +350,7 @@ shared post-upgrade features back toward the source and recovers well above
 the static model for the rest of the year (Fig.~\ref{fig:maint_w1}), instead of the near-zero effect
 it has on the per-application drift of the main regime
 (Sec.~\ref{sec:adaptation}). This shows that global feature
-alignment works better when the feature shift is global and shared than when
+alignment works better when the feature drift is global and shared than when
 it is discrete and per-application. MEDIC is largely free of this qualification: a global
 change registers as every application drifting simultaneously, which the MEDIC - degraded apps
 detector flags broadly, and both MEDIC members recover the classifier toward
@@ -318,9 +363,9 @@ temporal DA} (the two panels share a week axis; the dotted line marks week~10).
 \emph{Top:} the feature-vs-application-distribution decomposition of
 Sec.~\ref{sec:decompose} across the event. The feature-only curve reproduces
 the week-10 crash while the application-distribution-only curve stays flat, so
-the drop is feature shift, not a change in the application mix. \emph{Bottom:}
+the drop is feature drift, not application-distribution drift. \emph{Bottom:}
 temporal DA over the same weeks. Unlike the main regime (Fig.~\ref{fig:maint}),
-DANN (blue) recovers above the static model (red) here, because the shift is
+DANN (blue) recovers above the static model (red) here, because the drift is
 genuinely global; MEDIC - degraded apps and MEDIC - all apps (greens) both track weekly
 retraining (dashed). Same all-180 macro-$F_1$ protocol as Fig.~\ref{fig:maint}.}
 \label{fig:maint_w1}
@@ -338,68 +383,95 @@ information semantics (it records TCP-payload bytes only and drops zero-payload
 packets), and stratify by client TLS fingerprint (JA3), destination AS, IP
 version, and source IP, with a paired-source-IP control (does the change persist
 for the \emph{same} client?) and a boundary placebo sweep across all services
-(is the change per-application, or network-wide?). Numbers are the frozen
+(is the change per-application, or network-wide?). Numbers are the static
 Week-16 source model's per-application $F_1$, recomputed from the raw flows.
 
 \subsection{Firefox Remote Settings: a server endpoint migration}
-SNI \emph{firefox.settings.services.mozilla.com}, the endpoint Firefox polls
-for configuration and CRLite certificate-revocation blocklists. Its per-application
-$F_1$ collapses in one week: $0.80$ (week~42) $\to 0.47$ (week~43) $\to 0.00$
-from week~44 on, permanently.
+This is the endpoint (SNI \emph{firefox.settings.services.mozilla.com}) that Firefox
+polls for configuration and CRLite certificate-revocation blocklists. Its
+per-application $F_1$ holds through the autumn, then collapses to zero in a single
+week (week~43) and never recovers.
 
-Across the same weeks the destination migrates off Amazon AWS (AS16509) onto
-Shared Services Canada (AS3766): the AWS share falls $95\%\to43\%\to0\%$ while
-SSC rises $5\%\to57\%\to100\%$. The client request is unchanged (median request
-bytes $1452\to1575$); only the server$\to$client download grows, and only in the
-tail (reverse-byte $p_{90}$ $13\,\mathrm{kB}\to49\,\mathrm{kB}$, median flat),
-consistent with the new endpoint serving larger CRLite/intermediates attachments.
+Over that same week the service migrates hosts, off Amazon AWS onto Shared Services
+Canada, a change of destination network visible directly in the flows. The client's
+request is unchanged; what grows is the \emph{server's} reply, and only its heavy
+tail, consistent with the new host serving larger CRLite/intermediate-certificate
+attachments. The model had learned the old host's compact download fingerprint, so
+it no longer recognizes the flows.
 
-The causal control is that week~43 carries both endpoints at once. Restricting to
-the $140$ source IPs seen on \emph{both} AS16509 and AS3766 that week, the same
-source IP receives a reverse-byte $p_{90}$ of $9.8\,\mathrm{kB}$ via AWS versus
-$38.2\,\mathrm{kB}$ via SSC ($\approx3.9\times$), with the median flat: the same
-client, same week, gets a larger download from the new endpoint, which isolates a
-server-side cause. A placebo sweep (weeks~42 vs 45, all $176$ services) makes
-firefox-settings the top reverse-tail outlier ($99$th percentile) and the only
-such service migrating a majority of traffic to AS3766, so this is a
-per-application server change, not a network-wide client-fleet event. A concurrent
-Firefox client update (a JA3 change) rides along but is ruled out by the
-paired-IP control. The migration is externally verifiable (public AS ownership),
-and a Mozilla Remote Settings attachment-download spike on 25~Oct~2022 (Bugzilla
-1795710) falls inside the onset week, though no Mozilla post names the exact
-cutover date.
+Not all of firefox-settings jumped. The model's feature space is multimodal: an
+application occupies several clusters, and here only one of them moved. The new
+host's larger-download flows form a fresh cluster the model had never seen and does
+not recognize, while the rest of the application (its shorter polling and
+configuration exchanges) stays exactly where it was and stays correctly classified
+(Fig.~\ref{fig:firefox_endpoint}). One cluster drifted, not the whole application.
+This is why the per-application $F_1$ can collapse to zero even though much of the
+traffic is unchanged: as the year progresses more of the volume routes through the
+new host, so the unrecognized cluster comes to dominate the mix.
+
+The migration week is itself the control. For that one week both hosts answer, so we
+can compare like with like: among the source IPs that reach \emph{both} hosts, the
+same client receives a much larger download from the new host than from the old one,
+while its typical (median) download is unchanged. Same client, same week, different
+host, different reply, so the change is server-side, not a matter of which clients
+are connecting. This shows up directly in the model: its recall stays high on
+old-host flows and is near zero on new-host flows in the very same weeks. A
+concurrent Firefox client update also occurs, but this within-client comparison
+rules it out as the cause, and a sweep across all services confirms the effect is
+specific to this one application rather than a network-wide event.
+
+The trigger is externally grounded: the migration is verifiable from public network
+ownership, and a Mozilla Remote Settings attachment-download spike (Bugzilla~1795710,
+25~Oct~2022) falls inside the drift week. No Mozilla post names the exact cutover
+date, so the date itself comes from the data.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{firefox_endpoint_recall.png}
+\caption{\textbf{One cluster drifted, not the whole application.} Feature-space map
+(t-SNE of the static Week-16 model's embeddings) of every firefox-settings flow over
+the full year, weeks~16--52, coloured by that week's firefox-settings flow volume.
+The application occupies several clusters. Almost all of it stays put and stays
+recognized all year; only one cluster moves, the new server-download fingerprint that
+appears once traffic moves onto the new host (from week~38 and dominant by week~44),
+which the frozen model never learned and misclassifies (red outline). Because that
+cluster comes to carry most of the volume, the per-application $F_1$ collapses even
+though the rest of the traffic is unchanged.}
+\label{fig:firefox_endpoint}
+\end{figure}
 
 \subsection{Docker registry: a server-side protocol change}
-SNI \emph{registry-1.docker.io}, the Docker Hub container-registry endpoint.
-Its per-application $F_1$ collapses from $0.998$ (week~26) to $0.136$ (week~27)
-and stays near zero.
+This is the Docker Hub container-registry endpoint (SNI \emph{registry-1.docker.io}),
+the host a client talks to when pulling or pushing an image. Its per-application
+$F_1$ collapses in a single week (week~27) and stays near zero.
 
-The registry's flow volume, duration, total bytes, and dominant TLS handshake
-are unchanged at the boundary; what changes is that each flow gains roughly five
-short ($80$--$600\,\mathrm{B}$) records folded into the middle (median packets
-$12\to17$ forward, $11\to16$ reverse), with round-trips and total bytes flat, so
-the inserted exchange is control/token traffic, not payload. This is server-side,
-not a client-mix artifact: within a fixed JA3 the fold appears (e.g. fingerprint
-\emph{8269c5d3} goes $12\to16$ forward, $10\to16$ reverse), and restricting to
-the $79$ source IPs present in both weeks the median per-IP gain is $+4$ forward /
-$+5$ reverse ($76$--$87\%$ of these unchanged clients gain $\geq3$ packets). The
-same physical clients grow the fold.
+Nothing coarse about the traffic moves: the flow count, duration, total bytes, and
+the TLS handshake are unchanged across the boundary. What changes is that each
+connection gains a handful of short records folded into the middle of the exchange,
+while the total bytes and round-trips stay flat, so the insertion is control or
+token traffic rather than extra payload. It is a server-side change, not a change in
+who is connecting: the very same clients, present both before and after, grow these
+extra records.
 
-The mechanism is visible in a sibling class. The separate bearer-token host
-\emph{auth.docker.io} (its own service label) drains in the same week,
-$9{,}675\to860\to73$ flows across weeks~26--28, while the registry volume holds.
-The pattern is consistent with Docker Hub folding the bearer-token round-trip off
-the standalone auth host onto the registry session: a whole class of separate auth
-connections disappears, and short token records appear inside the registry flow.
-We could not date this to a Docker changelog, so the external anchor is weak; but
-a whole sibling class vanishing in one week cannot be a sampling artifact.
+The mechanism shows up in a sibling service. Docker Hub used to hand out its bearer
+tokens from a separate host, \emph{auth.docker.io}, which appears in the data as its
+own class; in the same week the registry changes, that class empties out almost
+entirely, while registry traffic itself holds steady. The natural reading is that
+Docker folded the token exchange off the standalone auth host into the registry
+connection: the separate auth class disappears, and short token records show up
+inside the registry flow instead. No Docker changelog announces this, so the
+external anchor is weaker than in the previous case; the closest dated corroboration
+is a community bug report (docker/hub-feedback \#2254, 3~July~2022, the day week~27
+begins) that \emph{auth.docker.io} abruptly changed how it answered the Docker
+client. That fixes the timing to the boundary but not the exact mechanism. Either
+way, an entire sibling service vanishing in one week is a real, coordinated change,
+not a sampling artifact.
 
 \subsection{The audit also declines to over-attribute}
 The same procedure reduces a superficially similar case to \emph{cause
 unresolved}. For a self-hosted GitLab instance the per-application $F_1$ collapses
-permanently and a forced security-patch window sits on the onset, but the apparent
+permanently and a forced security-patch window sits on the drift week, but the apparent
 server change proves to be a measurement (packet-slot) artifact, most client
-fingerprints turn over, and the model fails on all post-onset flows regardless of
+fingerprints turn over, and the model fails on all post-drift flows regardless of
 handshake size, so no single cause is isolable and the security patch is neither
 confirmed nor excluded. We note this to show the audit is falsifiable: it confirms
 a server-side external cause when the data support one and withholds the claim when
@@ -427,6 +499,12 @@ paper and take full responsibility for its content.
 \begin{thebibliography}{99}
 
 \bibitem{lin2022etbert} X. Lin, G. Xiong, G. Gou, Z. Li, J. Shi, and J. Yu, ``ET-BERT: A contextualized datagram representation with pre-training transformers for encrypted traffic classification,'' \textit{Proc. WWW}, 2022.
+
+\bibitem{lotfollahi2020deeppacket} M. Lotfollahi, M. Jafari Siavoshani, R. Shirali Hossein Zade, and M. Saberian, ``Deep Packet: A novel approach for encrypted traffic classification using deep learning,'' \textit{Soft Computing}, vol.~24, no.~3, pp.~1999--2012, 2020.
+
+\bibitem{holland2021nprint} J. Holland, P. Schmitt, N. Feamster, and P. Mittal, ``New directions in automated traffic analysis,'' \textit{Proc. ACM CCS}, 2021.
+
+\bibitem{anderson2016identifying} B. Anderson and D. McGrew, ``Identifying encrypted malware traffic with contextual flow data,'' \textit{Proc. ACM Workshop on Artificial Intelligence and Security (AISec)}, 2016.
 
 \bibitem{luxemburk2023tls} J. Luxemburk and T. \v{C}ejka, ``Fine-grained TLS services classification with reject option,'' \textit{Computer Networks}, vol.~220, art.~109467, 2023.
 

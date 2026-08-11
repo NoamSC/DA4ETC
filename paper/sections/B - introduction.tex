@@ -27,15 +27,16 @@ changed and trigger a full, label-heavy retrain
 methods realign the entire model to the new traffic
 \cite{ganin2016dann,li2016adabn,wang2020tent,wang2022cotta}; and even active
 learning spends its labels on individual flows chosen without knowing which
-applications changed \cite{chen2023continuous,pesek2022alntc}. On a year of real traffic, a static model, one never updated after training, loses accuracy gradually in aggregate, but that smooth decline masks the behavior of individual applications. We show that, examined one application at a
-time, each application's features hold steady for months and then change
-abruptly: its packet sizes and timings shift, and it moves to a new region of
-the model's feature space and stays there. Most degraded applications make
+applications drifted \cite{chen2023continuous,pesek2022alntc}. On a year of real traffic, a static model, one never updated after training, loses accuracy gradually in aggregate, but that smooth decline masks the behavior of individual applications. We show that, examined one application at a
+time, each application's features hold steady for months and then drift
+abruptly: its packet sizes and timings change, and it moves to a new region of
+the model's feature space and stays there. We call this abrupt, once-and-for-all
+move a \emph{jump}. Most degraded applications make
 this jump once, each in its own week, while at any given week most
-applications hold still. These sudden shifts represent a \emph{feature shift}, meaning changes in an application's traffic patterns that no longer match what the classifier learned, so it misclassifies that application, rather than an \emph{application-distribution shift}, which refers to changes in their relative volume and leaves the mapping intact, so the smooth aggregate decline is largely the sum of discrete, per-application drops (details in Sec.~\ref{sec:finding}).
+applications hold still. These jumps represent \emph{feature drift}, meaning changes in an application's traffic patterns that no longer match what the classifier learned, so it misclassifies that application, rather than an \emph{application-distribution drift}, which refers to changes in their relative volume and leaves the mapping intact, so the smooth aggregate decline is largely the sum of discrete, per-application drops (details in Sec.~\ref{sec:finding}).
 
 Domain adaptation (DA) is the standard algorithmic approach when a neural
-classifier's inputs shift, and it works in vision and language by realigning
+classifier's inputs drift, and it works in vision and language by realigning
 a labeled source to an unlabeled target. We test several such methods
 (Sec.~\ref{sec:adaptation}) and show that they
 underperform and gain little or nothing over leaving the model static; this is because all of them assume the whole distribution moves simultaneously,
@@ -64,15 +65,14 @@ We make three main contributions:
         applications, the smooth degradation of a static classifier
         decomposes into discrete, unsynchronized per-application jumps; a
         feature-vs-application-distribution decomposition attributes the
-        classifier's degradation to feature shift rather than to shifts in the application
-        distribution, and the same discrete, asynchronous pattern recurs in
+        classifier's degradation to feature drift rather than to application-distribution drift, and the same discrete, asynchronous pattern recurs in
         website-fingerprinting traffic on Tor
         (Secs.~\ref{sec:finding},~\ref{sec:res_wf}).
   \item \textbf{MEDIC, a label-free detect-and-repair method.} A label-free,
         per-application drift detector uses no labels from the live traffic to
         measure each application's drift and concentrate labeling on the ones
-        most likely to have changed, staying relatively quiet under harmless
-        shifts in the application distribution; a label-efficient repair that refits only the
+        most likely to have drifted, staying relatively quiet under harmless
+        application-distribution drift; a label-efficient repair that refits only the
         final layer then corrects them. Together they recover 43--52\% of the gap
         to a full retrain, run on a CPU, and attach to any trained classifier
         without retraining it (Secs.~\ref{sec:method},~\ref{sec:results}).

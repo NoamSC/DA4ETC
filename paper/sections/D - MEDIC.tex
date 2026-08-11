@@ -3,10 +3,48 @@
 \section{MEDIC}
 \label{sec:method}
 
-MEDIC (Minimal Effort Drift Identification and Correction) is our method for keeping a deployed ETC classifier current under the drift characterized in Sec.~\ref{sec:finding}. MEDIC has two components: detection
+MEDIC (Minimal Effort Drift Identification and Correction) is our method for keeping a deployed ETC classifier current under the drift characterized in Sec.~\ref{sec:finding}. MEDIC has two components (Fig.~\ref{fig:system}): detection
 (Sec.~\ref{sec:detection}) identifies \emph{which} applications have drifted,
 and repair (Sec.~\ref{sec:repair}) fixes them by refitting the model's
-final layer. Both run from unlabeled incoming traffic.
+final layer, recovering much of the accuracy a full retrain would restore
+without performing one (Sec.~\ref{sec:results}). Both run from unlabeled
+incoming traffic.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{system_design.png}
+\caption{\textbf{The MEDIC detect-and-repair loop.} A deployed classifier maps
+live traffic to per-application predictions. From those outputs alone, MEDIC's
+detector tracks each application's entropy over time to flag the ones that have
+drifted; its repair then requests a few labeled flows of each flagged
+application, obtained by recording real traffic from a known application, and
+refits only the classifier's final layer.}
+\label{fig:system}
+\end{figure}
+
+Identifying which applications drifted, without labels, means separating two
+changes that both raise the model's uncertainty: a drift in the application
+distribution and a drift in the applications' features. Label-shift estimators
+recover the current application distribution from a source model's outputs, but
+most assume the features never change: BBSE \cite{lipton2018bbse}, its
+regularized variant RLLS \cite{azizzadenesheli2019rlls}, and online variants
+that track the distribution over time \cite{bai2022online}, surveyed in
+\cite{garg2020unified}. MEDIC uses these estimators as a component of its
+detector (Sec.~\ref{sec:detection}). A drifted application is not a new class,
+but its drifted traffic looks unfamiliar in the same way an open-set input does
+\cite{scheirer2013openset}, so we also repurpose open-set scoring to flag which
+applications moved; off the shelf it mistakes a benign application-distribution
+drift for a genuine one, and we benchmark it, alongside drift detectors from
+general ML \cite{jordaney2017transcend,garg2022atc}, in
+Appendix~\ref{app:detection}.
+
+\textbf{The closest prior loop.} In security anomaly detection, OWAD detects
+a drift in an anomaly detector's global output distribution and updates it with
+reduced labeling \cite{han2023owad}; it is the nearest full detect-and-repair
+loop to ours, but built around one global score rather than per-application
+drift. None of these approaches both localizes drift to the application that
+moved and labels it without supervision. MEDIC fills this gap, and
+Sec.~\ref{sec:results} evaluates it against a representative of each approach.
+
 Algorithm~\ref{alg:medic} shows the pseudo code of MEDIC.
 
 % TODO: notation table commented out for now (re-enable before submission)
@@ -74,7 +112,7 @@ flagged application each week it is flagged
   \ENDIF
   \STATE refit the final layer of $f$ on the labeled flows $\mathcal{L}$
   \COMMENT{shared; repair}
-  \STATE output week-$t$ predictions, shifted toward $\hat{\pi}_t$
+  \STATE output week-$t$ predictions, biased toward $\hat{\pi}_t$
   \COMMENT{shared; distribution correction}
 \ENDFOR
 \end{algorithmic}
@@ -82,8 +120,8 @@ flagged application each week it is flagged
 
 \subsection{Detection: Identifying Drifted Applications}
 \label{sec:detection}
-Sec.~\ref{sec:decompose} attributed the degradation to feature shift rather
-than to shifts in the application distribution, so the detector must respond to
+Sec.~\ref{sec:decompose} attributed the degradation to feature drift rather
+than to application-distribution drift, so the detector must respond to
 the former while staying insensitive to the latter. For each flow, the model outputs a probability for every
 application; the \emph{prediction entropy} of that output is low when the
 model is certain and rises as the probability is divided more evenly across applications. For each
@@ -120,14 +158,22 @@ R_c(t) = \overline{H}_c(t) - \sum_k w_{kc}(t)\, h^{\mathrm{ref}}_{kc},
 the observed mean entropy over the flows predicted as $c$ minus its
 distribution-explained expectation. If a confusable application merely grew in share,
 both terms rise together and $R_c(t) \approx 0$. The residual therefore centers
-near zero under a pure application-distribution shift: as long as each application's features
-hold. Feature shift elsewhere in the
+near zero under a pure application-distribution drift: as long as each application's features
+hold. Feature drift elsewhere in the
 traffic can still perturb $\hat\pi_t$, and through it the residuals of
 healthy applications; Appendix~\ref{app:detection} characterizes the
 resulting false flags.
 
-An application is \emph{flagged} as drifted when its residual crosses a threshold
-(threshold calibration in Appendix~\ref{app:detection}). Flags are re-evaluated each
+An application is \emph{flagged} as drifted when its residual exceeds the
+threshold $\tau$, or when no flows are predicted as $c$ in week $t$,
+\begin{equation}
+\mathrm{flag}_c(t) = \mathbf{1}\!\left[\,R_c(t) > \tau\,\right] \;\lor\;
+\mathbf{1}\!\left[\,\overline{H}_c(t)\ \text{undefined}\,\right],
+\label{eq:flag}
+\end{equation}
+the second term firing when $c$ receives no predicted flows and its residual
+cannot be formed (threshold calibration in Appendix~\ref{app:detection}).
+Flags are re-evaluated each
 week: a flag stands while the residual stays high and clears once it falls back,
 while the flows it acquired remain available to every later refit.
 
@@ -136,7 +182,7 @@ while the flows it acquired remain available to every later refit.
 Repair refits the model's final classification layer while the rest of the
 network, the feature extractor, stays fixed. Refitting only the final layer
 follows the transfer-learning finding that when the pretrained features are
-good and the shift is large, full fine-tuning distorts those features and
+good and the drift is large, full fine-tuning distorts those features and
 underperforms a linear-head refit out of distribution; and with very few
 labels per application, as here, a linear-head refit is the better choice even
 in-distribution \cite{kumar2022lpft}. The labeled flows for the
@@ -147,7 +193,7 @@ estimated from the model's own predictions, with the same estimator the
 detector uses. Each application's final-layer score is then re-weighted by the
 ratio of its estimated current share to its share in the accumulated labels, so
 predictions follow the live application mix rather than the bank's.
-\footnote{In Sec.~\ref{sec:decompose} we showed that a shift in the live application mixture leaves a fixed classifier's macro-$F_1$ unmoved. Yet, incorporating a skewed prior into the final layer of a classifier during an uncorrected refit changes its predictions and is no longer comparable; applying our correction removes this stale prior to keep the fixed-decision regime and prevent a 0.025 performance drop (Table~\ref{tab:ablation}).}
+\footnote{In Sec.~\ref{sec:decompose} we showed that a drift in the live application mixture leaves a fixed classifier's macro-$F_1$ unmoved. Yet, incorporating a skewed prior into the final layer of a classifier during an uncorrected refit changes its predictions and is no longer comparable; applying our correction removes this stale prior to keep the fixed-decision regime and prevent a 0.025 performance drop (Table~\ref{tab:ablation}).}
 % removed (not important): shared-layer poaching + macro-F1-vs-recall grading, and the bakeoff appendix pointer
 % The final layer scores all applications together, so fixing one drifted
 % application can steal flows from the neighbors it is confused with. We
@@ -191,8 +237,8 @@ classifier.
 \begin{tcolorbox}[mybox]
 \textbf{Takeaway.} A distribution-corrected
 entropy residual flags the few applications whose features have moved using
-unlabeled traffic alone. It ignores harmless shifts in the application
-distribution. A repair then refits
+unlabeled traffic alone. It ignores harmless application-distribution drift. A repair then refits
 only the final layer of the classifier on a few newly acquired labels per flagged application, so
 it attaches to any trained classifier.
 \end{tcolorbox}
+

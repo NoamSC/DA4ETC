@@ -1,0 +1,220 @@
+\section{The Anatomy of ETC Drift}
+\label{sec:finding}
+
+We extend this line of work by showing that (1) the aggregate drift is built
+from individual applications making abrupt, isolated jumps; (2) the feature
+drift is the cause of the classifiers' degradation and can be separated from
+harmless application-distribution drift; and (3) each drifted
+application can be repaired directly, on a small labeling budget, rather than by
+retraining the whole model.
+
+We characterize how ETC drift behaves over a year, which sets up why
+domain-adaptation methods that realign the whole distribution later prove
+ill-suited to it (Sec.~\ref{sec:adaptation}).
+
+In this section we analyze a full year of a large backbone dataset and find
+that its degradation is mostly discrete and per-application, and that the loss
+attributes to feature drift rather than to application-distribution drift.
+
+\subsection{Datasets}
+\label{sec:setting}
+We study CESNET-TLS-Year22 \cite{hynek2024cesnet}, TLS traffic from
+a national 100\,Gbps backbone spanning 180 applications. From its weekly
+snapshots we use weeks~16 through~52, omitting the earlier weeks, which contain
+the dataset's one documented measurement artifact (Appendix~\ref{app:week10}). Each application is a distinct
+web service identified by its TLS server name (such as Microsoft, Google,
+Facebook, and Dropbox services, and antivirus telemetry from ESET and Avast),
+and the 180 services span 24 categories of consumer and enterprise
+traffic. Together they cover about 45\% of the backbone's TLS traffic, from
+high-volume services down to rarely seen ones. To counter the heavy per-application volume skew of backbone traffic, the dataset flattens the application distribution at collection time, sampling high-volume applications far more sparsely than rare ones so that under-represented applications are effectively upweighted.
+Our main classifier is the dataset authors' multimodal
+architecture (a convolutional branch over each flow's packet-size and timing
+sequence, a small dense branch over its flow statistics)
+\cite{luxemburk2023tls}\footnote{We adopt this published reference model, tuned for
+this data, so that the degradation we measure reflects the
+field's canonical classifier on its own dataset rather than an artifact of the
+architecture}. Since MEDIC only reads the model's outputs and refits its
+final layer, the specific choice does not matter, as the website-fingerprinting
+experiment on a different classifier confirms (Sec.~\ref{sec:res_wf}). We train
+it on the first week of this window, which we call the \emph{reference week}. The model reaches macro-$F_1$
+0.933 on that week\footnote{Macro-$F_1$ is the mean of each application's $F_1$, the harmonic mean of its recall and precision; we report it so that every application weighs equally regardless of its volume.}.
+We evaluate it on each of
+the 36 following weeks.
+
+\textbf{We choose this dataset} because observing drift over time requires
+traffic that is real, labeled per application, and long-horizon. To our knowledge,
+only CESNET-TLS-Year22 has all three (Table~\ref{tab:datasets}). Backbone
+archives like \cite{cho2000mawi} lack labels, labeled application sets do not
+follow an application over time \cite{draper2016iscxvpn,aceto2019mirage,heng2021utmobile},
+long-horizon labeled sets target other tasks
+\cite{chen2023continuous,deng2026proteus,rimmer2018awf,sivanathan2019iot}. One 
+long-horizon ISP capture is coarsely labeled but not public \cite{malekghaini2022data}.
+
+\begin{table}[t]
+\caption{Comparison of Traffic datasets by temporal coverage.}
+\label{tab:datasets}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lllcl@{}}
+\toprule
+Dataset & Span & Labels & Public & Limitation \\
+\midrule
+CESNET-TLS-Year22 \cite{hynek2024cesnet} & 1\,yr & app & yes & -- (used here) \\
+CESNET-QUIC22 \cite{luxemburk2023quic} & 1\,mo & app & yes & short horizon \\
+ISP TLS/QUIC \cite{malekghaini2022data} & 2\,yr & service & no & not released \\
+Tor WF \cite{rimmer2018awf,deng2026proteus} & wk--mo & site & yes & other modality \\
+MAWI \cite{cho2000mawi} & years & none & yes & unlabeled \\
+UNSW-IoT \cite{sivanathan2019iot} & 26\,wk & device & yes & device identification only \\
+APIGraph malware \cite{chen2023continuous,zhang2020apigraph} & 7\,yr & benign/mal. & yes & malware classification only \\
+AndroZoo malware \cite{chen2023continuous} & 3\,yr & benign/mal. & yes & malware classification only \\
+Testbed app sets \cite{draper2016iscxvpn,aceto2019mirage,heng2021utmobile} & hr--day & app/category & yes & single snapshot \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{fig_driftmap_single_big.png}
+\caption{\textbf{Discrete and asynchronous drift, in the embedding and in the
+raw flow features.} Each row is one application; rows are sorted by the
+embedding jump week and share that order across all three panels. (a)~embedding
+drift: distance from the application's reference-week position. (b)~change in
+mean packet size and (c)~change in the number of packets, computed from the
+raw per-packet sequences as the absolute deviation from the reference week.
+All normalized per application (pale $=$ near, dark $=$ far); black dots mark
+the embedding jump week. The same discrete jumps appear in the raw features,
+confirming the drift is a genuine feature drift rather than an artifact of the
+learned representation.}
+\label{fig:driftmap}
+\end{figure}
+
+\begin{figure}[t]\centering
+\begin{minipage}[t]{0.48\columnwidth}\centering
+\footnotesize\textbf{(a) microsoft-diagnostic, FQ 0.99}\\[1pt]
+\includegraphics[width=\linewidth]{tsne_temporal_w16_16to52_099_microsoft-diagnostic_v2.png}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\columnwidth}\centering
+\footnotesize\textbf{(b) eset-edtd, FQ 0.12}\\[1pt]
+\includegraphics[width=\linewidth]{tsne_temporal_w16_16to52_057_eset-edtd_v2.png}
+\end{minipage}\\[3pt]
+\begin{minipage}[t]{0.48\columnwidth}\centering
+\footnotesize\textbf{(c) docker-registry, FQ 0.06}\\[1pt]
+\includegraphics[width=\linewidth]{tsne_temporal_w16_16to52_049_docker-registry_v2.png}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\columnwidth}\centering
+\footnotesize\textbf{(d) eset-edf, FQ 0.67}\\[1pt]
+\includegraphics[width=\linewidth]{tsne_temporal_w16_16to52_056_eset-edf_v2.png}
+\end{minipage}\\[3pt]
+\begin{minipage}[t]{0.48\columnwidth}\centering
+\footnotesize\textbf{(e) firefox-settings, FQ 0.30}\\[1pt]
+\includegraphics[width=\linewidth]{tsne_temporal_w16_16to52_067_firefox-settings_v2.png}
+\end{minipage}\\[2pt]
+\centerline{\includegraphics[width=0.6\columnwidth]{tsne_hero_colorbar_v2.png}}
+\caption{\textbf{Applications drift in discrete jumps.} A t-SNE map of the multimodal model's feature space, with each
+application's flows colored by week (colorbar). The circle and square mark each application's centroid
+before and after its jump. Titles give each application's end-of-year
+macro-$F_1$ (FQ). Application (a) stays in place; (b), (c), (d), and (e) each jump
+once to a new region and stay there. Application (e) is multimodal: its main
+cluster holds while a second cluster moves off, and its late-week flows
+concentrate in the new region.}
+\label{fig:hero}
+\end{figure}
+
+\subsection{Characterizing Per-Application Drift}
+\label{sec:anatomy}
+Fig.~\ref{fig:driftmap} decomposes the static model's smooth decline in
+macro-$F_1$ over time per application. It tracks each application's
+median embedding in the multimodal model's feature space relative to the reference week. We can see that this point stays
+near its reference (initial) position for weeks, then abruptly moves to a new region and
+stays there. We call this abrupt, once-and-for-all move a \emph{jump}, and the
+week in which it occurs the application's \emph{drift point}. These jumps are asynchronous, occurring in different weeks for
+different applications (Fig.~\ref{fig:hero}, which preserves local
+neighborhoods rather than distances and so is meant mostly for intuition; the
+quantitative evidence for these jumps is the embedding-drift measurement of
+Fig.~\ref{fig:driftmap}).
+In $F_1$, the same pattern appears as per-application drops: most
+degraded applications' $F_1$ falls as a step rather than a gradual ramp
+(for each application we fit both a sudden step and a gradual ramp to its
+$F_1$ curve and keep whichever fits it better, Fig.~\ref{fig:stepramp}\footnote{Selection uses the Bayesian information
+criterion, which scores a fit by its error plus a penalty that grows with the
+number of parameters. The step is the \emph{higher}-parameter model (a
+changepoint plus two levels, versus a line), so the penalty counts
+against it. Null models confirm the steps are not an artifact of
+the fit: refitting the same procedure to each trajectory with its weeks
+permuted, which destroys any changepoint, selects a step for only $28\%$ of
+applications and carries $28\%$ of the drop mass ($95\%$ interval
+$20$--$38\%$), against $73\%$ and $76\%$ observed; flat traces with matched
+noise give $29\%$, and genuine linear ramps with matched noise are misread as
+steps only $12\%$ of the time. Bootstrapping over applications puts the
+step-carried mass at $76\%$ ($95\%$ CI $68$--$83\%$).}), and
+the steps carry about 76\% of the lost macro-$F_1$.\footnote{This is insensitive to how a degraded application is
+defined: as the $F_1$-drop cutoff varies over 0.10, 0.15, 0.20, and 0.25, the
+step-carried mass holds to $76.5\%\pm0.3$ (range $76.2$--$76.9\%$).}
+These jumps are behavioral, not artifacts of the fit: where an application funnels
+through a single operator-controlled endpoint, an individual jump can be traced to
+a dated, externally-grounded change in the service. Appendix~\ref{app:cases} works
+through two such cases with a measurement-side audit that isolates the cause from
+client-population confounds: a server endpoint migration (Firefox Remote Settings)
+and a server-side protocol change (Docker registry).
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{fig_step_vs_ramp.png}
+\caption{\textbf{Example of model performance on several applications.} Fitted step
+(solid green) versus ramp (dashed blue) on per-application $F_1$.}
+\label{fig:stepramp}
+\end{figure}
+
+
+
+\subsection{Attributing the Degradation: Feature vs. Application-Distribution Drift}
+\label{sec:decompose}
+An application's traffic can change in two ways: in how much of it there is compared to other applications
+(an application-distribution drift, or \emph{label shift} in the
+machine-learning literature), or in what its traffic looks like (a feature drift, or \emph{covariate shift} in the
+machine-learning literature). We show that the degradation is due to feature drift, not an
+application-distribution drift, by breaking the observed degradation into two components
+(Fig.~\ref{fig:decomp}):
+\begin{itemize}
+\item a \emph{feature-only} curve holds the application-distribution at the
+reference-week value while replaying each later week's real traffic, so only
+the features change while the proportions remain fixed. This curve tracks the observed degradation (Fig.~\ref{fig:decomp}, blue).
+\item an \emph{application-distribution-only} curve re-weights the reference
+week's traffic to each later week's application-distribution, so only the
+application distribution changes. This curve stays
+level, so application-distribution drift alone does not degrade the model (Fig.~\ref{fig:decomp}, green).\footnote{The flatness is not an artifact of macro-$F_1$ weighting
+applications equally: repeating the decomposition under accuracy and under
+volume-weighted $F_1$ (both sensitive to the application mixture) leaves the
+application-distribution-only curve within $0.005$ of its reference
+over the year, while the real and feature-only curves fall by at least $0.19$
+under both metrics.}
+\end{itemize}
+So the model breaks because the traffic features change, not because the
+application distribution drifted. Even when we amplify the
+application-distribution drift by $10^4\times$ synthetically, the
+application-distribution-only macro-$F_1$ still comes nowhere near the
+feature-drift degradation (Fig.~\ref{fig:decomp}, purple).
+
+\textbf{The dataset's collection-time flattening does not manufacture this
+result.} The finding holds under the $10^4\times$ amplification above, far
+beyond any volatility the flattening could have removed. The flattening does
+shape the trained classifier, but that classifier is the deployed model whose
+robustness we measure; whether a model trained on the raw distribution would
+respond differently we leave open.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.92\linewidth]{fig_combined_penalties_ref16_f1acc_v2.png}
+\caption{\textbf{Attributing the degradation into feature and
+application-distribution components}, shown for both macro-$F_1$ (top) and
+accuracy (bottom). In both metrics only the feature-only curve follows the real
+degradation, while the application-distribution-only curve stays flat; see
+Sec.~\ref{sec:decompose}. The $10^4\times$ curve is synthetic, an artificial
+amplification of the application-distribution drift far beyond the observed
+range.}
+\label{fig:decomp}
+\end{figure}
+
+\begin{tcolorbox}[mybox]
+\textbf{Takeaway.} The smooth year-long decline is mostly a sum of discrete
+per-application jumps: each application holds its features for months, then
+jumps once to a new region of the feature space. The loss attributes to
+feature drift, not to application-distribution drift.
+\end{tcolorbox}

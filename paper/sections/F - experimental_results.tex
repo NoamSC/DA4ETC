@@ -23,7 +23,7 @@ collapses TENT and CoTTA further, so batch composition does not explain it.}
 AdaBN, which makes no learning update, stays close to it, and DANN barely moves,
 tracking the static model week by week\footnote{DANN's one clear gain comes from a single
 evaluation whose window crosses the week-10 measurement event, where every
-application's features shifted at once; that globally-shifted regime is the one
+application's features drifted at once; that globally-drifted regime is the one
 case global alignment helps, and it is analyzed in
 Appendix~\ref{app:week10}}. Self-training \cite{chen2025drift} does worse.\footnote{We fine-tune the model
 on its own high-confidence predictions.} It trains on pseudo-labels only for the
@@ -71,7 +71,7 @@ rather than the shared classifier we keep current.
 \centering\footnotesize\setlength{\tabcolsep}{4pt}
 % Single-panel layout: the multimodal \cite{luxemburk2023tls} and FS-Net \cite{liu2019fsnet}
 % classifiers run horizontally. Classifier-independent columns (Method, Response family,
-% Handles application-distribution shift, Needs full retrain) are one column each; the four
+% Handles application-distribution drift, Needs full retrain) are one column each; the four
 % classifier-dependent metrics (Labels, Whole-year macro-F1, Final-quarter macro-F1, Gap
 % closed) each split into two subcolumns MM (Multimodal) | FS (FS-Net). Blank FS cells mark
 % the four methods run only on the multimodal backbone.
@@ -94,7 +94,7 @@ rather than the shared classifier we keep current.
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llccc rr rr rr rr@{}}
 \toprule
- & \shortstack{Response\\family} & \shortstack{Corrects for\\application-\\dist.\ shift} & \shortstack{Requires\\full retrain} & \shortstack{Labels\\collected} & \multicolumn{2}{c}{\shortstack{Weekly labels\\total (per app)}} & \multicolumn{2}{c}{\shortstack{Whole-year\\macro-$F_1$}} & \multicolumn{2}{c}{\shortstack{Final-quarter\\macro-$F_1$}} & \multicolumn{2}{c}{\shortstack{Gap\\closed}} \\
+ & \shortstack{Response\\family} & \shortstack{Corrects for\\application-\\dist.\ drift} & \shortstack{Requires\\full retrain} & \shortstack{Labels\\collected} & \multicolumn{2}{c}{\shortstack{Weekly labels\\total (per app)}} & \multicolumn{2}{c}{\shortstack{Whole-year\\macro-$F_1$}} & \multicolumn{2}{c}{\shortstack{Final-quarter\\macro-$F_1$}} & \multicolumn{2}{c}{\shortstack{Gap\\closed}} \\
 \cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}\cmidrule(lr){12-13}
 Method & & & & & MM & FS-Net & Multimodal & FS-Net & Multimodal & FS-Net & Multimodal & FS-Net \\
 \midrule
@@ -153,7 +153,7 @@ week, directing the labels with the detector rather than spreading them uniforml
 improves final-quarter macro-$F_1$ by only $0.004$ ($0.757$ against $0.753$): at
 this budget the two allocations reach almost the same accuracy. The detector still
 earns its place operationally, because it names the handful of applications an
-operator has to collect fresh labels for, whereas uniform relabeling asks for a
+operator has to collect newly acquired labels for, whereas uniform relabeling asks for a
 labeling campaign spread across every application in the catalogue. The accuracy
 advantage of targeting grows as the budget tightens, reaching $0.033$ at two
 labels per flag, so targeting matters most when labels are scarce
@@ -222,7 +222,7 @@ MEDIC recovers much of the loss. MEDIC - degraded apps lifts macro-$F_1$ from th
 deployed $0.526$ to about $0.67$ (a gain of $+0.14$) using roughly 2,100 labels
 by day 270, restoring about $45\%$ of the static model's loss. The distribution
 correction of Sec.~\ref{sec:repair} stays dormant here, since the website mix is
-stationary. Under a synthetic website-distribution shift of the magnitude CESNET
+stationary. Under a synthetic website-distribution drift of the magnitude CESNET
 exhibits, the correction reactivates and recovers $0.647$, against $0.624$ under
 the true website distribution.
 

@@ -114,8 +114,8 @@ def main():
 
     outdir = ROOT / 'figs_repro'
     outdir.mkdir(parents=True, exist_ok=True)
-    png = outdir / 'fig_drift_onset_single_big.png'
-    pdf = outdir / 'fig_drift_onset_single_big.pdf'
+    png = outdir / 'fig_driftmap_single_big.png'
+    pdf = outdir / 'fig_driftmap_single_big.pdf'
     fig.savefig(png, dpi=200, bbox_inches='tight')
     fig.savefig(pdf, bbox_inches='tight')
 
