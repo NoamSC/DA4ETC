@@ -9,7 +9,7 @@ Packet \cite{lotfollahi2020deeppacket} and the pretrained transformer ET-BERT
 \cite{lin2022etbert}. Metadata-based models instead rely on a flow's externally
 observable structure rather than its contents: the sizes, directions, and timing
 of its packets, TCP flags and transport-header fields, TLS handshake parameters,
-and aggregate statistics derived from them. FS-Net classifies from the
+and aggregate statistics derived from them; e.g., FS-Net classifies from the
 packet-size sequence \cite{liu2019fsnet}, AppScanner from packet-size and timing
 statistics \cite{taylor2017appscanner}, nPrint from per-packet header bits
 including the TCP flags \cite{holland2021nprint}, and contextual-flow classifiers
@@ -18,15 +18,13 @@ metadata-based models, as the traffic we study is recorded in precisely this
 form: each flow is stored as its packet-metadata sequence and flow statistics
 rather than its raw bytes.
 
-The degradation is large and well documented. Two state-of-the-art classifiers
+The over-time degradation is large and well documented. Two state-of-the-art classifiers
 lost 33--41\% accuracy over two years of ISP traffic \cite{malekghaini2022data},
 and smartphone-application recognition fell from about 70\% to 40\% accuracy over
-six months \cite{taylor2017appscanner}. Three studies document it on the backbone
+six months \cite{taylor2017appscanner}. Three studies document it on the exact backbone
 dataset we study,
 CESNET-TLS-Year22: one tracks it over the year, driven by specific events such
-as a certificate change and holiday boundaries \cite{hynek2024cesnet}; a second
-shows the feature distributions drift in a recurring, per-application way rather
-than as a single global drift \cite{jancicka2024noms}; a third finds the drift
+as a certificate change and holiday boundaries \cite{hynek2024cesnet}; a second finds that feature drift is heterogeneous across applications rather than global, with some applications remaining stable while others show recurring weekly variation \cite{jancicka2024noms}; a third finds the drift
 concentrates in a minority of applications, with about a third of applications
 never drifting \cite{cesnetdrift2025}.
 
@@ -42,20 +40,14 @@ real year of traffic they gain little or nothing, and several degrade the model
 further (Sec.~\ref{sec:adaptation}, Table~\ref{tab:maint}). They realign the
 whole distribution at once and do not separate a drift in an application's
 features from a drift in the application distribution (Sec.~\ref{sec:decompose}),
-which the rest of the paper shows is the wrong response to drift that is discrete
-and per-application (Sec.~\ref{sec:finding}). Self-labeling makes this worse,
-since the update trains on the model's own errors and compounds them
-\cite{kan2021investigating}.
+which the rest of the paper shows it is not an appropriate response to drift that is discrete
+and per-application (Sec.~\ref{sec:finding}). Self-labeling appears only to degrade the classifier to which it is applied, since the update process trains the model on its own errors and compounds them \cite{kan2021investigating}.
 
-With no effective label-free option, the operator must generate labels by hand,
+With no effective label-free option, the operator is required to generate labels by hand,
 running or recording a known application, because the SNI that once auto-labeled
 flows for free is being encrypted away by ECH \cite{shamsimukhametov2024ech}.
-Producing the traffic synthetically does not help either, since models trained on
-synthetic or lab-generated traffic do not reliably transfer to deployment traffic
-\cite{akbari2021look,zhao2025sugar}. Real labeled flows must therefore be
+Traffic collected in controlled settings does not reliably represent live deployment conditions, since real networks contain distribution patterns and shortcuts absent from benchmarks \cite{akbari2021look,zhao2025sugar}. Labeled flows should therefore be
 collected per application, and every distinct application is its own collection
-effort, so the cost grows with both the number of labeled flows and the number of
-applications they span. Retraining the whole classifier whenever it drifts only
-multiplies this, since each retrain needs a newly labeled set
-\cite{mfwdd2024,gama2014conceptdrift,yang2021cade}. We therefore want both
-quantities kept small.
+effort, so the cost grows along two axes, the number of labeled flows and the
+number of applications they span. For practical labeled-flow collection, both are
+better kept small.

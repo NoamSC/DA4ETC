@@ -7,18 +7,18 @@ Several lines of work sit next to ours but address a different problem.
 class-incremental learning adds newly arriving applications to a running
 classifier without full retraining
 \cite{bovenzi2023cilbench,cerasuolo2024memento}, building on techniques from
-vision \cite{rebuffi2017icarl}. Adding or discovering new applications does not
-address the drift that occurs within the applications the classifier already
-knows, which is the problem MEDIC targets.
+vision \cite{rebuffi2017icarl}. MEMENTO addresses the case where the application
+set itself grows, integrating classes the model has not seen before; MEDIC
+instead targets drift within the applications the classifier already knows.
 
 \textbf{Website-fingerprinting attacks.} In website fingerprinting, ARES
 trains one classifier per website, so one classifier can be refreshed without touching
 the others \cite{deng2023ares}; this isolates repairs but multiplies inference
-cost and still requires a signal for which classifier to refresh. HOLMES detects
-per-application (per-website) feature drift against a per-website decision region
-and refreshes the applications that drifted, but it is a supervised fingerprinting
-attack, not label-free detection that keeps a deployed classifier current through
-temporal DA \cite{deng2024holmes}.
+cost and still requires a signal for which classifier to refresh. HOLMES suits the fingerprinting attacker's setting, detecting per-website
+feature drift against a per-website decision region and refreshing each website's
+own model from supervised labels \cite{deng2024holmes}. It is well matched to
+deployments that already keep one model per website, while MEDIC keeps a single
+shared classifier current without labels.
 
 % \textbf{General-ML shift detection.} Two general-machine-learning
 % shift-detection tools remain largely untried on ETC. Two-sample tests on a model's outputs detect
@@ -38,11 +38,12 @@ MEDIC works within this constraint, using its detector to flag the drifted
 applications (Sec.~\ref{sec:detection}) and requesting a batch of labeled flows
 for each rather than labeling flows one by one.
 
-\textbf{Encrypted-traffic test-time adaptation.} NetTTT adapts a traffic
-classifier at test time from unlabeled flows \cite{liu2026netttt}. We do not
-include it in our benchmark, but it shares the whole-model realignment design of
-the label-free methods we do evaluate (Sec.~\ref{sec:adaptation}) and likewise
-does not localize drift to the individual applications that moved.
+\textbf{Encrypted-traffic test-time adaptation.} NetTTT adapts a classifier at
+test time from unlabeled flows \cite{liu2026netttt}. It reads packet payload
+bytes, which the traffic we study does not retain, so it cannot run on our
+metadata-only data. It also shares the whole-model realignment design we evaluate
+(Sec.~\ref{sec:adaptation}) and does not localize drift to the applications that
+moved.
 
 \textbf{Pretrained traffic representations.} A parallel line pretrains general
 traffic encoders, ET-BERT \cite{lin2022etbert} and later foundation-model

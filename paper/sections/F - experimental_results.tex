@@ -18,30 +18,28 @@ static-to-weekly-retrain gap recovered (static model 0\%, weekly retrain 100\%);
 Fig.~\ref{fig:maint} shows the week-by-week trajectories.
 
 Among the zero-label rows, the test-time methods TENT and CoTTA tie or hurt the
-static model,\footnote{Sorting each batch by application rather than shuffling
-collapses TENT and CoTTA further, so batch composition does not explain it.}
+static model\footnote{Sorting each batch by application rather than shuffling
+collapses TENT and CoTTA further, so batch composition does not explain it.},
 AdaBN, which makes no learning update, stays close to it, and DANN barely moves,
 tracking the static model week by week\footnote{DANN's one clear gain comes from a single
 evaluation whose window crosses the week-10 measurement event, where every
 application's features drifted at once; that globally-drifted regime is the one
 case global alignment helps, and it is analyzed in
-Appendix~\ref{app:week10}}. Self-training \cite{chen2025drift} does worse.\footnote{We fine-tune the model
-on its own high-confidence predictions.} It trains on pseudo-labels only for the
+Appendix~\ref{app:week10}}. Self-training \cite{chen2025drift} does worse, it trains on pseudo-labels only for the
 flows the model is already confident about, but a drifted application is exactly
 where the model is least confident, so those flows never get pseudo-labeled.
-Self-training therefore reinforces the applications that did not move and never
-adapts to the ones that did, and the retrained boundaries can push further into
+Self-training therefore reinforces the applications that did not move and fails
+to adapt to the ones that did, and the retrained boundaries can push further into
 the moved applications' regions.
 DroidEvolver++ \cite{xu2019droidevolver,kan2021investigating} does worse still,
 because a jumped application comes to resemble a different one more than its own
 former self, so its self-labeled updates reinforce the error and its online-model
-pool degrades from the first week.\footnote{We run it at its published
+pool degrades from the first week\footnote{We run it at its published
 thresholds and also vary the aging bar and the pseudo-label acceptance
 criteria, and none helps. With self-updating disabled the same pool stays near
-the static model all year, so the online learners are sound; the damage comes
+the static model all year. We infer that the damage comes
 from the self-labeled updates, whose labels on drifted flows are correct under a
-third of the time. Tightening the acceptance criteria recovers only by firing on
-the flows that did not drift, which converges to the no-update pool.} Robustness acquired at training time, as
+third of the time.}. Robustness acquired at training time, as
 UniAlign \cite{wang2026unialign} acquires it, gains little here: it may cover
 only the variation the training week already contains, so a jump that happens
 afterward can fall outside it. Detection-triggered retraining (MFWDD
@@ -50,20 +48,12 @@ feature-drift signal to recover $27\%$ of the gap, but at the cost of retraining
 the whole model from scratch each time.
 
 We run the entire protocol on a second classifier architecture, a recurrent
-classifier in the style of FS-Net~\cite{liu2019fsnet}, reported as the FS-Net
-columns of Table~\ref{tab:maint}. MEDIC behaves the same way there: repair
+classifier in the style of FS-Net~\cite{liu2019fsnet}, MEDIC affects it the same way. Overall, the repair
 quality holds across both backbones and recovers $43$--$52\%$ of the
 distance between the static model and weekly retraining while paying about
 $0.1\%$ of the labels a single retrain would cost
-(Appendix~\ref{app:kchoice} places a from-scratch retrain on the same
+(Sec.~\ref{app:kchoice} places a from-scratch retrain on the same
 testbed-label axis).
-
-Two published methods from Sec.~\ref{sec:relatedwork} are absent from
-Table~\ref{tab:maint} deliberately: MEMENTO \cite{cerasuolo2024memento}
-addresses the arrival of new applications, not the drift of ones the model
-already knows, so it has nothing to act on here, and HOLMES \cite{deng2024holmes}
-refreshes drifted websites' regions on its own per-website architecture
-rather than the shared classifier we keep current.
 
 \begin{table*}[t]
 \caption{A year of temporal DA on encrypted-traffic classifiers.}
@@ -120,7 +110,7 @@ Prototype few-shot repair \cite{li2025revisiting} & Active learning & Yes & No &
 
 \begin{tcolorbox}[mybox]
 \textbf{Takeaway.} Standard DA methods do not meaningfully improve on the
-static classifier on the year-long TLS data.
+static classifier over the year-long TLS data.
 \end{tcolorbox}
 
 \begin{figure}[t]\centering
@@ -131,40 +121,30 @@ static classifier on the year-long TLS data.
 
 \subsection{Design Choices and Ablations}
 \label{sec:res_ablation}
-\textbf{Ablation study.} Table~\ref{tab:ablation} ablates MEDIC's components
-one at a time under the protocol of Table~\ref{tab:maint}. Removing any
-component lowers final-quarter macro-$F_1$, so each contributes. Label depth and
-the distribution correction are the largest: cutting from five labels per flag
-to one costs $0.042$ and dropping the current-week prior costs $0.036$, against
-the full $0.757$. Using BBSE rather than RLLS for both stages is worth $0.012$,
-while windowing labels instead of accumulating them and warm-starting the refit
-each cost $0.009$, so we adopt the cold refit for its statelessness.\footnote{A cold
+\textbf{Ablation study.} Table~\ref{tab:ablation} removes each component of MEDIC
+in turn, under the protocol of Table~\ref{tab:maint}. Every removal lowers
+final-quarter macro-$F_1$, so each component contributes. The two largest are
+label depth and the distribution correction: reducing the labels acquired per
+flagged application, or refitting without the current-week prior, each costs
+about $0.04$. The label-shift estimator and the label-retention policy matter
+less; we retain labels rather than windowing them and refit the final layer from
+scratch each week, which keeps every head dependent only on its own label bank
+and auditable in isolation\footnote{A cold
 refit solves the final-layer logistic regression from scratch each period, so
 each head depends only on its own label bank and can be recomputed or audited
-in isolation; the row shows this costs almost nothing against a warm start.}
-The detector's accuracy contribution is the smallest at this operating budget,
-$0.004$ over spreading the same labels uniformly; its value is operational,
-naming which applications to relabel, and grows in accuracy terms only as the
-budget tightens (the targeting paragraph below).
-
-\textbf{Targeting under a tight label budget.} At the MEDIC - degraded apps operating
-budget of five labeled flows per flagged application, about 305 labeled flows a
-week, directing the labels with the detector rather than spreading them uniformly
-improves final-quarter macro-$F_1$ by only $0.004$ ($0.757$ against $0.753$): at
-this budget the two allocations reach almost the same accuracy. The detector still
-earns its place operationally, because it names the handful of applications an
-operator has to collect newly acquired labels for, whereas uniform relabeling asks for a
-labeling campaign spread across every application in the catalogue. The accuracy
-advantage of targeting grows as the budget tightens, reaching $0.033$ at two
-labels per flag, so targeting matters most when labels are scarce
-(Appendix~\ref{app:kchoice}).
+in isolation; the row shows this costs almost nothing against a warm start.}.
+The detector contributes least to accuracy at this budget, where directing
+labels to the flagged applications rather than spreading them uniformly barely
+changes final-quarter macro-$F_1$. Its value is instead operational: it names
+the few applications an operator must collect labels for, whereas uniform
+relabeling requires a labeling campaign across the entire catalogue. The
+accuracy advantage of targeting grows as the budget tightens, so it matters most
+when labels are scarce (Sec.~\ref{app:kchoice}).
 
 \textbf{Final-layer refit versus full fine-tuning.} Spending the same budget on
 fine-tuning the entire network each week reaches $0.698$ at the MEDIC - all apps budget,
 $0.088$ below the final-layer refit, and surpasses it only with several times as
-many labels and a weekly GPU pass. Because so few labels adapt an existing
-classifier rather than train one, the final-layer refit is preferable when
-labels are scarce, and it runs on CPU.
+many labels. Moreover, the final-layer refit can be done on a CPU.
 
 \begin{table}[t]
 \caption{Component ablations under the temporal-DA protocol of
@@ -201,35 +181,65 @@ Variant & Final quarter & $\Delta$ \\
 % targeting the drifted applications to beat a uniform spend of the same budget.
 % \end{tcolorbox}
 
+\subsection{The Choice of $K$, and the Cost of Retraining}
+\label{app:kchoice}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{fig_kchoice_retrain_combined.png}
+\caption{\textbf{Labeled-flow cost.} Final-quarter macro-$F_1$ against the number
+of labeled flows per week (log $x$-axis). MEDIC reaches near its plateau at a
+small per-week budget, whereas a weekly from-scratch retrain needs orders of
+magnitude more labels to match it. Label-free methods use no labels and are drawn
+at $10^0$ (instead of at $-\infty$).}
+\label{fig:kchoice_cost}
+\end{figure}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{fig_kchoice_apps_updated.png}
+\caption{\textbf{Breadth of relabeling.} The same trade-off measured by the share
+of active applications relabeled per week. The degraded-apps variant fixes $K$ and
+sweeps the detection threshold, tracing a curve; the all-apps variant appears as
+separate points, each a different total budget split proportionally to the
+estimated distribution.}
+\label{fig:kchoice_apps}
+\end{figure}
+
+\textbf{The choice of $K$.} MEDIC keeps the classifier current for a small
+fraction of the labels a full retrain consumes (Fig.~\ref{fig:kchoice_cost}). The
+per-flag budget $K$, the number of labeled flows drawn per detected jump, sets
+where MEDIC sits on that trade-off (Fig.~\ref{fig:kchoice_apps}). Which variant to
+use follows the label budget: degraded apps when labels are scarce, all apps once
+the budget is large enough to also cover the applications the detector never flags.
+
+\textbf{The value of the detector.} Read the other way, the curve compares the
+detector against spending the same budget uniformly (Table~\ref{tab:ablation}).
+The accuracy gain over uniform spending is small at the operating point and grows
+as the budget shrinks, but the detector's main value is operational: it is
+label-free, and it relabels far fewer applications each week
+(Fig.~\ref{fig:kchoice_apps}, Sec.~\ref{sec:res_ablation}).
+
 \subsection{A Second Task and a Second Classifier}
 \label{sec:res_wf}
 We apply MEDIC, unchanged, to a second task with a second classifier to test
 whether it transfers beyond CESNET. The task is website fingerprinting on Tor
 traffic, using the Temporal Drift portion of the Proteus dataset
 \cite{deng2026proteus}: 102 monitored websites tracked over nine months, with
-the website list held fixed so that only the traffic changes. The classifier is
+the set of monitored websites held fixed, so that any drift arises from the
+traffic itself rather than from changes in the class set. The classifier is
 a convolutional network over the raw Tor cell sequence, trained on the day-0
-snapshot. MEDIC sees only its output probabilities and its final layer, and
-acquires $K{=}10$ labels per flagged website per re-collection snapshot (days
-14, 30, 90, 150, and 270).
+snapshot. MEDIC operates only on the classifier's output probabilities and
+refits only its final layer.
 
 Without MEDIC, the static classifier degrades as its websites drift
-(Fig.~\ref{fig:wf}). The temporal DA methods from Table~\ref{tab:maint} do not
-help: they track the static model down, or below it, mirroring the CESNET
-result.
-
-MEDIC recovers much of the loss. MEDIC - degraded apps lifts macro-$F_1$ from the
-deployed $0.526$ to about $0.67$ (a gain of $+0.14$) using roughly 2,100 labels
-by day 270, restoring about $45\%$ of the static model's loss. The distribution
-correction of Sec.~\ref{sec:repair} stays dormant here, since the website mix is
-stationary. Under a synthetic website-distribution drift of the magnitude CESNET
-exhibits, the correction reactivates and recovers $0.647$, against $0.624$ under
-the true website distribution.
+(Fig.~\ref{fig:wf}), and the temporal DA methods of Table~\ref{tab:maint} again
+provide no benefit, converging to or below the static model. MEDIC recovers a
+substantial fraction of this loss: the degraded-apps variant restores roughly a
+third of the static model's decline using an average of about eleven labeled
+flows per website over the whole 270-day period.
 
 \begin{tcolorbox}[mybox]
-\textbf{Takeaway.} The same discrete drift, and the same label-free
-detection and label-efficient repair, reappear on a Tor website-fingerprinting
-dataset; MEDIC transfers across tasks and architectures without modification.
+\textbf{Takeaway.} MEDIC transfers unchanged to a second classifier and a Tor
+website-fingerprinting dataset.
 \end{tcolorbox}
 
 \textbf{Ethical considerations.} Website fingerprinting can be used to

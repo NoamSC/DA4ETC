@@ -29,11 +29,10 @@ traffic. Together they cover about 45\% of the backbone's TLS traffic, from
 high-volume services down to rarely seen ones. To counter the heavy per-application volume skew of backbone traffic, the dataset flattens the application distribution at collection time, sampling high-volume applications far more sparsely than rare ones so that under-represented applications are effectively upweighted.
 Our main classifier is the dataset authors' multimodal
 architecture (a convolutional branch over each flow's packet-size and timing
-sequence, a small dense branch over its flow statistics)
-\cite{luxemburk2023tls}\footnote{We adopt this published reference model, tuned for
+sequence, a small dense branch over its flow statistics)\footnote{We adopt this published reference model, tuned for
 this data, so that the degradation we measure reflects the
 field's canonical classifier on its own dataset rather than an artifact of the
-architecture}. Since MEDIC only reads the model's outputs and refits its
+architecture} \cite{luxemburk2023tls}. Since MEDIC only reads the model's outputs and refits its
 final layer, the specific choice does not matter, as the website-fingerprinting
 experiment on a different classifier confirms (Sec.~\ref{sec:res_wf}). We train
 it on the first week of this window, which we call the \emph{reference week}. The model reaches macro-$F_1$
@@ -103,19 +102,13 @@ learned representation.}
 \begin{minipage}[t]{0.48\columnwidth}\centering
 \footnotesize\textbf{(d) eset-edf, FQ 0.67}\\[1pt]
 \includegraphics[width=\linewidth]{tsne_temporal_w16_16to52_056_eset-edf_v2.png}
-\end{minipage}\\[3pt]
-\begin{minipage}[t]{0.48\columnwidth}\centering
-\footnotesize\textbf{(e) firefox-settings, FQ 0.30}\\[1pt]
-\includegraphics[width=\linewidth]{tsne_temporal_w16_16to52_067_firefox-settings_v2.png}
 \end{minipage}\\[2pt]
 \centerline{\includegraphics[width=0.6\columnwidth]{tsne_hero_colorbar_v2.png}}
 \caption{\textbf{Applications drift in discrete jumps.} A t-SNE map of the multimodal model's feature space, with each
 application's flows colored by week (colorbar). The circle and square mark each application's centroid
 before and after its jump. Titles give each application's end-of-year
-macro-$F_1$ (FQ). Application (a) stays in place; (b), (c), (d), and (e) each jump
-once to a new region and stay there. Application (e) is multimodal: its main
-cluster holds while a second cluster moves off, and its late-week flows
-concentrate in the new region.}
+macro-$F_1$ (FQ). Application (a) stays in place; (b), (c), and (d) each jump
+once to a new region and stay there.}
 \label{fig:hero}
 \end{figure}
 
@@ -127,40 +120,45 @@ median embedding in the multimodal model's feature space relative to the referen
 near its reference (initial) position for weeks, then abruptly moves to a new region and
 stays there. We call this abrupt, once-and-for-all move a \emph{jump}, and the
 week in which it occurs the application's \emph{drift point}. These jumps are asynchronous, occurring in different weeks for
-different applications (Fig.~\ref{fig:hero}, which preserves local
+different applications (Fig.~\ref{fig:hero}, uses a representations that preserves local
 neighborhoods rather than distances and so is meant mostly for intuition; the
 quantitative evidence for these jumps is the embedding-drift measurement of
 Fig.~\ref{fig:driftmap}).
+A jump is also low-dimensional: at an application's drift point only a small,
+application-specific subset of the raw flow features moves sharply
+(Fig.~\ref{fig:fingerprint}).
 In $F_1$, the same pattern appears as per-application drops: most
 degraded applications' $F_1$ falls as a step rather than a gradual ramp
 (for each application we fit both a sudden step and a gradual ramp to its
-$F_1$ curve and keep whichever fits it better, Fig.~\ref{fig:stepramp}\footnote{Selection uses the Bayesian information
-criterion, which scores a fit by its error plus a penalty that grows with the
-number of parameters. The step is the \emph{higher}-parameter model (a
-changepoint plus two levels, versus a line), so the penalty counts
-against it. Null models confirm the steps are not an artifact of
-the fit: refitting the same procedure to each trajectory with its weeks
-permuted, which destroys any changepoint, selects a step for only $28\%$ of
-applications and carries $28\%$ of the drop mass ($95\%$ interval
-$20$--$38\%$), against $73\%$ and $76\%$ observed; flat traces with matched
-noise give $29\%$, and genuine linear ramps with matched noise are misread as
-steps only $12\%$ of the time. Bootstrapping over applications puts the
-step-carried mass at $76\%$ ($95\%$ CI $68$--$83\%$).}), and
-the steps carry about 76\% of the lost macro-$F_1$.\footnote{This is insensitive to how a degraded application is
+$F_1$ curve and keep whichever fits it better, Fig.~\ref{fig:stepramp}\footnote{Step versus ramp is chosen per application by the Bayesian information
+criterion, which penalizes the step for its extra parameters, so a step is not
+the default choice. The selection is not a fitting artifact. On trajectories
+whose weeks are permuted or replaced by flat noise the procedure picks a step
+for only about $29\%$ of applications, against $73\%$ observed, and it misreads
+a genuine ramp as a step only $12\%$ of the time. Bootstrapping over
+applications puts the step-carried share of the lost macro-$F_1$ at
+$76\pm8\%$.}), and
+the steps carry about 76\% of the lost macro-$F_1$\footnote{This is insensitive to how a degraded application is
 defined: as the $F_1$-drop cutoff varies over 0.10, 0.15, 0.20, and 0.25, the
-step-carried mass holds to $76.5\%\pm0.3$ (range $76.2$--$76.9\%$).}
-These jumps are behavioral, not artifacts of the fit: where an application funnels
-through a single operator-controlled endpoint, an individual jump can be traced to
-a dated, externally-grounded change in the service. Appendix~\ref{app:cases} works
-through two such cases with a measurement-side audit that isolates the cause from
-client-population confounds: a server endpoint migration (Firefox Remote Settings)
-and a server-side protocol change (Docker registry).
+step-carried mass holds to $76.5\%\pm0.3$ (range $76.2$--$76.9\%$).}.
+Several of these jumps trace to a specific, externally documented service change
+on a known date, confirming they are not fitting artifacts (Sec.~\ref{sec:cases}).
 
 \begin{figure}[t]\centering
 \includegraphics[width=\linewidth]{fig_step_vs_ramp.png}
 \caption{\textbf{Example of model performance on several applications.} Fitted step
 (solid green) versus ramp (dashed blue) on per-application $F_1$.}
 \label{fig:stepramp}
+\end{figure}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{fig_feature_fingerprint.png}
+\caption{\textbf{Per-application feature change at each jump.} Rows are
+applications, sorted by jump week. Columns are 25 raw flow features
+(Table~\ref{tab:features}). Each cell is the standardized change
+of that feature at the application's jump, measured in pre-jump standard
+deviations.}
+\label{fig:fingerprint}
 \end{figure}
 
 
@@ -180,14 +178,14 @@ the features change while the proportions remain fixed. This curve tracks the ob
 \item an \emph{application-distribution-only} curve re-weights the reference
 week's traffic to each later week's application-distribution, so only the
 application distribution changes. This curve stays
-level, so application-distribution drift alone does not degrade the model (Fig.~\ref{fig:decomp}, green).\footnote{The flatness is not an artifact of macro-$F_1$ weighting
+level, so application-distribution drift alone does not degrade the model (Fig.~\ref{fig:decomp}, green)\footnote{The flatness is not an artifact of macro-$F_1$ weighting
 applications equally: repeating the decomposition under accuracy and under
 volume-weighted $F_1$ (both sensitive to the application mixture) leaves the
 application-distribution-only curve within $0.005$ of its reference
 over the year, while the real and feature-only curves fall by at least $0.19$
-under both metrics.}
+under both metrics.}.
 \end{itemize}
-So the model breaks because the traffic features change, not because the
+So the model degrades because the traffic features change, not because the
 application distribution drifted. Even when we amplify the
 application-distribution drift by $10^4\times$ synthetically, the
 application-distribution-only macro-$F_1$ still comes nowhere near the
@@ -212,9 +210,58 @@ range.}
 \label{fig:decomp}
 \end{figure}
 
+\subsection{Case Studies}
+\label{sec:cases}
+Several jumps from Sec.~\ref{sec:anatomy} could be tied to a dated,
+externally-grounded change. For each case we test whether the change is
+genuinely server-side or merely a shift in which clients we observe, checking
+that it persists within a fixed client TLS fingerprint and for the same source
+IPs present before and after; where a host migration is involved we also
+stratify by destination network.
+
+\textbf{Firefox Remote Settings: an endpoint migration.} Firefox's
+$F_1$ drops to zero abruptly in week~43, precisely when the service migrates hosts
+and the server's replies grow beyond the compact download fingerprint the model
+had learned. A same-client, same-week comparison across both hosts attributes the
+change to the server, not to which clients connect
+(Fig.~\ref{fig:endpoint_migration}a). Only one cluster of the application moves,
+so the collapse looks gradual only because the new host's share of the volume
+rises over the year; zoom shows the same hand-off
+(Fig.~\ref{fig:endpoint_migration}b), and netflix behaves the same.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{firefox_zoom_endpoint_recall.png}
+\caption{\textbf{Endpoint migration in firefox-settings and zoom.} The frozen
+model's recall over the year, split by which host (ASN) served each flow
+and coloured by that endpoint's share of the week's traffic; the dashed line is
+the application's overall $F_1$. (a)~firefox-settings hands off from AWS to SSC
+and Google around 27 weeks after training (week~43): recall on AWS-served flows
+holds, but the new hosts score near zero, so the overall $F_1$ collapses as their
+share grows.
+(b)~zoom shows the same effect, with new serving endpoints (AS12634, AS30103)
+appearing mid-year that the frozen model does not recognize, while its main AWS
+endpoint stays well classified.}
+\label{fig:endpoint_migration}
+\end{figure}
+
+\textbf{Docker registry: a protocol change.} Its $F_1$ collapses in week~27 with
+the coarse traffic (bytes, duration, handshake) unchanged, as short token records
+are folded into the registry connection (Fig.~\ref{fig:docker_packets}) and the
+sibling \emph{auth.docker.io} class empties in the same week, a coordinated
+server-side change.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{fig_docker_packets.png}
+\caption{\textbf{Per-packet size sequences for docker-registry, before and after
+its jump.} Each row is a flow, sorted by length; columns are packet position in
+the flow; color is packet size, blue for client$\to$server and red for
+server$\to$client. Left: week~26; right: week~28 (the jump is at week~27).}
+\label{fig:docker_packets}
+\end{figure}
+
 \begin{tcolorbox}[mybox]
-\textbf{Takeaway.} The smooth year-long decline is mostly a sum of discrete
-per-application jumps: each application holds its features for months, then
-jumps once to a new region of the feature space. The loss attributes to
-feature drift, not to application-distribution drift.
+\textbf{Takeaway.} The year-long decline is mostly a sum of discrete
+per-application jumps. Each application holds its features for months, then
+jumps to a new region and stays there. The degradation comes from this
+feature drift, not from application-distribution drift.
 \end{tcolorbox}
