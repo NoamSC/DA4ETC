@@ -378,7 +378,7 @@ def main():
     parser.add_argument(
         '--dataset_root',
         type=str,
-        default='/home/anatbr/dataset/CESNET-TLS-Year22_v1',
+        default='/home/anatbr/dataset/CESNET-TLS-Year22_v2',
         help='Path to CESNET-TLS-Year22 dataset root'
     )
     parser.add_argument(

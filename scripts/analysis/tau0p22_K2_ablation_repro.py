@@ -15,7 +15,7 @@ Writes ONLY under results/critics_repro/ (constraint). Nothing under
 results/critics/ or paper/ is touched.
 
 RUN (CPU-only, cpu-killable NO gres):
-  python scripts/scratch/tau0p10_ablation_detector_repro.py [--quick]
+  python archive/scripts/scratch/tau0p10_ablation_detector_repro.py [--quick]
 """
 import argparse, json, os, sys, time
 from pathlib import Path

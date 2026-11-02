@@ -56,3 +56,9 @@ paper/missfont.log
 *.synctex*
 /main.log
 docs/drift_case_studies/_cache/
+
+# archive/: superseded code/docs/outputs, mirrored at their original paths (see archive/README.md).
+# Tracked files keep their git history; untracked (heavy) content stays out of git.
+/archive/**
+!/archive/README.md
+!/archive/MOVES.tsv

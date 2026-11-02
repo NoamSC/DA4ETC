@@ -39,7 +39,7 @@ A research result can be *code-correct* and still *scientifically wrong*. This s
 ### da4etc-specific traps (from CLAUDE.md "Critical facts")
 - **TLS source week is WEEK-2022-01, not 00.** Every model peaks on test-week-00 because it's an easy week — a result that "discovers" week-00 as best is just re-confirming this, not a finding.
 - **Week-10 is a sensor artifact** (ipfixprobe exporter change), i.e. ground-truth covariate shift, not application drift. Treating week-10 as drift, or including it in clean-regime analyses, is a bug. The paper uses two reference weeks: **Week-1** (decomposition/monitoring) and **Week-16** (clean-regime). Check the analysis uses the right one.
-- Results ground truth lives in the root status markdowns and `paper/sota_benchmark_section.md` — cross-check a number against those before trusting a freshly computed one.
+- Results ground truth lives in `docs/NUMBERS.md` (every paper number with its source) — cross-check a number against it before trusting a freshly computed one.
 
 ## Output
 

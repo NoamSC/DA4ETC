@@ -1,0 +1,142 @@
+#!/usr/bin/env python
+"""IMC27 STEP 2.4: one figure per dataset - several apps' weekly F1 under the frozen source model,
+each jumping in a different week, over the all-apps macro-F1 (gray).
+
+TLS: week-16 source, MM backbone, weeks 16-52 (figs_repro/isolation_scores_cache.npz; class-week shown
+only if Ntrue >= 30, the panel rule). QUIC: source 2024-W41, 2024-W41..2025-W22 (excluded weeks left as
+gaps; results/anatomy/quic/panel_source_2024-W41.npz). Dashed line = the canonical e4 step fit
+(anat_common.fit_all). Apps chosen as step apps (drop > 0.15) with changepoints in different weeks;
+TLS avoids the weeks 25-26 cluster; QUIC includes one 17 Feb app (google-calendar).
+
+Output: figs/anatomy/paper/fig_tls_jumps.png, fig_quic_jumps.png (PNG only), and
+results/anatomy/paper/p4_fig_jumps.json (plotted values + fits).
+"""
+import datetime as dt
+import json
+import os
+import sys
+from pathlib import Path
+
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.dates as mdates  # noqa: E402
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from anat_common import ROOT, N_PRESENT, fit_all  # noqa: E402
+import b1_anatomy as B  # noqa: E402
+
+sys.path.insert(0, ROOT)
+from data_utils.cesnet_labels import load_label_mapping  # noqa: E402
+
+OUT = f'{ROOT}/figs/anatomy/paper'
+OUTJ = f'{ROOT}/results/anatomy/paper/p4_fig_jumps.json'
+TLS_APPS = ['adobe-notifications', 'docker-registry', 'adobe-updater', 'firefox-settings']
+QUIC_APPS = ['google-pay', 'google-hangouts', 'openx', 'google-calendar']
+COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100']   # validated categorical slots 1-4 (light)
+MARKERS = ['o', 's', '^', 'D']
+GRAY, INK, INK2, SURF = '#8a8985', '#0b0b0b', '#52514e', '#fcfcfb'
+
+
+def monday(year, week):
+    return dt.date.fromisocalendar(year, week, 1)
+
+
+def tls_data():
+    c = np.load(f'{ROOT}/figs_repro/isolation_scores_cache.npz', allow_pickle=True)
+    wk, F1, N, ref = c['week_nums'], c['F1_true'], c['Ntrue'], c['f1_ref']
+    m = (wk >= 17) & (wk <= 52)
+    W, F1, N = wk[m], F1[m], N[m]
+    fits = fit_all(W, F1, N, ref)
+    lm = load_label_mapping(Path('/home/anatbr/dataset/CESNET-TLS-Year22_v2'))
+    lm = lm[0] if isinstance(lm, tuple) else lm
+    idx = {k: v for k, v in lm.items()}
+    dates = [monday(2022, 16)] + [monday(2022, int(w)) for w in W]
+    macro = [float(np.nanmean(np.where(N[0] >= 0, ref, np.nan)))] + [float(np.nanmean(F1[i])) for i in range(len(W))]
+    series = {}
+    for a in TLS_APPS:
+        k = idx[a]
+        y = [float(ref[k])] + [float(F1[i, k]) if N[i, k] >= N_PRESENT else np.nan for i in range(len(W))]
+        f = fits[k]
+        series[a] = dict(y=y, step_date=monday(2022, f['step_week']), pre=f['step_pre'], post=f['step_post'],
+                         drop=f['drop'], step=f['step_wins'], step_label=f'2022-W{f["step_week"]:02d}')
+    return dates, macro, series
+
+
+def quic_data():
+    weeks, C, classes = B.panel('source_2024-W41')
+    idx = {w: i for i, w in enumerate(weeks)}
+    src = '2024-W41'
+    ref = np.where(C[idx[src]][3] > 0, B.f1(C[idx[src]]), np.nan)
+    fwd = [w for w in weeks if w > src and w not in B.EXCL]
+    Wq = np.array([idx[w] for w in fwd], float)
+    F1q = np.stack([B.f1(C[idx[w]]) for w in fwd])
+    Nq = np.stack([C[idx[w]][3] for w in fwd])
+    fits = fit_all(Wq, F1q, Nq, ref)
+    span = [w for w in weeks if w >= src]
+    dates = [monday(int(w[:4]), int(w[-2:])) for w in span]
+    macro = [np.nan if w in B.EXCL else float(B.f1(C[idx[w]]).mean()) for w in span]
+    series = {}
+    for a in QUIC_APPS:
+        k = classes.index(a)
+        y = [np.nan if (w in B.EXCL or C[idx[w]][3][k] < N_PRESENT) else float(B.f1(C[idx[w]])[k]) for w in span]
+        f = fits[k]
+        sw = weeks[int(f['step_week'])]
+        series[a] = dict(y=y, step_date=monday(int(sw[:4]), int(sw[-2:])), pre=f['step_pre'], post=f['step_post'],
+                         drop=f['drop'], step=f['step_wins'], step_label=sw)
+    return dates, macro, series
+
+
+def plot(dates, macro, series, fn, title, event=None):
+    plt.rcParams.update({'font.size': 7, 'font.family': 'DejaVu Sans', 'axes.edgecolor': INK2, 'axes.labelcolor': INK,
+                         'xtick.color': INK2, 'ytick.color': INK2})
+    fig, ax = plt.subplots(figsize=(3.45, 2.3), dpi=300)
+    fig.patch.set_facecolor('white')
+    ax.set_facecolor('white')
+    ax.grid(axis='y', color='#e4e3df', lw=0.5)
+    ax.set_axisbelow(True)
+    for s in ('top', 'right'):
+        ax.spines[s].set_visible(False)
+    ax.plot(dates, macro, color=GRAY, lw=2.0, label='macro-F1, all apps', zorder=2, solid_capstyle='round')
+    d0, d1 = dates[0], dates[-1]
+    for (a, s), col, mk in zip(series.items(), COLORS, MARKERS):
+        ax.plot(dates, s['y'], color=col, lw=1.0, marker=mk, ms=2.6, mew=0, label=a, zorder=3)
+        sd = s['step_date']
+        ax.plot([d0, sd, sd, d1], [s['pre'], s['pre'], s['post'], s['post']], color=col, lw=0.8, ls=(0, (3, 2)), zorder=2.5)
+    if event:
+        ax.axvline(event[0], color=INK2, lw=0.6, ls=':', zorder=1)
+        ax.text(event[0], 0.995, event[1] + ' ', fontsize=5.6, color=INK2, ha='right', va='top')
+    ax.set_ylim(-0.02, 1.0)
+    ax.set_ylabel('F1 (frozen source model)')
+    ax.xaxis.set_major_locator(mdates.MonthLocator(interval=2))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter('%b\n%Y'))
+    ax.text(0.99, 0.985, title, transform=ax.transAxes, fontsize=6.2, color=INK, ha='right', va='top')
+    h, lab = ax.get_legend_handles_labels()
+    fig.legend(h, lab, loc='upper center', ncol=3, fontsize=5.6, frameon=False, handlelength=2.0, columnspacing=1.0,
+               bbox_to_anchor=(0.53, 1.0))
+    fig.tight_layout(pad=0.3, rect=(0, 0, 1, 0.86))
+    fig.savefig(fn, dpi=300, facecolor='white')
+    plt.close(fig)
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    td, tm, ts = tls_data()
+    plot(td, tm, ts, f'{OUT}/fig_tls_jumps.png', 'TLS 2022\n(source: week 16)')
+    qd, qm, qs = quic_data()
+    plot(qd, qm, qs, f'{OUT}/fig_quic_jumps.png', 'QUIC 2024-25\n(source: 2024-W41)',
+         event=(dt.date(2025, 2, 17), '17 Feb 2025'))
+    conv = lambda o: o.isoformat() if isinstance(o, dt.date) else (None if isinstance(o, float) and np.isnan(o) else o)  # noqa: E731
+    rec = {}
+    for k, (d, m, s) in dict(TLS=(td, tm, ts), QUIC=(qd, qm, qs)).items():
+        rec[k] = dict(dates=[x.isoformat() for x in d], macro_f1=[conv(x) for x in m],
+                      apps={a: {kk: ([conv(v) for v in vv] if kk == 'y' else conv(vv)) for kk, vv in v.items()} for a, v in s.items()})
+    os.makedirs(os.path.dirname(OUTJ), exist_ok=True)
+    json.dump(rec, open(OUTJ, 'w'), indent=1, default=float)
+    for k in ('TLS', 'QUIC'):
+        print(k, {a: (v['step_label'], round(v['pre'], 2), round(v['post'], 2), round(v['drop'], 2), v['step']) for a, v in rec[k]['apps'].items()})
+
+
+if __name__ == '__main__':
+    main()
