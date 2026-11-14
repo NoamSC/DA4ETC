@@ -23,6 +23,14 @@ Protocol (as TLS defaults unless noted):
     <= 8 epochs, patience 3; scratch = random init, lr 3e-3 cosine, <= 30 epochs, patience 5;
     one epoch = len(bank) balanced draws.
 Modes: --build_pool | --supply | --refit --K 5 --S 1 --seeds 0,1,2 | --net {ft,scratch} --K k --S s --seed 0
+  --refit --schedule even|tv|conf|oracle|weekly --n_rec n: record in n of the used weeks (first forward week always; the last
+  serves no scored week), score every forward week after the first (whole year) and FQ. even = every 30/n used weeks (n 15/8/4 =
+  every 2/4/8); tv / conf = the n-1 weeks with the largest label-free change of the predicted app mix / drop of the mean
+  max-softmax (p16_detector.json, whole year's scores in view: upper bound for a trigger on that score); oracle = the n-1 weeks with the most gated steps (hindsight,
+  ties by the score); weekly = every week; causal = first week + the weeks the p16 trigger fires (mean max-softmax drop above
+  the largest pre-deployment drop; no look-ahead), n = 1 + fires; random --draw d = first week + n-1 random weeks (chance
+  baseline for any WHEN rule; the summary pools the draws). Output refit_K<K>_S<S>_seed<s>_sch<name><n>.json; --sched_summary collects them
+  (3-seed means, src_frozen_unif_s = the R4 headline prior) into repair/schedules_summary.json.
 Outputs: results/anatomy/quic/repair/*.json
 """
 import argparse
@@ -46,7 +54,7 @@ import lab_labels as LL  # noqa: E402  (read-only import of the other agent's mo
 B = f'{ROOT}/results/anatomy'
 PD = f'{B}/quic/repair_pool'
 OUT = f'{B}/quic/repair'
-RUN = 'source_2024-W41'
+RUN = Q.SRC_RUN
 SRC = '2024-W41'
 LIMITS = 'client+asn+day'
 K_MAX = 1_000_000
@@ -83,6 +91,8 @@ def build_pool(weeks, classes):
         day = pd.Series(t['TIME_FIRST'].to_numpy()[pos]).dt.strftime('%Y%m%d').astype(int).to_numpy()
         y = np.array([c2i[a] for a in app[keep]], np.int64)
         np.savez(f'{PD}/{w}.npz', pos=pos, emb=z['embeddings'][keep], lab=y, pred=z['pred'][pos].astype(np.int64))
+        if os.path.exists(f'{PD}/{w}_inputs.npz'):      # meta + normalized inputs do not depend on the model (same norm stats)
+            continue
         np.savez(f'{PD}/{w}_meta.npz', label=y, src_ip=np.array([''] * len(y)),
                  tls_ja3=np.array([f'{int(v) & 0xffffffffffff:012x}' for v in fp]), dst_asn=asn, day=day)
         d = Q.load_split(f'/home/anatbr/dataset/CESNET-QUICEXT-25/weeks/{w}/test.parquet', meta=False)
@@ -189,7 +199,28 @@ def refit_week(w, bank_X, bank_y, ev, val, N, p_src):
     return w, f1, macro_f1(ev['y'], ev['pred'], N), int(len(bank_y)), round(time.time() - t0, 1)
 
 
-def run_refit(K, S, seeds, n_jobs):
+EVEN_I = {15: 2, 8: 4, 4: 8, 30: 1}
+
+
+def schedule(name, n, fwd):
+    if name in ('even', 'weekly'):
+        if n not in EVEN_I:                      # n weeks spread as evenly as the used weeks allow
+            return [fwd[int(round(i * (len(fwd) - 1) / n))] for i in range(n)]
+        return [w for i, w in enumerate(fwd[:-1]) if i % EVEN_I[n] == 0]
+    if name.startswith('random'):                # chance baseline for any WHEN rule: first week + n-1 random weeks (draw d)
+        rng = np.random.default_rng([4242, n, int(name[len('random'):] or 0)])
+        return [fwd[0]] + sorted(rng.choice(fwd[1:-1], n - 1, replace=False).tolist(), key=fwd.index)
+    if name == 'causal':                         # p16 trigger: conf drop above the largest pre-deployment drop
+        return [fwd[0]] + [w for w in json.load(open(f'{B}/paper/p16_detector.json'))['quic']['trigger']['fired']
+                           if w not in (fwd[0], fwd[-1])]
+    wd = json.load(open(f'{B}/paper/p16_detector.json'))['quic']['when']
+    assert wd['weeks'] == fwd
+    tv, ns = dict(zip(fwd, wd['tv' if name != 'conf' else 'conf_drop'])), dict(zip(fwd, wd['n_steps']))
+    key = (lambda w: (-tv[w],)) if name in ('tv', 'conf') else (lambda w: (-ns[w], -tv[w]))
+    return sorted([fwd[0]] + sorted(fwd[1:-1], key=key)[:n - 1])
+
+
+def run_refit(K, S, seeds, n_jobs, sched=None, n_rec=None, draw=0):
     from joblib import Parallel, delayed
     classes, fwd, fq = meta_info()
     N = len(classes)
@@ -199,29 +230,61 @@ def run_refit(K, S, seeds, n_jobs):
     val = dict(X=src['emb'][val_rows].astype(np.float64), y=src['lab'][val_rows])
     pools = {w: load_pool(w) for w in fwd}
     os.makedirs(OUT, exist_ok=True)
+    rw, scored = (schedule(sched + (str(draw) if sched == 'random' else ''), n_rec, fwd), fwd[1:]) if sched else (fwd, fq)
     for seed in seeds:
         op = f'{OUT}/refit_K{K}_S{S}_seed{seed}_v2.json'   # v2 adds uniform-pi_s variants
+        if sched:
+            op = f'{OUT}/refit_K{K}_S{S}_seed{seed}_sch{sched}{n_rec}' + (f'd{draw}' if sched == 'random' else '') + '.json'
         if os.path.exists(op):
             print('exists', op)
             continue
-        rec, log = record(fwd, N, K, S, seed)
+        rec, log = record(fwd, N, K, S, seed)          # same draws as the weekly runs; a schedule keeps only its weeks
+        if sched:
+            rec = {u: (r if u in rw else np.empty(0, np.int64)) for u, r in rec.items()}
+            log = {u: (v if u in rw else dict(requested=0, obtained=0)) for u, v in log.items()}
         jobs = []
-        for w in fq:
+        for w in scored:
             k = fwd.index(w)
             Xs = [src['emb'][src_rows]] + [pools[u]['emb'][rec[u]] for u in fwd[:k] if len(rec[u])]
             ys = [src['lab'][src_rows]] + [pools[u]['lab'][rec[u]] for u in fwd[:k] if len(rec[u])]
             ev = dict(X=pools[w]['emb'].astype(np.float64), y=pools[w]['lab'], pred=pools[w]['pred'])
             jobs.append((w, np.vstack(Xs).astype(np.float64), np.concatenate(ys), ev))
         res = Parallel(n_jobs=n_jobs)(delayed(refit_week)(w, X, y, ev, val, N, p_src) for w, X, y, ev in jobs)
+        rq = [r for r in res if r[0] in fq]
         out = dict(head='refit', K=K, S=S, seed=seed, fq_weeks=fq,
-                   fq_by_prior={p: float(np.mean([r[1][p] for r in res])) for p in res[0][1]},
-                   static_fq_same_rows=float(np.mean([r[2] for r in res])),
+                   fq_by_prior={p: float(np.mean([r[1][p] for r in rq])) for p in res[0][1]},
+                   static_fq_same_rows=float(np.mean([r[2] for r in rq])),
+                   schedule=sched, rec_weeks=(rw if sched else None),
+                   whole_by_prior=({p: float(np.mean([r[1][p] for r in res])) for p in res[0][1]} if sched else None),
+                   static_whole_same_rows=(float(np.mean([r[2] for r in res])) if sched else None),
                    per_week={r[0]: dict(f1=r[1], static=r[2], bank=r[3], sec=r[4]) for r in res},
                    labels_per_week=float(np.mean([v['obtained'] for v in log.values()])),
                    requested_per_week=float(np.mean([v['requested'] for v in log.values()])),
                    client_proxy='FP_EXT (sorted TLS extension types); coarser than one machine')
         json.dump(out, open(op, 'w'), indent=1)
         print(f"refit K{K} S{S} seed{seed}: FQ {out['fq_by_prior']} static {out['static_fq_same_rows']:.4f} lab/wk {out['labels_per_week']:.0f}", flush=True)
+
+
+def sched_summary(K=5, S=1, prior='src_frozen_unif_s'):
+    import glob
+    rows = {}
+    for f in sorted(glob.glob(f'{OUT}/refit_K{K}_S{S}_seed*_sch*.json')):
+        d = json.load(open(f))
+        r = rows.setdefault(f"{d['schedule']}{len(d['rec_weeks'])}", dict(rec_weeks=d['rec_weeks'], seeds=[], fq=[], whole=[],
+                                                                          labels_per_week=[]))
+        r['seeds'].append(d['seed'])
+        r['fq'].append(d['fq_by_prior'][prior])
+        r['whole'].append(d['whole_by_prior'][prior])
+        r['labels_per_week'].append(d['labels_per_week'])
+        r['static_fq'], r['static_whole'] = d['static_fq_same_rows'], d['static_whole_same_rows']
+    for r in rows.values():
+        r.update(mean_fq=float(np.mean(r['fq'])), mean_whole=float(np.mean(r['whole'])))
+    out = dict(K=K, S=S, prior=prior, whole='every forward week after the first', rows=rows)
+    json.dump(out, open(f'{OUT}/schedules_summary.json', 'w'), indent=1)
+    for k in sorted(rows):
+        r = rows[k]
+        print(f"{k:10s} n={len(r['seeds'])} FQ {r['mean_fq']:.4f} whole {r['mean_whole']:.4f} lab/wk {np.mean(r['labels_per_week']):.0f} "
+              f"static {r['static_fq']:.4f}/{r['static_whole']:.4f}")
 
 
 def supply(Ks=(5, 100, 1000, K_MAX), S=1):
@@ -244,7 +307,7 @@ def run_net(method, K, S, seed, weeks_subset=None, stop='acc', guard=False, diag
             stop_after=None, gem_pmax=None):
     import torch
     import torch.nn.functional as Fn
-    from models.multimodal_cesnet import Multimodal_CESNET
+    from models.transformer_cesnet import make_backbone  # env ETC_BACKBONE: mm (default) | transformer
     classes, fwd, fq = meta_info()
     N = len(classes)
     dev = 'cuda' if torch.cuda.is_available() else 'cpu'
@@ -282,7 +345,7 @@ def run_net(method, K, S, seed, weeks_subset=None, stop='acc', guard=False, diag
         F_ = [src_in['fs'][src_rows]] + [inputs(u)['fs'][rec[u]] for u in fwd[:k] if len(rec[u])]
         Y = [src['lab'][src_rows]] + [load_pool(u)['lab'][rec[u]] for u in fwd[:k] if len(rec[u])]
         P_, F_, Y = np.concatenate(P_), np.concatenate(F_), np.concatenate(Y)
-        model = Multimodal_CESNET(num_classes=N, flowstats_input_size=44, ppi_input_channels=3,
+        model = make_backbone(num_classes=N, flowstats_input_size=44, ppi_input_channels=3,
                                   lambda_rgl=0.0, lambda_grl_gamma=0.0).to(dev)
         if method == 'ft':
             ck = torch.load(f'{B}/quic/{RUN}/weights/best_model.pth', map_location=dev, weights_only=False)
@@ -435,6 +498,10 @@ if __name__ == '__main__':
     ap.add_argument('--tag', default='', help='output-file suffix for variants')
     ap.add_argument('--lr', type=float, default=None, help='override learning rate')
     ap.add_argument('--stop_after', type=int, default=None, help='end after N epochs, schedule unchanged (controls)')
+    ap.add_argument('--schedule', choices=['even', 'tv', 'conf', 'oracle', 'weekly', 'causal', 'random'])
+    ap.add_argument('--draw', type=int, default=0, help='--schedule random: draw index')
+    ap.add_argument('--n_rec', type=int, default=8)
+    ap.add_argument('--sched_summary', action='store_true', help='collect the --schedule runs -> repair/schedules_summary.json')
     ap.add_argument('--gem_pmax', type=float, default=None, help='project the GeM exponent into [1, gem_pmax] after each step')
     a = ap.parse_args()
     classes, fwd, fq = meta_info()
@@ -442,8 +509,10 @@ if __name__ == '__main__':
         build_pool([SRC] + fwd, classes)
     if a.supply:
         supply()
+    if a.sched_summary:
+        sched_summary(a.K, a.S)
     if a.refit:
-        run_refit(a.K, a.S, [int(s) for s in a.seeds.split(',')], a.n_jobs)
+        run_refit(a.K, a.S, [int(s) for s in a.seeds.split(',')], a.n_jobs, a.schedule, a.n_rec, a.draw)
     if a.net:
         run_net(a.net, a.K, a.S, a.seed, a.weeks.split(',') if a.weeks else None, stop=a.stop,
                 guard=a.guard, diag=a.diag, epochs=a.epochs, tag=a.tag, lr=a.lr, stop_after=a.stop_after,

@@ -6,7 +6,7 @@
 %=======================================================================
 % main.tex ................. preamble, \title/abstract, \input order, appendices, bibliography
 %
-% I    Introduction ................ "sections/B - introduction.tex"    [FIG fig:headline]
+% I    Introduction ................ "sections/B - introduction.tex"    [FIG fig:jumps]
 % II   Motivation and Background ... "sections/C - background.tex"
 % III  MEDIC ....................... "sections/D - MEDIC.tex"    [FIG fig:system] [ALG alg:medic]
 %        III-A  Detection: Identifying Drifted Applications
@@ -33,19 +33,12 @@
 %   *  Use of AI Disclosure  +  thebibliography
 %=======================================================================
 
-\documentclass[conference]{IEEEtran}
-
-% --- NDSS 2027 publication block (Seoul, 22-26 March 2027) ---
-\IEEEoverridecommandlockouts
-\makeatletter\def\@IEEEpubidpullup{6.5\baselineskip}\makeatother
-\IEEEpubid{\parbox{\columnwidth}{
-		Network and Distributed System Security (NDSS) Symposium 2027\\
-		22--26 March 2027, Seoul, Republic of Korea\\
-		ISBN 978-1-970672-09-1\\
-		https://dx.doi.org/10.14722/ndss.2027.[23$|$24]xxxx\\
-		www.ndss-symposium.org
-}
-\hspace{\columnsep}\makebox[\columnwidth]{}}
+% IMC '27 submission format (HotCRP #289): acmart sigconf, 10 pt, letter, anonymous, nonacm, numbered pages.
+% acmart.cls here is the IMC template's version (github.com/distdave/imc-template), which needs \PaperNumber.
+\newcommand{\PaperNumber}{289}
+\documentclass[10pt,sigconf,letterpaper,anonymous,nonacm]{acmart}
+\settopmatter{printfolios=true}
+\renewcommand\footnotetextcopyrightpermission[1]{}
 
 \usepackage{graphicx}
 \usepackage{amsmath}
@@ -56,7 +49,20 @@
 \usepackage{array}
 
 \renewcommand{\algorithmiccomment}[1]{\hfill$\triangleright$~{\footnotesize #1}}
-\usepackage[hidelinks]{hyperref}
+\hypersetup{hidelinks}   % acmart loads hyperref itself
+% Let long URLs/DOIs in the bibliography break at any character so the
+% "Available:" links do not overflow the reference column.
+\makeatletter
+\g@addto@macro\UrlBreaks{%
+  \do0\do1\do2\do3\do4\do5\do6\do7\do8\do9%
+  \do\a\do\b\do\c\do\d\do\e\do\f\do\g\do\h\do\i\do\j\do\k\do\l\do\m%
+  \do\n\do\o\do\p\do\q\do\r\do\s\do\t\do\u\do\v\do\w\do\x\do\y\do\z%
+  \do\A\do\B\do\C\do\D\do\E\do\F\do\G\do\H\do\I\do\J\do\K\do\L\do\M%
+  \do\N\do\O\do\P\do\Q\do\R\do\S\do\T\do\U\do\V\do\W\do\X\do\Y\do\Z}
+\makeatother
+\Urlmuskip=0mu plus 1mu\relax
+
+
 \usepackage[most]{tcolorbox}
 \tcbset{
   mybox/.style={
@@ -78,22 +84,27 @@
 
 \begin{document}
 
-\title{MEDIC: Temporal Domain Adaptation for Encrypted Traffic Classification}
+\title{Understanding Model Degradation in Encrypted Traffic Classification: A Year-Long Empirical Study}
 
-\author{\IEEEauthorblockN{}}
-
-\maketitle
+\author{Anonymous Author(s)}
+% TODO (IMC): the artifact link (https://anonymous.4open.science/r/medic/) was in the NDSS \author\thanks, which acmart's
+% anonymous mode hides; put it in an intro footnote and in the Open Science appendix.
 
 \begin{abstract}
-While Domain Adaptation (DA) has shown remarkable success in fields like Computer Vision and NLP, our analysis of a year of ISP backbone traffic reveals that classical DA methods underperform in Encrypted Traffic Classification (ETC). ETC models suffer severe degradation over time, a problem exacerbated by the scarcity of labeled retraining data. We trace this to a specific pattern: the perceived gradual drop in overall performance can be misleading. Rather than the entire data distribution drifting slowly, individual applications undergo abrupt, severe jumps. These rapid, localized jumps accumulate over time, masquerading as a slow global drift.
-To address this, we introduce MEDIC (Minimal Effort Drift Identification and Correction), a temporal DA method tailored to this specific degradation pattern. MEDIC identifies the specific applications that have drifted and refits the final layer of a classifier to address only their drift, requiring a minimal budget of newly labeled flows. Evaluated over a year of traffic, MEDIC closes 43--52\% of the macro-\begin{math}F_1\end{math} gap between a static model and weekly full retraining. Because the repair refits only the final layer, it could be applied to any trained classifier.
+Encrypted Traffic Classification (ETC) models degrade severely over time. Prior work measures this degradation but rarely its causes, and the unsupervised Domain Adaptation (DA) methods that succeed in vision and NLP fall short in ETC.
+To uncover why models decay, we analyze a full year of TLS and QUIC backbone traffic from two public national-backbone datasets. We find that overall performance decay is not driven by a smooth, gradual drift across the entire traffic distribution. Instead, individual applications experience sudden, localized performance drops (56--85\% of degraded applications) that accumulate over time, masquerading as continuous global drift. Unexpectedly, conventional explanations such as client updates or server migrations account for only a small fraction of these drops.
+Maintaining model performance is hard, as Encrypted Client Hello (ECH) removes the server names (SNI) that supplied ground truth, leaving operators without labels or a signal for when to retrain. Without labels or an effective label-free method, operators must record known applications in a lab. We present MEDIC (Maintenance of Encrypted-traffic classifiers by Direct In-lab Capture), which records every application weekly and retrains the model, closing up to 88\% of the gap to weekly retraining on ground-truth labels in simulation.
 \end{abstract}
+
+\maketitle
 
 
 \input{sections/B - introduction}
 \input{sections/C - background}
-\input{sections/D - MEDIC}
+\input{sections/03 - data}
+\input{sections/04 - anatomy}
 \input{sections/E - anatomy}
+\input{sections/D - MEDIC}
 \input{sections/F - experimental_results}
 \input{sections/G - related_work}
 
@@ -106,20 +117,17 @@ application holds its features for months and then jumps in a single week to a
 form the model no longer recognizes, while most applications hold still, so the
 aggregate decline is really many per-application drops. Decomposing the
 degradation showed that it is driven by this feature drift, not by application-distribution drift: changes in how much of each application the traffic
-carries leave a fixed classifier's macro-$F_1$ almost unmoved. This is why
+carries leave a fixed classifier's macro-$F_1$ almost unmoved. This could be why
 global DA and test-time adaptation methods currently do not help on the encrypted traffic we study: they assume a single
 distribution drifting as a whole, so when the drift is local rather than shared
 they have little to realign and gain little over leaving the model static.
 
 MEDIC is our method for this setting. It
-identifies the drifted applications without labels from the live traffic and refits
+flags the applications most likely to have drifted without using labels from the live traffic and refits
 only the classifier's final layer on a handful of labels for them, recovering
-$43$--$52\%$ of the gap between the static model and weekly retraining for
-roughly $0.2\%$ of the labels a single retraining costs. Closing only part of
-that gap, it leaves clear room for better temporal DA methods. As the Encrypted
-ClientHello erases the server name that once made
-these labels free, methods that ask for few of them become the practical way to
-keep a deployed classifier current.
+$33$--$52\%$ of the gap between the static model and weekly retraining for
+under $0.4\%$ of the labels a single retraining costs. Closing only part of
+that gap, it leaves clear room for better temporal DA methods.
 
 Three directions stand out for future work. First, our analysis identifies
 which applications drift and when, but not why. Understanding the root causes,
@@ -150,165 +158,22 @@ Within these limits, and on the datasets evaluated, adapting the
 classifier per application was far cheaper than adapting it as a whole.
 
 \section*{Use of AI Disclosure}
-We used AI coding assistants in this work and disclose their role here. The
-primary system was Claude Code, an agentic command-line environment running
-Anthropic's Claude models. We also used Gemini (Google) for occasional
-technical questions and secondary review.
-
-Claude Code contributed to research software development and figure generation.
-It also assisted in writing and editing the text of this paper. The research
-questions, the
-experimental design, the MEDIC method, and the scientific claims were
-conceived and directed by the authors, with the AI acting as an implementation
-and analysis aid and a brainstorming companion under author supervision.
-
-We validated these contributions before relying on them. Reported results were
-re-derived and checked against cached result artifacts through independent human
-and AI reviews, and the main claims were reproduced across random seeds. The
-authors reviewed and verified every script, number, and figure included in the
-paper and take full responsibility for its content.
-
-\begin{thebibliography}{99}
-
-\bibitem{lin2022etbert} X. Lin, G. Xiong, G. Gou, Z. Li, J. Shi, and J. Yu, ``ET-BERT: A contextualized datagram representation with pre-training transformers for encrypted traffic classification,'' \textit{Proc. WWW}, 2022.
-
-\bibitem{lotfollahi2020deeppacket} M. Lotfollahi, M. Jafari Siavoshani, R. Shirali Hossein Zade, and M. Saberian, ``Deep Packet: A novel approach for encrypted traffic classification using deep learning,'' \textit{Soft Computing}, vol.~24, no.~3, pp.~1999--2012, 2020.
-
-\bibitem{holland2021nprint} J. Holland, P. Schmitt, N. Feamster, and P. Mittal, ``New directions in automated traffic analysis,'' \textit{Proc. ACM CCS}, 2021.
-
-\bibitem{anderson2016identifying} B. Anderson and D. McGrew, ``Identifying encrypted malware traffic with contextual flow data,'' \textit{Proc. ACM Workshop on Artificial Intelligence and Security (AISec)}, 2016.
-
-\bibitem{luxemburk2023tls} J. Luxemburk and T. \v{C}ejka, ``Fine-grained TLS services classification with reject option,'' \textit{Computer Networks}, vol.~220, art.~109467, 2023.
-
-
-\bibitem{hynek2024cesnet} K. Hynek, J. Luxemburk, J. Pe\v{s}ek, T. \v{C}ejka, and P. \v{S}i\v{s}ka, ``CESNET-TLS-Year22: A year-spanning TLS network traffic dataset from backbone lines,'' \textit{Scientific Data}, vol.~11, art.~1156, 2024.
-
-\bibitem{luxemburk2023quic} J. Luxemburk, K. Hynek, T. \v{C}ejka, A. Luka\v{c}ovi\v{c}, and P. \v{S}i\v{s}ka, ``CESNET-QUIC22: A large one-month QUIC network traffic dataset from backbone lines,'' \textit{Data in Brief}, vol.~46, art.~108888, 2023.
-
-\bibitem{shamsimukhametov2024ech} D. Shamsimukhametov, A. Kurapov, M. Liubogoshchev, and E. M. Khorov, ``Early traffic classification with Encrypted ClientHello: A multi-country study,'' \textit{IEEE Access}, vol.~12, pp.~142979--142993, 2024.
-
-\bibitem{akbari2021look} I. Akbari, M. A. Salahuddin, L. Aniva, N. Limam, R. Boutaba, B. Mathieu, S. Moteau, and S. Tuffin, ``A look behind the curtain: Traffic classification in an increasingly encrypted web,'' \textit{Proc. ACM Meas. Anal. Comput. Syst. (POMACS)}, vol.~5, no.~1, art.~4, 2021.
-
-\bibitem{zhao2025sugar} Y. Zhao, G. Dettori, M. Boffa, L. Vassio, and M. Mellia, ``The sweet danger of sugar: Debunking representation learning for encrypted traffic classification,'' \textit{Proc. ACM SIGCOMM}, 2025.
-
-\bibitem{pendlebury2019tesseract} F. Pendlebury, F. Pierazzi, R. Jordaney, J. Kinder, and L. Cavallaro, ``TESSERACT: Eliminating experimental bias in malware classification across space and time,'' \textit{USENIX Security}, 2019.
-
-
-\bibitem{mfwdd2024} L. Jan\v{c}i\v{c}ka, D. Soukup, J. Koumar, F. N\v{e}mec, and T. \v{C}ejka, ``MFWDD: Model-based feature weight drift detection showcased on TLS and QUIC traffic,'' \textit{20th Int. Conf. Network and Service Management (CNSM)}, pp.~1--5, 2024.
-
-\bibitem{gama2014conceptdrift} J. Gama, I. \v{Z}liobait\.{e}, A. Bifet, M. Pechenizkiy, and A. Bouchachia, ``A survey on concept drift adaptation,'' \textit{ACM Computing Surveys}, vol.~46, no.~4, pp.~1--37, 2014.
-
-\bibitem{bovenzi2023cilbench} G. Bovenzi, A. Nascita, L. Yang, A. Finamore, G. Aceto, D. Ciuonzo, A. Pescap\'e, and D. Rossi, ``Benchmarking class incremental learning in deep learning traffic classification,'' \textit{IEEE Trans. Netw. Service Manag.}, vol.~21, no.~1, pp.~51--69, 2024.
-
-\bibitem{chen2023continuous} Y. Chen, Z. Ding, and D. Wagner, ``Continuous learning for Android malware detection,'' \textit{USENIX Security}, 2023.
-
-\bibitem{andresini2021insomnia} G. Andresini, F. Pendlebury, F. Pierazzi, C. Loglisci, A. Appice, and L. Cavallaro, ``INSOMNIA: Towards concept-drift robustness in network intrusion detection,'' \textit{ACM AISec}, pp.~111--122, 2021.
-
-\bibitem{kumar2022lpft} A. Kumar, A. Raghunathan, R. Jones, T. Ma, and P. Liang, ``Fine-tuning can distort pretrained features and underperform out-of-distribution,'' \textit{ICLR}, 2022.
-
-\bibitem{hwang2022lamda} S. Hwang, S. Lee, S. Kim, J. Ok, and S. Kwak, ``Combating label distribution shift for active domain adaptation,'' \textit{ECCV}, 2022.
-
-\bibitem{greco2024driftlens} S. Greco, B. Vacchetti, D. Apiletti, and T. Cerquitelli, ``Unsupervised concept drift detection from deep learning representations in real-time,'' arXiv:2406.17813, 2024.
-
-\bibitem{ganin2016dann} Y. Ganin, E. Ustinova, H. Ajakan, P. Germain, H. Larochelle, F. Laviolette, M. Marchand, and V. Lempitsky, ``Domain-adversarial training of neural networks,'' \textit{J. Mach. Learn. Res.}, vol.~17, no.~59, pp.~1--35, 2016.
-
-\bibitem{li2016adabn} Y. Li, N. Wang, J. Shi, X. Hou, and J. Liu, ``Adaptive Batch Normalization for practical domain adaptation,'' \textit{Pattern Recognition}, vol.~80, pp.~109--117, 2018.
-
-\bibitem{wang2020tent} D. Wang, E. Shelhamer, S. Liu, B. Olshausen, and T. Darrell, ``Tent: Fully test-time adaptation by entropy minimization,'' \textit{ICLR}, 2021.
-
-\bibitem{wang2022cotta} Q. Wang, O. Fink, L. Van Gool, and D. Dai, ``Continual test-time domain adaptation,'' \textit{CVPR}, 2022.
-
-\bibitem{scheirer2013openset} W. J. Scheirer, A. de Rezende Rocha, A. Sapkota, and T. E. Boult, ``Toward Open Set Recognition,'' \textit{IEEE Trans. Pattern Anal. Mach. Intell.}, vol.~35, no.~7, pp.~1757--1772, 2013.
-
-\bibitem{lipton2018bbse} Z. C. Lipton, Y.-X. Wang, and A. J. Smola, ``Detecting and correcting for label shift with black box predictors,'' \textit{ICML}, 2018.
-
-\bibitem{azizzadenesheli2019rlls} K. Azizzadenesheli, A. Liu, F. Yang, and A. Anandkumar, ``Regularized learning for domain adaptation under label shifts,'' \textit{ICLR}, 2019.
-
-\bibitem{saerens2002sld} M. Saerens, P. Latinne, and C. Decaestecker, ``Adjusting the outputs of a classifier to new a priori probabilities: a simple procedure,'' \textit{Neural Computation}, vol.~14, no.~1, pp.~21--41, 2002.
-
-
-\bibitem{han2026etcsurvey} S. Han, H. Zhang, M. Lu, S. Guo, B. Tian, and J. Wang, ``A comprehensive survey on encrypted network traffic classification,'' \textit{Computer Networks}, vol.~287, art.~112524, 2026.
-
-\bibitem{malekghaini2022data} N. Malekghaini, E. Akbari, M. A. Salahuddin, N. Limam, R. Boutaba, B. Mathieu, S. Moteau, and S. Tuffin, ``Data drift in DL: Lessons learned from encrypted traffic classification,'' \textit{IFIP Networking}, 2022.
-
-\bibitem{taylor2017appscanner} V. F. Taylor, R. Spolaor, M. Conti, and I. Martinovic, ``Robust smartphone app identification via encrypted network traffic analysis,'' \textit{IEEE Trans. Inf. Forensics Security}, vol.~13, no.~1, pp.~63--78, 2018.
-
-\bibitem{jancicka2024noms} L. Jan\v{c}i\v{c}ka, J. Koumar, D. Soukup, and T. \v{C}ejka, ``Analysis of statistical distribution changes of input features in network traffic classification domain,'' \textit{IEEE NOMS}, pp.~1--4, 2024.
-
-\bibitem{cesnetdrift2025} D. Soukup, R. Pln\'y, D. Va\v{s}ata, and T. \v{C}ejka, ``Drift-based dataset stability benchmark,'' arXiv:2512.23762, 2025.
-
-\bibitem{jordaney2017transcend} R. Jordaney, K. Sharad, S. K. Dash, Z. Wang, D. Papini, I. Nouretdinov, and L. Cavallaro, ``Transcend: Detecting concept drift in malware classification models,'' \textit{USENIX Security}, 2017.
-
-
-\bibitem{yang2021cade} L. Yang, W. Guo, Q. Hao, A. Ciptadi, A. Ahmadzadeh, X. Xing, and G. Wang, ``CADE: Detecting and explaining concept drift samples for security applications,'' \textit{USENIX Security}, 2021.
-
-\bibitem{liu2023leaf} S. Liu, F. Bronzino, P. Schmitt, A. N. Bhagoji, N. Feamster, H. G. Crespo, T. Coyle, and B. Ward, ``LEAF: Navigating concept drift in cellular networks,'' \textit{Proc. ACM Netw. (CoNEXT)}, vol.~1, no.~CoNEXT2, art.~7, pp.~1--24, 2023.
-
-\bibitem{liu2026netttt} L. Liu, X. Song, N. Hu, Z. Gu, Z. Tian, and Y. Jia, ``NetTTT: Online self-adaptation inference via test-time training for encrypted traffic classification,'' \textit{IEEE Internet Things J.}, vol.~13, no.~6, pp.~12280--12294, 2026.
-
-\bibitem{wang2026unialign} T. Wang, X. Xie, W. Wang, C. Wang, and Y. Cui, ``UniAlign: A model-agnostic framework for robust network traffic classification under distribution shifts,'' arXiv:2605.17575, 2026.
-
-\bibitem{chen2025drift} Z. Chen, G. Cheng, J. Li, T. Qin, Y. Zhou, and X. Luan, ``Drift-oriented self-evolving encrypted traffic application classification for actual network environment,'' arXiv:2501.04246, 2025.
-
-\bibitem{deng2026proteus} X. Deng, Y. Zhang, Q. Li, Z. Liu, Y. Wang, and K. Xu, ``Enhancing website fingerprinting attacks against traffic drift,'' \textit{NDSS}, 2026.
-
-\bibitem{xu2019droidevolver} K. Xu, Y. Li, R. H. Deng, K. Chen, and J. Xu, ``DroidEvolver: Self-evolving Android malware detection system,'' \textit{IEEE EuroS\&P}, pp.~47--62, 2019.
-
-\bibitem{kan2021investigating} Z. Kan, F. Pendlebury, F. Pierazzi, and L. Cavallaro, ``Investigating labelless drift adaptation for malware detection,'' \textit{ACM AISec}, pp.~123--134, 2021.
-
-\bibitem{rebuffi2017icarl} S.-A. Rebuffi, A. Kolesnikov, G. Sperl, and C. H. Lampert, ``iCaRL: Incremental classifier and representation learning,'' \textit{CVPR}, 2017.
-
-
-\bibitem{cerasuolo2024memento} F. Cerasuolo, A. Nascita, G. Bovenzi, G. Aceto, D. Ciuonzo, A. Pescap\'e, and D. Rossi, ``MEMENTO: A novel approach for class incremental learning of encrypted traffic,'' \textit{Computer Networks}, vol.~245, art.~110374, 2024.
-
-
-\bibitem{li2025revisiting} A. S. Li, A. Iyengar, A. Kundu, and E. Bertino, ``Revisiting concept drift in Windows malware detection: Adaptation to real drifted malware with minimal samples,'' \textit{NDSS}, 2025.
-
-\bibitem{pesek2022alntc} J. Pe\v{s}ek, D. Soukup, and T. \v{C}ejka, ``Active learning framework to automate network traffic classification,'' arXiv:2211.08399, 2022.
-
-
-\bibitem{rabanser2019failing} S. Rabanser, S. G\"unnemann, and Z. C. Lipton, ``Failing loudly: An empirical study of methods for detecting dataset shift,'' \textit{NeurIPS}, 2019.
-
-\bibitem{garg2022atc} S. Garg, S. Balakrishnan, Z. C. Lipton, B. Neyshabur, and H. Sedghi, ``Leveraging unlabeled data to predict out-of-distribution performance,'' \textit{ICLR}, 2022.
-
-\bibitem{garg2020unified} S. Garg, Y. Wu, S. Balakrishnan, and Z. C. Lipton, ``A unified view of label shift estimation,'' \textit{NeurIPS}, 2020.
-
-\bibitem{han2023owad} D. Han, Z. Wang, W. Chen, K. Wang, R. Yu, S. Wang, H. Zhang, Z. Wang, M. Jin, J. Yang, X. Shi, and X. Yin, ``Anomaly detection in the open world: Normality shift detection, explanation, and adaptation,'' \textit{NDSS}, 2023.
-
-\bibitem{bai2022online} Y. Bai, Y.-J. Zhang, P. Zhao, M. Sugiyama, and Z.-H. Zhou, ``Adapting to online label shift with provable guarantees,'' \textit{NeurIPS}, 2022.
-
-
-\bibitem{liu2019fsnet} C. Liu, L. He, G. Xiong, Z. Cao, and Z. Li, ``FS-Net: A flow sequence network for encrypted traffic classification,'' \textit{IEEE INFOCOM}, pp.~1171--1179, 2019.
-
-\bibitem{deng2023ares} X. Deng, Q. Yin, Z. Liu, X. Zhao, Q. Li, M. Xu, K. Xu, and J. Wu, ``Robust multi-tab website fingerprinting attacks in the wild,'' \textit{IEEE Symp. Security and Privacy (S\&P)}, pp.~1005--1022, 2023.
-
-\bibitem{deng2024holmes} X. Deng, Q. Li, and K. Xu, ``Robust and reliable early-stage website fingerprinting attacks via spatial-temporal distribution analysis,'' \textit{ACM CCS}, 2024.
-
-\bibitem{cho2000mawi} K. Cho, K. Mitsuya, and A. Kato, ``Traffic data repository at the WIDE project,'' \textit{USENIX Annual Technical Conf. (FREENIX Track)}, pp.~263--270, 2000.
-
-\bibitem{rimmer2018awf} V. Rimmer, D. Preuveneers, M. Ju\'arez, T. Van Goethem, and W. Joosen, ``Automated website fingerprinting through deep learning,'' \textit{NDSS}, 2018.
-
-\bibitem{sivanathan2019iot} A. Sivanathan, H. H. Gharakheili, F. Loi, A. Radford, C. Wijenayake, A. Vishwanath, and V. Sivaraman, ``Classifying IoT devices in smart environments using network traffic characteristics,'' \textit{IEEE Trans. Mobile Comput.}, vol.~18, no.~8, pp.~1745--1759, 2019.
-
-\bibitem{draper2016iscxvpn} G. Draper-Gil, A. H. Lashkari, M. S. I. Mamun, and A. A. Ghorbani, ``Characterization of encrypted and VPN traffic using time-related features,'' \textit{Proc. 2nd Int. Conf. Information Systems Security and Privacy (ICISSP)}, pp.~407--414, 2016.
-
-\bibitem{aceto2019mirage} G. Aceto, D. Ciuonzo, A. Montieri, V. Persico, and A. Pescap\'e, ``MIRAGE: Mobile-app traffic capture and ground-truth creation,'' \textit{Proc. 4th Int. Conf. Computing, Communications and Security (ICCCS)}, pp.~1--8, 2019.
-
-\bibitem{heng2021utmobile} Y. Heng, V. Chandrasekhar, and J. G. Andrews, ``UTMobileNetTraffic2021: A labeled public network traffic dataset,'' \textit{IEEE Networking Letters}, vol.~3, no.~3, pp.~156--160, 2021.
-
-\bibitem{zhang2020apigraph} X. Zhang, Y. Zhang, M. Zhong, D. Ding, Y. Cao, Y. Zhang, M. Zhang, and M. Yang, ``Enhancing state-of-the-art classifiers with API semantics to detect evolved Android malware,'' \textit{ACM CCS}, pp.~757--770, 2020.
-
-\bibitem{amosy2022coupled} O. Amosy and G. Chechik, ``Coupled training for multi-source domain adaptation,'' \textit{IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)}, 2022.
-
-\bibitem{volk2023example} T. Volk, E. Ben-David, O. Amosy, G. Chechik, and R. Reichart, ``Example-based hypernetworks for multi-source adaptation to unseen domains,'' \textit{Findings of the Association for Computational Linguistics: EMNLP}, 2023.
-
-\bibitem{amosy2024iteration} O. Amosy, T. Danzig, O. Lev, E. Porat, G. Chechik, and A. Makmal, ``Iteration-free quantum approximate optimization algorithm using neural networks,'' \textit{Quantum Machine Intelligence}, vol.~6, no.~2, p.~38, 2024.
-
-\bibitem{amosy2024late} O. Amosy, G. Eyal, and G. Chechik, ``Late to the party? On-demand unlabeled personalized federated learning,'' \textit{2024 IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)}, pp.~2173--2182, 2024.
-
-\end{thebibliography}
-
-\appendices
+We used AI coding assistants and disclose their role and versions. The primary
+tool was Claude Code (Anthropic) running mainly Claude Opus~4.8 and Claude Sonnet~4.6. We also used Google Gemini~2.5~Pro for occasional technical questions and
+secondary review. Claude Code assisted in writing and editing the prose and in
+developing the experimental and plotting code as an implementation agent under author direction. Every
+number, table, and figure was computed and rendered by these author-reviewed
+scripts. No section, table, or figure was generated fully by a model.
+The research questions, method, experimental design, and claims were conceived by the authors.
+Reported results were re-derived and checked through independent human and AI
+review and reproduced across random seeds, and the authors verified every
+script, number, and figure and take full responsibility for the paper's content.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs_downloaded}
+
+
+\appendix
 
 \section{Detector Operating Points}
 \label{app:detection}
@@ -329,7 +194,7 @@ Every uncorrected
 score we tried, from prediction entropy to open-set scores and the drift
 detectors Transcend, CADE, and ATC
 \cite{jordaney2017transcend,yang2021cade,garg2022atc}, tracks the degradation
-about as well as our residual; The hard part is
+about as well as our residual. The hard part is
 not mistaking a benign surge in an application's traffic for real drift: those
 scores and the feature-distance detector MFWDD \cite{mfwdd2024} flag the added
 uncertainty, while our residual alone subtracts the application-distribution
@@ -346,8 +211,8 @@ the drifting application's own, that crosses the threshold. The recall column
 therefore measures detection at the confusable-neighborhood level, not
 attribution of which application moved. This does not hurt repair: MEDIC labels
 that same predicted bin and refits on its true labels, returning the displaced
-flows to the drifting application and re-tightening the shared boundary. Exact attribution would need per-flow source labels the
-label-free detector does not have.
+flows to the drifting application and re-tightening the shared boundary.
+
 
 \begin{table}[t]
 \caption{\textbf{Detection operating points} on CESNET-TLS-Year22}
@@ -427,57 +292,27 @@ operating point elsewhere is $K{=}5$.}
 \label{fig:bakeoff}
 \end{figure}
 \fi
- 
-\section{When Global Adaptation Helps}
-\label{app:week10}
-The dataset also contains one genuinely global shift, a single change that hits
-every application at once rather than the discrete per-application jumps that are
-the focus of this work. It is the one regime in which global adaptation should
-help, and we use it to test that prediction. In week~10 the network's
-traffic exporter was upgraded, and the new version stopped recording
-retransmitted packets \cite{hynek2024cesnet}. The model reads each flow as the
-sequence of its packet sizes and directions. Dropping the retransmitted
-packets removes packets from that sequence, so the same flow produces a
-different packet sequence before and after the upgrade. Because the change is in
-the measurement pipeline, every application is affected in the same week by a
-single shared shift in the features the model depends on; the per-application
-jumps of Sec.~\ref{sec:anatomy} are by contrast asynchronous. An independent drift detector flags
-the same week \cite{mfwdd2024}, and the feature-vs-application-distribution
-decomposition of Sec.~\ref{sec:decompose}, run across the event, attributes the
-drop almost entirely to feature drift while the application distribution barely
-moves.
-
-This is the regime global adaptation was designed for, and it behaves
-accordingly. Across the week-10 upgrade, DANN (week-1 source) aligns the
-shared post-upgrade features back toward the source and recovers well above
-the static model for the rest of the year (Fig.~\ref{fig:maint_w1}), instead of the near-zero effect
-it has on the per-application drift of the main regime
-(Sec.~\ref{sec:adaptation}). This is consistent with global feature
-alignment working better when the feature drift is global and shared than when
-it is discrete and per-application. MEDIC is largely free of this qualification: a global
-change registers as every application drifting simultaneously, which the MEDIC - degraded apps
-detector flags broadly, and both MEDIC members recover the classifier toward
-weekly retraining, just as they do in the main regime (Fig.~\ref{fig:maint_w1}).
-
-\begin{figure}[t]\centering
-\includegraphics[width=\linewidth]{fig_appendixE_week10.png}
-\caption{\textbf{The week-10 exporter change, week-1 reference model.} Both
-panels share a week axis; the dotted line marks week~10. \emph{Top:} macro-$F_1$
-as the real, feature-only, application-distribution-only, and reference-week
-curves; the real and feature-only curves fall at week~10 while the other two stay
-near $0.90$. \emph{Bottom:} macro-$F_1$ for the static model, CoTTA, DANN, both
-MEDIC variants, and the weekly-retrain oracle, all dropping at week~10.}
-\label{fig:maint_w1}
-\end{figure}
 
 \section{Flow Feature Definitions}
 \label{app:features}
-Table~\ref{tab:features} defines the 25 flow features shown in
-Fig.~\ref{fig:fingerprint}. Each is computed per flow and then averaged per
+A jump is also low-dimensional: at an application's drift point only a small,
+application-specific subset of the raw flow features moves sharply
+(Fig.~\ref{fig:fingerprint}). Table~\ref{tab:features} defines the 25 flow
+features shown there. Each is computed per flow and then averaged per
 application per week; ``PPI'' denotes the per-packet-information sequence (the
 sizes, inter-arrival times, and directions of a flow's first packets), and the
 remaining features are whole-flow aggregates from the dataset's flow
 schema~\cite{hynek2024cesnet}.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{fig_feature_fingerprint.png}
+\caption{\textbf{Per-application feature change at each jump.} Rows are
+applications, sorted by jump week. Columns are 25 raw flow features
+(Table~\ref{tab:features}). Each cell is the standardized change
+of that feature at the application's jump, measured in pre-jump standard
+deviations.}
+\label{fig:fingerprint}
+\end{figure}
 
 \begin{table}[t]
 \centering

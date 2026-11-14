@@ -8,7 +8,7 @@ gaps; results/anatomy/quic/panel_source_2024-W41.npz). Dashed line = the canonic
 (anat_common.fit_all). Apps chosen as step apps (drop > 0.15) with changepoints in different weeks;
 TLS avoids the weeks 25-26 cluster; QUIC includes one 17 Feb app (google-calendar).
 
-Output: figs/anatomy/paper/fig_tls_jumps.png, fig_quic_jumps.png (PNG only), and
+Output: figs/anatomy/paper/fig_jumps.png (TLS and QUIC panels; PNG only), and
 results/anatomy/paper/p4_fig_jumps.json (plotted values + fits).
 """
 import datetime as dt
@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from anat_common import ROOT, N_PRESENT, fit_all  # noqa: E402
+from anat_common import ROOT, N_PRESENT, fit_all, flatten_png  # noqa: E402
 import b1_anatomy as B  # noqa: E402
 
 sys.path.insert(0, ROOT)
@@ -65,7 +65,7 @@ def tls_data():
 
 
 def quic_data():
-    weeks, C, classes = B.panel('source_2024-W41')
+    weeks, C, classes = B.panel(B.Q.SRC_RUN)
     idx = {w: i for i, w in enumerate(weeks)}
     src = '2024-W41'
     ref = np.where(C[idx[src]][3] > 0, B.f1(C[idx[src]]), np.nan)
@@ -88,45 +88,44 @@ def quic_data():
     return dates, macro, series
 
 
-def plot(dates, macro, series, fn, title, event=None):
-    plt.rcParams.update({'font.size': 7, 'font.family': 'DejaVu Sans', 'axes.edgecolor': INK2, 'axes.labelcolor': INK,
-                         'xtick.color': INK2, 'ytick.color': INK2})
-    fig, ax = plt.subplots(figsize=(3.45, 2.3), dpi=300)
-    fig.patch.set_facecolor('white')
-    ax.set_facecolor('white')
+def panel(ax, dates, macro, series, title, event=None):
+    """One dataset: the apps' weekly F1 (markers), their fitted step (dashed) and the all-apps macro-F1 (gray)."""
     ax.grid(axis='y', color='#e4e3df', lw=0.5)
     ax.set_axisbelow(True)
     for s in ('top', 'right'):
         ax.spines[s].set_visible(False)
-    ax.plot(dates, macro, color=GRAY, lw=2.0, label='macro-F1, all apps', zorder=2, solid_capstyle='round')
+    ax.plot(dates, macro, color=GRAY, lw=2.2, label='macro-F1, all apps', zorder=2, solid_capstyle='round')
     d0, d1 = dates[0], dates[-1]
     for (a, s), col, mk in zip(series.items(), COLORS, MARKERS):
-        ax.plot(dates, s['y'], color=col, lw=1.0, marker=mk, ms=2.6, mew=0, label=a, zorder=3)
+        ax.plot(dates, s['y'], color=col, lw=1.1, marker=mk, ms=3.5, mew=0, label=a, zorder=3)
         sd = s['step_date']
-        ax.plot([d0, sd, sd, d1], [s['pre'], s['pre'], s['post'], s['post']], color=col, lw=0.8, ls=(0, (3, 2)), zorder=2.5)
+        ax.plot([d0, sd, sd, d1], [s['pre'], s['pre'], s['post'], s['post']], color=col, lw=0.9, ls=(0, (3, 2)), zorder=2.5)
     if event:
-        ax.axvline(event[0], color=INK2, lw=0.6, ls=':', zorder=1)
-        ax.text(event[0], 0.995, event[1] + ' ', fontsize=5.6, color=INK2, ha='right', va='top')
-    ax.set_ylim(-0.02, 1.0)
-    ax.set_ylabel('F1 (frozen source model)')
+        ax.axvline(event[0], color=INK2, lw=0.7, ls=':', zorder=1)
+        ax.text(event[0], 1.0, event[1] + ' ', color=INK2, ha='right', va='top')
+    ax.set_ylim(-0.02, 1.02)
     ax.xaxis.set_major_locator(mdates.MonthLocator(interval=2))
     ax.xaxis.set_major_formatter(mdates.DateFormatter('%b\n%Y'))
-    ax.text(0.99, 0.985, title, transform=ax.transAxes, fontsize=6.2, color=INK, ha='right', va='top')
-    h, lab = ax.get_legend_handles_labels()
-    fig.legend(h, lab, loc='upper center', ncol=3, fontsize=5.6, frameon=False, handlelength=2.0, columnspacing=1.0,
-               bbox_to_anchor=(0.53, 1.0))
-    fig.tight_layout(pad=0.3, rect=(0, 0, 1, 0.86))
-    fig.savefig(fn, dpi=300, facecolor='white')
-    plt.close(fig)
+    ax.set_title(title, loc='left')
+    ax.legend(loc='lower left', bbox_to_anchor=(-0.02, 1.08), ncol=2, frameon=False, handlelength=1.8, columnspacing=1.0,
+              borderaxespad=0)
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
     td, tm, ts = tls_data()
-    plot(td, tm, ts, f'{OUT}/fig_tls_jumps.png', 'TLS 2022\n(source: week 16)')
     qd, qm, qs = quic_data()
-    plot(qd, qm, qs, f'{OUT}/fig_quic_jumps.png', 'QUIC 2024-25\n(source: 2024-W41)',
-         event=(dt.date(2025, 2, 17), '17 Feb 2025'))
+    # IMC '27: drawn at the printed two-column width (7.0 in); no text below 9 pt
+    plt.rcParams.update({'font.size': 9, 'legend.fontsize': 9, 'axes.titlesize': 9, 'font.family': 'DejaVu Sans',
+                         'axes.edgecolor': INK2, 'axes.labelcolor': INK, 'xtick.color': INK2, 'ytick.color': INK2})
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.0, 3.3), sharey=True)
+    panel(a1, td, tm, ts, 'CESNET-TLS-Year22 (trained on week 16)')
+    panel(a2, qd, qm, qs, 'CESNET-QUICEXT-25 (trained on 2024-W41)', event=(dt.date(2025, 2, 17), '17 Feb'))
+    a1.set_ylabel('F1 of the frozen model')
+    fig.tight_layout(pad=0.3, w_pad=1.5)
+    fig.savefig(f'{OUT}/fig_jumps.png', dpi=300, facecolor='white')
+    flatten_png(f'{OUT}/fig_jumps.png')
+    plt.close(fig)
     conv = lambda o: o.isoformat() if isinstance(o, dt.date) else (None if isinstance(o, float) and np.isnan(o) else o)  # noqa: E731
     rec = {}
     for k, (d, m, s) in dict(TLS=(td, tm, ts), QUIC=(qd, qm, qs)).items():

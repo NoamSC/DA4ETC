@@ -158,6 +158,8 @@ def main():
     parser.add_argument('--conf_threshold', type=float, default=0.997,
                         help='Silver-sample softmax threshold (chen2025drift, Laida 3-sigma)')
     parser.add_argument('--ft_lr',          type=float, default=1e-4)
+    parser.add_argument('--control_source', action='store_true',
+                        help='A5d matched control: same fine-tune and row count, on labeled rows of the train week (no target rows)')
     parser.add_argument('--ft_epochs',      type=int, default=3)
     parser.add_argument('--ft_batch_size',  type=int, default=500,
                         help='Fine-tuning batch size (chen2025drift: 500)')
@@ -193,6 +195,12 @@ def main():
     print(f"  Loaded source model from {ckpt}")
 
     all_week_dirs = get_available_weeks(dataset_root)
+    if args.control_source:                      # labeled source-week rows (same loader / sample as every week)
+        sdir = [d for d in all_week_dirs if d.name == args.train_week][0]
+        sl = create_week_loader(sdir, label_mapping, batch_size=args.batch_size, num_workers=args.num_workers,
+                                data_sample_frac=args.data_sample_frac, seed=args.seed, use_multimodal=True)
+        ppi_s, fs_s, y_s, _ = collect_week(model, sl, args.device)
+        print(f'  control: {len(y_s)} labeled rows of {sdir.name}')
     if args.weeks is not None:
         wanted = set(args.weeks)
     else:
@@ -245,9 +253,14 @@ def main():
         if n_pseudo >= 2:
             week_seed = args.seed + int(week_name.split('-')[-1])
             torch.manual_seed(week_seed)
-            finetune(model, ppi[mask], fs[mask], pseudo, args.device,
-                     lr=args.ft_lr, epochs=args.ft_epochs,
-                     batch_size=args.ft_batch_size, seed=week_seed)
+            if args.control_source:
+                ii = torch.from_numpy(np.random.default_rng(week_seed).choice(len(y_s), n_pseudo, replace=n_pseudo > len(y_s)))
+                finetune(model, ppi_s[ii], fs_s[ii], y_s[ii], args.device, lr=args.ft_lr, epochs=args.ft_epochs,
+                         batch_size=args.ft_batch_size, seed=week_seed)
+            else:
+                finetune(model, ppi[mask], fs[mask], pseudo, args.device,
+                         lr=args.ft_lr, epochs=args.ft_epochs,
+                         batch_size=args.ft_batch_size, seed=week_seed)
         else:
             print("    <2 pseudo-labels — skipping fine-tune (predictions = vanilla)")
 

@@ -126,8 +126,8 @@ ax.plot(wide_x, wide_y, '-s', color='#16a085', lw=1.4, ms=4, label='MEDIC - all 
 # K annotations: staggered offsets (dx_pts, dy_pts, ha) so adjacent labels on
 # the flattening narrow curve (esp. K=10 at x~171 and K=25 at x~370) never touch.
 K_LABEL = {1: 'K=1', 2: 'K=2', 5: 'K=5 (operating)', 10: 'K=10', 25: 'K=25'}
-K_OFF = {1: (-3, 9, 'right'), 2: (-7, 13, 'right'), 5: (0, 10, 'center'),
-         10: (-5, 11, 'right'), 25: (7, 9, 'left')}
+K_OFF = {1: (-4, 8, 'right'), 2: (-2, 9, 'right'), 5: (0, 18, 'center'),
+         10: (-2, 9, 'right'), 25: (8, 9, 'left')}
 for k, b, yv in zip(narrow_K, narrow_x, narrow_y):
     if k == 5:                                   # operating point
         ax.plot([b], [yv], 'o', color='#145a32', ms=9, mfc='none', mew=1.6, zorder=7)
@@ -173,9 +173,6 @@ ax.grid(alpha=0.3, which='both')
 STRIP_X = 1.0 * YPA                      # label-free column, scaled with the axis
 ax.set_xlim(0.5 * YPA, ORACLE_X * 3)
 
-ax.text(STRIP_X, 0.855, '0 labels', ha='center', va='top',
-        fontsize=6.0, color='0.35', style='italic')
-
 # markers sit at their true FQ on the x=1 column; the text labels are spread out
 # so they never stack (the six ~0.55-0.64 methods otherwise pile on top of each
 # other). The near-0.6 cluster is spread on a FIXED gap centered on its own mean;
@@ -210,15 +207,13 @@ ax.legend(loc='upper center', bbox_to_anchor=(0.5, -0.20), ncol=3,
 plt.tight_layout()
 
 out_png = ROOT / f'figs_repro/{OUT_STEM}.png'
-out_pdf = ROOT / f'figs_repro/{OUT_STEM}.pdf'
-for p in (out_png, out_pdf):
-    os.makedirs(p.parent, exist_ok=True)
-    fig.savefig(p, dpi=200, bbox_inches='tight'); print('->', os.path.relpath(p, ROOT))
+os.makedirs(out_png.parent, exist_ok=True)
+fig.savefig(out_png, dpi=200, bbox_inches='tight'); print('->', os.path.relpath(out_png, ROOT))
 
 # copy to paper/figs only for the shipped week mode (variants stay in figs_repro/)
 import shutil, time
 if COPY_TO_PAPER:
-    for src, dstname in ((out_png, f'{OUT_STEM}.png'), (out_pdf, f'{OUT_STEM}.pdf')):
+    for src, dstname in ((out_png, f'{OUT_STEM}.png'),):
         dst = ROOT / 'paper/figs' / dstname
         for attempt in range(5):
             try:

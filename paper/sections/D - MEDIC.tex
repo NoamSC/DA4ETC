@@ -4,7 +4,7 @@
 \label{sec:method}
 
 MEDIC (Minimal Effort Drift Identification and Correction) is our method for keeping a deployed ETC classifier current under the drift characterized in Sec.~\ref{sec:finding}. MEDIC has two components (Fig.~\ref{fig:system}): detection
-(Sec.~\ref{sec:detection}) identifies \emph{which} applications have drifted,
+(Sec.~\ref{sec:detection}) flags \emph{which} applications are most likely to have drifted,
 and repair (Sec.~\ref{sec:repair}) fixes them by refitting the model's
 final layer, recovering much of the accuracy a full retrain would restore
 without performing one (Sec.~\ref{sec:results}).
@@ -20,33 +20,7 @@ refits only the classifier's final layer.}
 \label{fig:system}
 \end{figure}
 
-Identifying which applications drifted, without labels, means separating two
-changes that both raise the model's uncertainty: a drift in the application
-distribution and a drift in the applications' features. Label-shift estimators
-recover the current application distribution from a source model's outputs, but
-most assume the features never change: BBSE \cite{lipton2018bbse}, its
-regularized variant RLLS \cite{azizzadenesheli2019rlls}, and online variants
-that track the distribution over time \cite{bai2022online}, surveyed in
-\cite{garg2020unified}. MEDIC uses these estimators as a component of its
-detector (Sec.~\ref{sec:detection}).
-We repurpose open-set scoring methods to flag which
-applications moved\cite{scheirer2013openset}; off the shelf it mistakes a benign application-distribution
-drift for a genuine one, and we benchmark it, alongside drift detectors from
-general ML \cite{jordaney2017transcend,garg2022atc}, in
-Appendix~\ref{app:detection}.
-
-\textbf{A detect-and-repair loop from another field.} OWAD \cite{han2023owad}
-comes from security anomaly detection. It monitors a zero-positive detector's
-single normal-versus-abnormal score, detects when that global distribution
-shifts, and repairs it with reduced labeling. It does not apply to our
-setting out of the box, since it carries one global score and no per-application
-notion, so it neither identifies which application drifted nor concentrates
-labels there; we adapt it to our multi-class task in order to benchmark it. None
-of these approaches localizes drift to the individual application that moved so
-that a small label budget can be concentrated on it. MEDIC fills this gap, and
-Sec.~\ref{sec:results} evaluates it against a representative of each approach.
-
-Algorithm~\ref{alg:medic} shows the pseudo code of MEDIC.
+Algorithm~\ref{alg:medic} shows the pseudocode of MEDIC.
 
 % TODO: notation table commented out for now (re-enable before submission)
 \iffalse
@@ -97,13 +71,13 @@ flagged application each week it is flagged
   \STATE predict the week's unlabeled flows with $f$
   \COMMENT{shared}
   \STATE estimate $\hat{\pi}_t$ from the predictions and $C$
-  \COMMENT{shared; RLLS (degraded apps) / BBSE (all apps)}
+  \COMMENT{shared: BBSE}
   \IF{variant is \textsc{degraded apps}}
     \FOR{each predicted label $\hat{c}$}
       \STATE compute $R_{\hat{c}}(t)$ from $\hat{\pi}_t$, $C$, $h^{\mathrm{ref}}$
       \COMMENT{degraded apps; Eq.~\eqref{eq:residual}}
       \IF{$R_{\hat{c}}(t) > \tau$ \OR no flows predicted as $\hat{c}$}
-        \STATE flag $\hat{c}$: acquire $K$ labeled flows predicted as $\hat{c}$, add to $\mathcal{L}$
+        \STATE flag $\hat{c}$: acquire $K$ labeled flows of application $\hat{c}$, add to $\mathcal{L}$
         \COMMENT{degraded apps; flags weekly, labels persist}
       \ENDIF
     \ENDFOR
@@ -120,6 +94,20 @@ flagged application each week it is flagged
 \end{algorithm}
 
 \subsection{Detection: Identifying Drifted Applications}
+Identifying which applications drifted, without labels, means separating two
+changes that both raise the model's uncertainty: a drift in the application
+distribution and a drift in the applications' features. Label-shift estimators
+recover the current application distribution from a source model's outputs, but
+most assume the features never change: BBSE \cite{lipton2018bbse}, its
+regularized variant RLLS \cite{azizzadenesheli2019rlls}, and online variants
+that track the distribution over time \cite{bai2022online}. MEDIC uses these estimators as a component of its
+detector.
+We repurpose open-set scoring methods to flag which
+applications moved \cite{scheirer2013openset}; off the shelf they mistake a benign application-distribution
+drift for a genuine one, and we benchmark it, alongside drift detectors from
+general ML \cite{jordaney2017transcend,garg2022atc}, in
+Appendix~\ref{app:detection}.
+
 \label{sec:detection}
 Sec.~\ref{sec:decompose} attributed the degradation to feature drift rather
 than to application-distribution drift, so the detector must respond to
@@ -162,7 +150,7 @@ R_{\hat{c}}(t) = \overline{H}_{\hat{c}}(t) - \sum_c w_{c\hat{c}}(t)\, h^{\mathrm
 the observed mean entropy over the flows predicted as $\hat{c}$ minus its
 distribution-explained expectation. If a confusable application merely grew in share,
 both terms rise together and $R_{\hat{c}}(t) \approx 0$. The residual therefore centers
-near zero under a pure application-distribution drift: as long as each application's features
+near zero under a pure application-distribution drift, as long as each application's features
 hold. Feature drift elsewhere in the
 traffic can still perturb $\hat\pi_t$, and through it the residuals of
 healthy applications; Appendix~\ref{app:detection} characterizes the
@@ -191,7 +179,7 @@ refit is corrected for that mismatch. The current application distribution is
 estimated from the model's own predictions, with the same estimator the
 detector uses. Each application's final-layer score is then re-weighted by the
 ratio of its estimated current share to its share in the accumulated labels, so
-predictions follow the live application mix rather than the bank's\footnote{In Sec.~\ref{sec:decompose} we showed that a drift in the live application mixture leaves a fixed classifier's macro-$F_1$ unmoved. Yet, incorporating a skewed prior into the final layer of a classifier during an uncorrected refit changes its predictions and is no longer comparable; applying our correction removes this stale prior to keep the fixed-decision regime and prevent a marginal performance decay (Table~\ref{tab:ablation}).}.
+predictions follow the live application mix rather than the labeled application mix\footnote{In Sec.~\ref{sec:decompose} we showed that a drift in the live application mixture leaves a fixed classifier's macro-$F_1$ unmoved. Yet, incorporating a skewed prior into the final layer of a classifier during an uncorrected refit changes its predictions and is no longer comparable; applying our correction removes this stale prior to keep the fixed-decision regime and prevent a marginal performance decay (Table~\ref{tab:ablation}).}.
 % removed (not important): shared-layer poaching + macro-F1-vs-recall grading, and the bakeoff appendix pointer
 % The final layer scores all applications together, so fixing one drifted
 % application can steal flows from the neighbors it is confused with. We
@@ -233,7 +221,7 @@ distribution (estimated with BBSE; Appendix~\ref{app:estimators}), and labels th
 
 \end{itemize}
 Sec.~\ref{app:kchoice} compares the two across label budgets: the
-degraded-apps variant wins at small budgets, all apps at larger ones.
+degraded-apps variant is preferred at small labeling budgets.
 
 In the first weeks after the reference week the static model has not degraded
 yet, so a simple rule keeps it in service early and adopts MEDIC once drift is

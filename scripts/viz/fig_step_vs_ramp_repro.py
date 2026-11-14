@@ -41,7 +41,7 @@ OFFSET = 15  # remap absolute week 16 (source) -> relative week 1 on the x-axis
 #  (avast, hicloud-logservice) so both BIC outcomes are shown.
 # 4 step-winners + 2 ramp-winners, chosen for decisive BIC separation.
 APPS = ['docker-registry', 'sukl-erecept', 'airbank-ib',
-        'mozilla-token', 'avast', 'apple-weather']
+        'firefox-settings', 'avast', 'apple-weather']
 
 
 def fit_lin(x, y):
@@ -76,7 +76,7 @@ def main():
                          'legend.fontsize': 6.5, 'axes.labelsize': 8,
                          'xtick.labelsize': 7, 'ytick.labelsize': 7})
 
-    fig, axes = plt.subplots(2, 3, figsize=(7.9, 3.7), sharey=True)
+    fig, axes = plt.subplots(3, 2, figsize=(5.4, 6.0), sharey=True)
     C_OBS = '#333333'
     C_STEP = '#2ca02c'   # solid step (green)
     C_RAMP = '#2e6f95'   # dashed ramp
@@ -142,20 +142,21 @@ def main():
     for ax in axes[:, 0]:
         ax.set_ylabel('per-application $F_1$', fontsize=10)
 
-    axes[1, 0].legend(loc='lower left', frameon=True, framealpha=0.9,
+    axes[2, 0].legend(loc='lower left', frameon=True, framealpha=0.9,
                       handlelength=1.6, borderpad=0.3)
 
     fig.tight_layout(pad=0.4)
-    cbar = fig.colorbar(sc, ax=axes.ravel().tolist(), fraction=0.022,
+    cbar = fig.colorbar(sc, ax=axes.ravel().tolist(), fraction=0.030,
                         pad=0.035)
     cbar.set_label('relative flow count', fontsize=9)
     cbar.ax.tick_params(labelsize=8)
+    import shutil
     png = f'{OUT}/fig_step_vs_ramp.png'
-    pdf = f'{OUT}/fig_step_vs_ramp.pdf'
-    fig.savefig(png, dpi=300, bbox_inches='tight')
-    fig.savefig(pdf, bbox_inches='tight')
+    fig.savefig(png, dpi=300, bbox_inches='tight')   # PNG-only (no .pdf twin)
+    dst = f'{ROOT}/paper/figs/fig_step_vs_ramp.png'
+    shutil.copyfile(png, dst)
     print('wrote', png)
-    print('wrote', pdf)
+    print('copied', dst)
     for app in APPS:
         cls = name2idx[app]
         r = fits[cls]

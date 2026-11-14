@@ -1,0 +1,32 @@
+{
+    "EXPERIMENT_NAME": "smoke_tf_unialign/week_16",
+    "USE_MULTIMODAL": true,
+    "BACKBONE": "transformer",
+    "INIT_CKPT": "exps/smoke_tf/WEEK-2022-16/weights/best_model.pth",
+    "MODEL_PARAMS": {
+        "lambda_rgl": 0.0,
+        "lambda_grl_gamma": 10
+    },
+    "BATCH_SIZE": 448,
+    "LEARNING_RATE": 0.0001,
+    "WEIGHT_DECAY": 0.0001,
+    "NUM_EPOCHS": 2,
+    "SEED": 42,
+    "TRAIN_DATA_FRAC": 1.0,
+    "TRAIN_PER_EPOCH_DATA_FRAC": 0.002,
+    "VAL_DATA_FRAC": 0.005,
+    "UNIALIGN": {
+        "paper": "wang2026unialign (arXiv:2605.17575)",
+        "source_domains": "7 collection days of WEEK-2022-16 (from TIME_FIRST in train.parquet)",
+        "alpha": 0.5,
+        "label_smoothing": 0.1,
+        "batch_per_domain": 64,
+        "ensembling": {
+            "n_s": 1,
+            "n_e": 1,
+            "r": 1.1,
+            "tau": 0.01
+        },
+        "alignment_features": "mlp_shared output (D=600)"
+    }
+}

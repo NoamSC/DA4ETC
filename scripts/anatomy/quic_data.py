@@ -17,11 +17,15 @@ Normalization: the clip+mask recipe of scripts/data_prep/compute_normalization_s
   non-padded positions, DIR raw; flowstats clip [0, q99] then median / IQR), fit on
   the source week's train split, stored with the same keys as the TLS stats file.
 """
+import os
+
 import numpy as np
 import pyarrow.parquet as pq
 
 FS8 = ['BYTES', 'BYTES_REV', 'PACKETS', 'PACKETS_REV', 'DURATION', 'PPI_LEN', 'PPI_DURATION', 'PPI_ROUNDTRIPS']
 PHIST = ['PHIST_SRC_SIZES', 'PHIST_DST_SIZES', 'PHIST_SRC_IPT', 'PHIST_DST_IPT']
+SRC_WEEK = '2024-W41'
+SRC_RUN = os.environ.get('QUIC_SRC_RUN') or 'source_final'   # QUIC source for the paper (14 Nov; provenance in results/anatomy/quic/source_final/provenance.json); env QUIC_SRC_RUN overrides it for one job (source-extension runs only)
 META = ['ROWKEY', 'QUIC_SNI', 'DST_ASN', 'FP_EXT', 'FP_CLIENT', 'QUIC_USER_AGENT', 'QUIC_VERSION', 'TIME_FIRST']
 IPT_MIN, IPT_MAX, SIZE_MIN, SIZE_MAX = 0.0, 65000.0, 1.0, 1500.0
 

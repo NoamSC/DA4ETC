@@ -129,7 +129,15 @@ def main():
     ap.add_argument("--far_days", type=int, default=2,
                     help="# of last days averaged for the 'final' summary")
     ap.add_argument("--out", default="results/critics/wf_prior_sweep.json")
+    ap.add_argument("--K", type=int, default=None,
+                    help="shots per flagged website (default None keeps W.KVAL=10; "
+                         "set 5 to match the paper's CESNET operating point).")
     args = ap.parse_args()
+
+    if args.K is not None:
+        global KVAL
+        KVAL = args.K
+        print(f"[cfg] KVAL overridden to {KVAL}", flush=True)
 
     fwd = ["day14", "day30"] if args.smoke else FWD
     zc = {s: W.load(args.run, s) for s in ["train", "valid"] + fwd}

@@ -84,6 +84,7 @@ torch.multiprocessing.set_sharing_strategy('file_system')
 from data_utils.cesnet_dataloader import ParquetCESNETDataset, create_parquet_loader
 from data_utils.cesnet_labels import load_label_mapping
 from models.multimodal_cesnet import Multimodal_CESNET
+from models.transformer_cesnet import make_backbone, BACKBONES
 from training.utils import set_seed
 
 
@@ -322,6 +323,8 @@ def main():
     p.add_argument('--lr', type=float, default=3e-3)             # baseline parity
     p.add_argument('--weight_decay', type=float, default=1e-4)   # baseline parity
     p.add_argument('--alpha', type=float, default=0.5)           # paper
+    p.add_argument('--backbone', choices=BACKBONES, default='mm')
+    p.add_argument('--init_ckpt', default='', help='start from this checkpoint (default: from scratch, as the TLS main run)')
     p.add_argument('--label_smoothing', type=float, default=0.1)  # paper
     p.add_argument('--n_s', type=int, default=10)                # paper
     p.add_argument('--n_e', type=int, default=5)                 # paper
@@ -392,9 +395,13 @@ def main():
           f"({steps_per_epoch * S * args.batch_per_domain:,} samples/epoch)")
 
     # ---------------- model / optimizer ----------------
-    model = Multimodal_CESNET(
-        num_classes=num_classes, flowstats_input_size=44, ppi_input_channels=3,
+    model = make_backbone(
+        args.backbone, num_classes=num_classes, flowstats_input_size=44, ppi_input_channels=3,
     ).to(device)
+    if args.init_ckpt:  # start from the static source model (A5d: same start as static), not from scratch
+        ck = torch.load(args.init_ckpt, map_location='cpu', weights_only=False)
+        model.load_state_dict(ck['model_state_dict'] if 'model_state_dict' in ck else ck)
+        print(f"  init from {args.init_ckpt}")
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr,
                                  weight_decay=args.weight_decay)
     ensembler = StableEnsembler(args.n_s, args.n_e, args.r, args.tau)
@@ -425,6 +432,8 @@ def main():
     config = {
         'EXPERIMENT_NAME': args.exp_name,
         'USE_MULTIMODAL': True,
+        'BACKBONE': args.backbone,
+        'INIT_CKPT': args.init_ckpt,
         'MODEL_PARAMS': {'lambda_rgl': 0.0, 'lambda_grl_gamma': 10},
         'BATCH_SIZE': S * args.batch_per_domain,
         'LEARNING_RATE': args.lr,

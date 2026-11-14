@@ -1,53 +1,40 @@
-\section{Motivation and Background}
+\section{Background}
 \label{sec:related}
 
-An ETC classifier assigns an application label to each flow, the traffic of a
+An ETC model assigns an application label to each flow, the traffic of a
 single connection between two endpoints, inferred from whatever features
-encryption leaves observable. Such classifiers differ in the features they
+encryption leaves observable. Such models differ in the features they
 consume. Payload-based models operate on the packet bytes themselves, as in Deep
-Packet \cite{lotfollahi2020deeppacket} and the pretrained transformer ET-BERT
+Packet \cite{lotfollahi2019deeppacket} and the pretrained transformer ET-BERT
 \cite{lin2022etbert}. Metadata-based models instead rely on a flow's externally
 observable structure rather than its contents: the sizes, directions, and timing
 of its packets, TCP flags and transport-header fields, TLS handshake parameters,
-and aggregate statistics derived from them; e.g., FS-Net classifies from the
-packet-size sequence \cite{liu2019fsnet}, AppScanner from packet-size and timing
-statistics \cite{taylor2017appscanner}, nPrint from per-packet header bits
-including the TCP flags \cite{holland2021nprint}, and contextual-flow classifiers
-from TLS handshake and record fields \cite{anderson2016identifying}. We adopt
+and aggregate statistics derived from them \cite{liu2019fsnet,taylor2018appscanner,holland2021nprint,anderson2016identifying}. We adopt
 metadata-based models, as the traffic we study is recorded in precisely this
 form: each flow is stored as its packet-metadata sequence and flow statistics
 rather than its raw bytes.
 
-The over-time degradation is large and well documented. Two state-of-the-art classifiers
+The over-time degradation is large and well documented. Two state-of-the-art models
 lost 33--41\% accuracy over two years of ISP traffic \cite{malekghaini2022data},
 and smartphone-application recognition fell from about 70\% to 40\% accuracy over
-six months \cite{taylor2017appscanner}. Three studies document it on the exact backbone
-dataset we study,
-CESNET-TLS-Year22: one tracks it over the year, driven by specific events such
+six months \cite{taylor2018appscanner}. Three studies document it on CESNET-TLS-Year22, one of the two datasets we study:
+one tracks it over the year, driven by specific events such
 as a certificate change and holiday boundaries \cite{hynek2024cesnet}; a second finds that feature drift is heterogeneous across applications rather than global, with some applications remaining stable while others show recurring weekly variation \cite{jancicka2024noms}; a third finds the drift
 concentrates in a minority of applications, with about a third of applications
-never drifting \cite{cesnetdrift2025}.
+never drifting \cite{cesnetdrift2025}. Whether an application's decline is sudden or gradual, why applications change, and whether the pattern holds beyond TLS have not been measured.
 
-The label-free response to such drift is unsupervised domain adaptation and its
-test-time variants, which realign the model to the drifted traffic without new
-labels. We evaluate its main representatives: general-purpose domain adaptation
-and test-time adaptation
-\cite{ganin2016dann,li2016adabn,wang2020tent,wang2022cotta}, an encrypted-traffic
-method built on the same idea \cite{wang2026unialign}, and self-labeled variants
-that train on the model's own predictions
-\cite{chen2025drift,xu2019droidevolver,kan2021investigating}. On a
-real year of traffic they gain little or nothing, and several degrade the model
-further (Sec.~\ref{sec:adaptation}, Table~\ref{tab:maint}). They realign the
-whole distribution at once and do not separate a drift in an application's
-features from a drift in the application distribution (Sec.~\ref{sec:decompose}),
-which the rest of the paper shows it is not an appropriate response to drift that is discrete
-and per-application (Sec.~\ref{sec:finding}). Self-labeling appears only to degrade the classifier to which it is applied, since the update process trains the model on its own errors and compounds them \cite{kan2021investigating}.
+Domain adaptation (DA) adapts a model trained on a labeled source distribution to a shifted target distribution using only
+unlabeled target data \cite{ganin2016dann}; its test-time variants adapt the model during inference
+\cite{li2018adabn,wang2021tent,wang2022cotta}. DA has proven effective in computer vision \cite{amosy2022coupled} and natural
+language processing \cite{volk2023example}. Since a deployed model keeps receiving unlabeled traffic, unsupervised DA is a natural
+candidate for ETC drift, as it needs no new labels. We find that it brings little or no benefit on real traffic
+(Sec.~\ref{sec:adaptation}).
 
-With no effective label-free option, the operator is required to generate labels by hand,
-running or recording a known application, because the SNI that once auto-labeled
-flows for free is being encrypted away by ECH \cite{shamsimukhametov2024ech}.
-Traffic collected in controlled settings does not reliably represent live deployment conditions, since real networks contain distribution patterns and shortcuts absent from benchmarks \cite{akbari2021look,zhao2025sugar}. Labeled flows should therefore be
-collected per application, and every distinct application is its own collection
-effort, so the cost grows along two axes, the number of labeled flows and the
-number of applications they span. For practical labeled-flow collection, both are
-better kept small.
+Without SNI labels, which ECH encrypts \cite{shamsimukhametov2024ech}, and without an effective label-free alternative, our
+experiments show that an operator can still keep a model accurate by generating labels: running known applications and
+recording their traffic (Sec.~\ref{sec:results}). Recording is slower and costlier than automatic labeling, since every application must be recorded separately and
+recorded again as it changes. Yet several public ETC datasets were labeled this way
+\cite{draper2016iscxvpn,aceto2019mirage,heng2021utmobile,taylor2018appscanner}. Recorded labels are correct by construction,
+since the recorded application is known, but the recorded traffic can differ from live traffic and carry collection artifacts
+and shortcuts \cite{zhao2025sugar}. A lab that records applications under conditions close to deployment is therefore a
+practical source of labels for maintaining a model.

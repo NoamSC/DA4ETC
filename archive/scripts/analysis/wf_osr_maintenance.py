@@ -187,7 +187,15 @@ def main():
     ap.add_argument('--tau_z', type=float, default=2.0)
     ap.add_argument('--methods', default='msp,entropy,maha,maxcos')
     ap.add_argument('--out', default=None)
+    ap.add_argument('--K', type=int, default=None,
+                    help="shots per flagged website (default None keeps W.KVAL=10; "
+                         "set 5 to match the paper's CESNET operating point).")
     args = ap.parse_args()
+
+    if args.K is not None:
+        global KVAL
+        KVAL = args.K
+        print(f"[cfg] KVAL overridden to {KVAL}", flush=True)
 
     zc = {s: W.load(args.run, s) for s in ['train', 'valid'] + FWD}
     # feature reference (train centroids) for maha/maxcos

@@ -98,17 +98,23 @@ def main():
               (rownorm(LEN), 'norm. $\\Delta$ number of packets', CMAP)]
     titles = ['(a) embedding', '(b) mean packet size', '(c) number of packets']
 
-    fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.8), sharey=True)
+    # Single-column, stacked layout: large embedding panel on top spanning the
+    # full width; (b) mean packet size and (c) number of packets side by side below.
+    fig = plt.figure(figsize=(5.4, 6.4))
+    gs = fig.add_gridspec(2, 2, height_ratios=[1.5, 1.0], hspace=0.38, wspace=0.55)
+    axes = [fig.add_subplot(gs[0, :]), fig.add_subplot(gs[1, 0])]
+    axes.append(fig.add_subplot(gs[1, 1], sharey=axes[1]))
     for ax, (M, cblab, cmap), title in zip(axes, panels, titles):
         cm = cmap.copy(); cm.set_bad('white')
         im = ax.imshow(M, aspect='auto', cmap=cm, vmin=0, vmax=1, interpolation='nearest')
         ax.plot(oo[ok], yv[ok], '.', color='black', ms=1.2, alpha=0.6)
-        ax.set_xlabel('time [weeks]'); ax.set_xticks(xt_idx); ax.set_xticklabels(xt_lab)
+        ax.set_xlabel('time [weeks]', fontsize=8); ax.set_xticks(xt_idx); ax.set_xticklabels(xt_lab, fontsize=7)
         ax.set_title(title, fontsize=9)
         cb = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03); cb.set_label(cblab, fontsize=7.5)
         cb.ax.tick_params(labelsize=6.5)
-    axes[0].set_ylabel('application (sorted by embedding jump week)')
-    fig.tight_layout()
+    axes[0].set_ylabel('application (sorted by jump week)', fontsize=8)
+    axes[1].set_ylabel('application', fontsize=8)
+    plt.setp(axes[2].get_yticklabels(), visible=False)
 
     out = ROOT / 'figs_repro/fig_driftmap_single_big.png'
     fig.savefig(out, dpi=200, bbox_inches='tight'); fig.savefig(str(out).replace('.png', '.pdf'), bbox_inches='tight')

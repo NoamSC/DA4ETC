@@ -39,7 +39,7 @@ def week_cache(w, apps, classes):
     psk = np.array([41 in (v or []) for v in t['QUIC_TLS_EXT_TYPE'].to_pylist()])
     lab = pd.read_parquet(f'/home/anatbr/dataset/CESNET-QUICEXT-25/labels_v2_bare1/{w}.parquet')
     lab = lab[lab.SPLIT == 'test'].drop_duplicates('ROWKEY').set_index('ROWKEY')['APP']
-    z = np.load(f'{B}/quic/infer_source_2024-W41/{w}.npz')
+    z = np.load(f'{B}/quic/infer_{Q.SRC_RUN}/{w}.npz')
     pr = pd.Series(z['pred'].astype(int), index=z['rowkey'])
     pr = pr[~pr.index.duplicated()]
     app = pd.Series(d['ROWKEY']).map(lab).to_numpy()
@@ -70,7 +70,7 @@ def handshake_split(Apre, Bpost, c):
 def main():
     r = json.load(open(f'{B}/b1_quic_anatomy.json'))
     F, classes, fwd = r['fits'], r['classes'], r['forward_weeks']
-    pan = np.load(f'{B}/quic/panel_source_2024-W41.npz', allow_pickle=True)
+    pan = np.load(f'{B}/quic/panel_{Q.SRC_RUN}.npz', allow_pickle=True)
     pweeks = list(pan['weeks'])
     C = pan['C']                                         # (W, 4, C) tp, fp, fn, ntrue
     step = {a: f for a, f in F.items() if f['drop'] > P['thr'] and f['step_wins'] and f['step_pre'] - f['step_post'] >= P['gate']}

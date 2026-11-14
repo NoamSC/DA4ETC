@@ -1,0 +1,30 @@
+{
+    "EXPERIMENT_NAME": "repro/baseline_unialign_noalign_w16/week_16",
+    "USE_MULTIMODAL": true,
+    "MODEL_PARAMS": {
+        "lambda_rgl": 0.0,
+        "lambda_grl_gamma": 10
+    },
+    "BATCH_SIZE": 448,
+    "LEARNING_RATE": 0.003,
+    "WEIGHT_DECAY": 0.0001,
+    "NUM_EPOCHS": 100,
+    "SEED": 42,
+    "TRAIN_DATA_FRAC": 1.0,
+    "TRAIN_PER_EPOCH_DATA_FRAC": 0.1,
+    "VAL_DATA_FRAC": 0.1,
+    "UNIALIGN": {
+        "paper": "wang2026unialign (arXiv:2605.17575)",
+        "source_domains": "7 collection days of WEEK-2022-16 (from TIME_FIRST in train.parquet)",
+        "alpha": 0.0,
+        "label_smoothing": 0.1,
+        "batch_per_domain": 64,
+        "ensembling": {
+            "n_s": 10,
+            "n_e": 5,
+            "r": 1.1,
+            "tau": 0.01
+        },
+        "alignment_features": "mlp_shared output (D=600)"
+    }
+}

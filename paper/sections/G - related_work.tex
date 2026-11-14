@@ -6,7 +6,7 @@ Several lines of work sit next to ours but address a different problem.
 \textbf{Class-incremental learning.} In traffic classification,
 class-incremental learning adds newly arriving applications to a running
 classifier without full retraining
-\cite{bovenzi2023cilbench,cerasuolo2024memento}, building on techniques from
+\cite{bovenzi2024cilbench,cerasuolo2024memento}, building on techniques from
 vision \cite{rebuffi2017icarl}. MEMENTO addresses the case where the application
 set itself grows, integrating classes the model has not seen before; MEDIC
 instead targets drift within the applications the classifier already knows.
@@ -18,14 +18,14 @@ cost and still requires a signal for which classifier to refresh. HOLMES suits t
 feature drift against a per-website decision region and refreshing each website's
 own model from supervised labels \cite{deng2024holmes}. It is well matched to
 deployments that already keep one model per website, while MEDIC keeps a single
-shared classifier current without labels.
+shared classifier current.
 
 % \textbf{General-ML shift detection.} Two general-machine-learning
 % shift-detection tools remain largely untried on ETC. Two-sample tests on a model's outputs detect
 % that the input distribution has shifted \cite{rabanser2019failing}, and embedding-based
 % detectors localize drift per predicted label but, by design, respond to any
 % change in the traffic, including harmless shifts in the application
-% distribution \cite{greco2024driftlens}. Neither separates the feature shift
+% distribution \cite{greco2025driftlens}. Neither separates the feature shift
 % that breaks the classifier from harmless application-distribution shift, which is what
 % MEDIC does.
 
@@ -39,11 +39,19 @@ applications (Sec.~\ref{sec:detection}) and requesting a batch of labeled flows
 for each rather than labeling flows one by one.
 
 \textbf{Encrypted-traffic test-time adaptation.} NetTTT adapts a classifier at
-test time from unlabeled flows \cite{liu2026netttt}. It reads packet payload
-bytes, which the traffic we study does not retain, so it cannot run on our
-metadata-only data. It also shares the whole-model realignment design we evaluate
+test time from unlabeled flows \cite{liu2026netttt}. It operates on the raw
+traffic session rather than the flow metadata we use, and that raw content is not
+retained in the traffic we study, so it cannot run on our metadata-only data. It also shares the whole-model realignment design we evaluate
 (Sec.~\ref{sec:adaptation}) and does not localize drift to the applications that
 moved.
+
+\textbf{A detect-and-repair loop from another field.} OWAD \cite{han2023owad}
+comes from security anomaly detection. It monitors a zero-positive detector's
+single normal-versus-abnormal score, detects when that global distribution
+shifts, and repairs it with reduced labeling. It does not apply to our
+setting out of the box, since it carries one global score and no per-application
+notion, so it neither identifies which application drifted nor concentrates
+labels there. 
 
 \textbf{Pretrained traffic representations.} A parallel line pretrains general
 traffic encoders, ET-BERT \cite{lin2022etbert} and later foundation-model

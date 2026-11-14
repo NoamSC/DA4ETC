@@ -51,6 +51,8 @@ def main():
             status = 'jumped W08'
         elif f['drop'] > 0.15:
             status = f"degraded other ({f['step_week_label']}, {'step' if f['step_wins'] else 'ramp'})"
+        elif f['ref'] <= 0.15:
+            status = 'cannot degrade (source F1 <= 0.15)'   # review 2026-11-03: not a "did not jump" case
         else:
             status = 'did not jump'
         rec = dict(app=app, asn=int(asn), operator=OPS.get(int(asn), 'other'), asn_share=float(share),

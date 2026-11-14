@@ -1,0 +1,62 @@
+\section{Data and Method}
+\label{sec:setting}
+
+Measuring how a deployed model decays requires traffic that is real, labeled per application, and recorded over many
+months. Datasets that support such an analysis are rare, as backbone archives carry no labels \cite{cho2000mawi}, labeled
+application sets span only hours to days \cite{draper2016iscxvpn,aceto2019mirage,heng2021utmobile}, long-horizon labeled sets
+target other tasks \cite{chen2023continuous,deng2026proteus,rimmer2018awf,sivanathan2019iot}, and the one long ISP capture is
+not public \cite{malekghaini2022data}. To our knowledge, only the two datasets we use meet all three requirements
+(Table~\ref{tab:datasets}).
+
+Both datasets were captured on the same national backbone. CESNET-TLS-Year22 labels 180
+applications by their TLS server names \cite{hynek2024cesnet}, and CESNET-QUICEXT-25 covers 50 applications
+\cite{mucke2025waiting}. The CESNET-QUICEXT-25 release carries no labels, so we label each flow with the dataset authors' map from server
+name to application, which reproduces their official labels. A third, unlabeled trace from a Japanese backbone, MAWI
+\cite{cho2000mawi}, serves only to check whether one CESNET-QUICEXT-25 event also reached another network (Sec.~\ref{sec:why}).
+
+\begin{table}[t]
+\caption{Traffic datasets by time span and labels.}
+\label{tab:datasets}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lllcl@{}}
+\toprule
+Dataset & Span & Labels & Public & Limitation \\
+\midrule
+CESNET-TLS-Year22 \cite{hynek2024cesnet} & 1\,yr & app & yes & -- (used here) \\
+CESNET-QUICEXT-25 \cite{mucke2025waiting} & 1\,yr & app & yes & -- (used here) \\
+CESNET-QUIC22 \cite{luxemburk2023quic} & 1\,mo & app & yes & short horizon \\
+ISP TLS/QUIC \cite{malekghaini2022data} & 2\,yr & service & no & not released \\
+Tor WF \cite{rimmer2018awf,deng2026proteus} & wk--mo & site & yes & other task \\
+MAWI \cite{cho2000mawi} & years & none & yes & unlabeled \\
+UNSW-IoT \cite{sivanathan2019iot} & 26\,wk & device & yes & device identification \\
+APIGraph malware \cite{chen2023continuous,zhang2020apigraph} & 7\,yr & benign/mal. & yes & malware detection \\
+AndroZoo malware \cite{chen2023continuous} & 3\,yr & benign/mal. & yes & malware detection \\
+Testbed app sets \cite{draper2016iscxvpn,aceto2019mirage,heng2021utmobile} & hr--day & app/category & yes & single snapshot \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+The model we study, mm-CESNET-v2 \cite{luxemburk2023encrypted}, is the one the dataset authors designed for backbone TLS
+and QUIC traffic.
+It takes each flow's sequence of packet sizes, directions and inter-arrival times, together with flow statistics such as the
+flow's duration and its byte and packet counts in each direction, and predicts the flow's application. We train it once per
+dataset, keep it static, and measure how its F1 degrades over time. A second architecture, FS-Net \cite{liu2019fsnet}, serves
+only to test robustness (Sec.~\ref{sec:robust}).
+
+For each application whose F1 falls more than 0.15 below its training-week F1 in some later week, which we call
+\emph{degraded}, we fit two shapes to its weekly F1: a step, two constant levels split at one week, and a
+ramp, a straight line. We call the decline a step when the step fits better by the Bayesian information criterion
+\cite{schwarz1978estimating}, which
+charges it for its extra parameter, and its fitted level falls by at least 0.10; the first week at the lower level is its
+step week. We estimate how long the transition takes from a separate logistic fit, which does not enter the decision.
+
+Three controls test whether the steps could arise by chance or by our choices. Shuffling the order of each degraded
+application's weeks 1,000 times and applying the same rule gives the rate at which a series without a time structure still
+looks like a step. Because applications that step in the same week may share one cause, our confidence intervals come from a
+bootstrap that resamples step weeks, keeping applications that step together in the same draw. Finally, we vary the
+degradation cutoff from 0.10 to 0.25.
+
+When we compare models (Secs.~\ref{sec:adaptation} and~\ref{sec:results}), we report macro-F1, the unweighted mean of the
+applications' F1, averaged over the last 12 test weeks. Every model is scored on the same fixed sample of about 10\% of each
+week's test split.

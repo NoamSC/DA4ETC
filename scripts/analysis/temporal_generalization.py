@@ -53,6 +53,7 @@ from models.configurable_cnn import ConfigurableCNN
 from data_utils.csv_dataloader import create_csv_flowpic_loader
 from training.trainer import validate
 from models.multimodal_cesnet import Multimodal_CESNET
+from models.transformer_cesnet import make_backbone
 from data_utils.cesnet_dataloader import create_parquet_loader
 
 
@@ -103,7 +104,8 @@ def load_model_from_checkpoint(checkpoint_path, config_path, num_classes, device
     use_multimodal = config.get('USE_MULTIMODAL', True)
 
     if use_multimodal:
-        model = Multimodal_CESNET(
+        model = make_backbone(
+            config.get('BACKBONE', 'mm'),
             num_classes=num_classes,
             flowstats_input_size=44,
             ppi_input_channels=3,

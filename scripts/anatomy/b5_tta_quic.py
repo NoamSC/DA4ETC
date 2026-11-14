@@ -29,13 +29,13 @@ import b1_anatomy as B  # noqa: E402
 
 ROOT = '/home/anatbr/students/noamshakedc/da4etc'
 WD = f'/home/anatbr/dataset/CESNET-QUICEXT-25/weeks'
-RUN = 'source_2024-W41'
+RUN = Q.SRC_RUN
 
 
 def main():
     import torch
     import torch.nn as nn
-    from models.multimodal_cesnet import Multimodal_CESNET
+    from models.transformer_cesnet import make_backbone  # env ETC_BACKBONE: mm (default) | transformer
     ap = argparse.ArgumentParser()
     ap.add_argument('--method', required=True, choices=['bnstats', 'tent'])
     ap.add_argument('--bs', type=int, default=None)
@@ -49,7 +49,7 @@ def main():
     c2i = {c: i for i, c in enumerate(classes)}
     st = dict(np.load(f'{rd}/norm_stats.npz', allow_pickle=True))
     dev = 'cuda' if torch.cuda.is_available() else 'cpu'
-    model = Multimodal_CESNET(num_classes=len(classes), flowstats_input_size=44, ppi_input_channels=3,
+    model = make_backbone(num_classes=len(classes), flowstats_input_size=44, ppi_input_channels=3,
                               lambda_rgl=0.0, lambda_grl_gamma=0.0).to(dev)
     ck = torch.load(f'{rd}/weights/best_model.pth', map_location=dev, weights_only=False)
     src_state = {k: v.clone() for k, v in ck['model_state_dict'].items()}
@@ -59,7 +59,9 @@ def main():
     os.makedirs(od, exist_ok=True)
 
     def configure():
-        model.load_state_dict(src_state)
+        # BN running stats are dropped below, so from the second week the model has no such keys
+        have = model.state_dict().keys()
+        model.load_state_dict({k: v for k, v in src_state.items() if k in have})
         model.eval()
         model.requires_grad_(False)
         for m in model.modules():

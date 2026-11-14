@@ -1,0 +1,450 @@
+{
+ "aceto2019mirage": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "182b5ebd7158",
+  "resolved_title": "MIRAGE: Mobile-app Traffic Capture and Ground-truth Creation",
+  "status": "CONFIRMED"
+ },
+ "akbari2021look": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "40c3bb464c17",
+  "resolved_title": "A Look Behind the Curtain: Traffic Classification in an Increasingly Encrypted Web",
+  "status": "CONFIRMED"
+ },
+ "amosy2022coupled": {
+  "checked": "2026-08-18",
+  "detail": "dblp title~1.00",
+  "hash": "f15da07351ce",
+  "resolved_title": "Coupled Training for Multi-Source Domain Adaptation",
+  "status": "CONFIRMED"
+ },
+ "amosy2024iteration": {
+  "checked": "2026-08-18",
+  "detail": "dblp title~1.00",
+  "hash": "d1eb887a8fd8",
+  "resolved_title": "Iteration-Free quantum approximate optimization algorithm using neural networks",
+  "status": "CONFIRMED"
+ },
+ "amosy2024late": {
+  "checked": "2026-08-18",
+  "detail": "dblp title~1.00",
+  "hash": "4c7ed5cae454",
+  "resolved_title": "Late to the party? On-demand unlabeled personalized federated learning",
+  "status": "CONFIRMED"
+ },
+ "anderson2016identifying": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "214dfd379e8e",
+  "resolved_title": "Identifying Encrypted Malware Traffic with Contextual Flow Data",
+  "status": "CONFIRMED"
+ },
+ "andresini2021insomnia": {
+  "checked": "2026-08-18",
+  "detail": "dblp title~1.00",
+  "hash": "985a8a37dac2",
+  "resolved_title": "INSOMNIA: Towards Concept-Drift Robustness in Network Intrusion Detection",
+  "status": "CONFIRMED"
+ },
+ "azizzadenesheli2019rlls": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "6f10ee1918f6",
+  "resolved_title": "Regularized Learning for Domain Adaptation under Label Shifts",
+  "status": "CONFIRMED"
+ },
+ "bai2022online": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "f5ea6c755ae4",
+  "resolved_title": "Adapting to Online Label Shift with Provable Guarantees",
+  "status": "CONFIRMED"
+ },
+ "bovenzi2023cilbench": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "ffb6070decf6",
+  "resolved_title": "Benchmarking Class Incremental Learning in Deep Learning Traffic Classification",
+  "status": "CONFIRMED"
+ },
+ "cerasuolo2024memento": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "d237272447b3",
+  "resolved_title": "MEMENTO: A novel approach for class incremental learning of encrypted traffic",
+  "status": "CONFIRMED"
+ },
+ "cesnetdrift2025": {
+  "checked": "2026-08-18",
+  "detail": "arxiv title~1.00",
+  "hash": "2c5e5bfe1f75",
+  "resolved_title": "Drift-Based Dataset Stability Benchmark",
+  "status": "CONFIRMED"
+ },
+ "chen2023continuous": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "e32686354c72",
+  "resolved_title": "Continuous Learning for Android Malware Detection",
+  "status": "CONFIRMED"
+ },
+ "chen2025drift": {
+  "checked": "2026-08-18",
+  "detail": "arxiv title~1.00",
+  "hash": "148bc91d8e99",
+  "resolved_title": "Drift-oriented Self-evolving Encrypted Traffic Application Classification for Actual Network Environment",
+  "status": "CONFIRMED"
+ },
+ "cho2000mawi": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "f25b3f6a4be5",
+  "resolved_title": "Traffic data repository at the WIDE project",
+  "status": "CONFIRMED"
+ },
+ "deng2023ares": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "31e22af34f9c",
+  "resolved_title": "Robust Multi-tab Website Fingerprinting Attacks in the Wild",
+  "status": "CONFIRMED"
+ },
+ "deng2024holmes": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "2d4f98feb166",
+  "resolved_title": "Robust and Reliable Early-Stage Website Fingerprinting Attacks via Spatial-Temporal Distribution Analysis",
+  "status": "CONFIRMED"
+ },
+ "deng2026proteus": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "76186af8b503",
+  "resolved_title": "Enhancing Website Fingerprinting Attacks against Traffic Drift",
+  "status": "CONFIRMED"
+ },
+ "draper2016iscxvpn": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "c1456ca8b56d",
+  "resolved_title": "Characterization of Encrypted and VPN Traffic using Time-related Features",
+  "status": "CONFIRMED"
+ },
+ "gama2014conceptdrift": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "774670cd7e31",
+  "resolved_title": "A survey on concept drift adaptation",
+  "status": "CONFIRMED"
+ },
+ "ganin2016dann": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "47e8d1d07ed4",
+  "resolved_title": "Domain-Adversarial Training of Neural Networks",
+  "status": "CONFIRMED"
+ },
+ "garg2020unified": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "f62e7e38a242",
+  "resolved_title": "A Unified View of Label Shift Estimation",
+  "status": "CONFIRMED"
+ },
+ "garg2022atc": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "2cc9fba3a36d",
+  "resolved_title": "Leveraging Unlabeled Data to Predict Out-of-Distribution Performance",
+  "status": "CONFIRMED"
+ },
+ "greco2024driftlens": {
+  "checked": "2026-08-18",
+  "detail": "arxiv title~1.00",
+  "hash": "ca0921a6454e",
+  "resolved_title": "Unsupervised Concept Drift Detection from Deep Learning Representations in Real-time",
+  "status": "CONFIRMED"
+ },
+ "han2023owad": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "5198fb5d2639",
+  "resolved_title": "Anomaly Detection in the Open World: Normality Shift Detection, Explanation, and Adaptation",
+  "status": "CONFIRMED"
+ },
+ "han2026etcsurvey": {
+  "checked": "2026-08-18",
+  "detail": "crossref title~1.00",
+  "hash": "254e08ad4c16",
+  "resolved_title": "A comprehensive survey on encrypted network traffic classification",
+  "status": "CONFIRMED"
+ },
+ "heng2021utmobile": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "31cecf573405",
+  "resolved_title": "UTMobileNetTraffic2021: A Labeled Public Network Traffic Dataset",
+  "status": "CONFIRMED"
+ },
+ "holland2021nprint": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "e590e57937c7",
+  "resolved_title": "New Directions in Automated Traffic Analysis",
+  "status": "CONFIRMED"
+ },
+ "hwang2022lamda": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "a029fde79f01",
+  "resolved_title": "Combating Label Distribution Shift for Active Domain Adaptation",
+  "status": "CONFIRMED"
+ },
+ "hynek2024cesnet": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "29f243887314",
+  "resolved_title": "CESNET-TLS-Year22: A year-spanning TLS network traffic dataset from backbone lines",
+  "status": "CONFIRMED"
+ },
+ "jancicka2024noms": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "226869a80003",
+  "resolved_title": "Analysis of Statistical Distribution Changes of Input Features in Network Traffic Classification Domain",
+  "status": "CONFIRMED"
+ },
+ "jordaney2017transcend": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "01a65942366b",
+  "resolved_title": "Transcend: Detecting Concept Drift in Malware Classification Models",
+  "status": "CONFIRMED"
+ },
+ "kan2021investigating": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "90c08a48631e",
+  "resolved_title": "Investigating Labelless Drift Adaptation for Malware Detection",
+  "status": "CONFIRMED"
+ },
+ "kumar2022lpft": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "43022d308aa8",
+  "resolved_title": "Fine-Tuning can Distort Pretrained Features and Underperform Out-of-Distribution",
+  "status": "CONFIRMED"
+ },
+ "li2016adabn": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "3818b80f8c4d",
+  "resolved_title": "Adaptive Batch Normalization for practical domain adaptation",
+  "status": "CONFIRMED"
+ },
+ "li2025revisiting": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "39ae27d0081c",
+  "resolved_title": "Revisiting Concept Drift in Windows Malware Detection: Adaptation to Real Drifted Malware with Minimal Samples",
+  "status": "CONFIRMED"
+ },
+ "lin2022etbert": {
+  "checked": "2026-08-18",
+  "detail": "dblp title~1.00",
+  "hash": "0c7c25a2e115",
+  "resolved_title": "ET-BERT: A Contextualized Datagram Representation with Pre-training Transformers for Encrypted Traffic Classification",
+  "status": "CONFIRMED"
+ },
+ "lipton2018bbse": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "54bb5e578874",
+  "resolved_title": "Detecting and Correcting for Label Shift with Black Box Predictors",
+  "status": "CONFIRMED"
+ },
+ "liu2019fsnet": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "a013aab332b2",
+  "resolved_title": "FS-Net: A Flow Sequence Network For Encrypted Traffic Classification",
+  "status": "CONFIRMED"
+ },
+ "liu2023leaf": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "632c768e0e36",
+  "resolved_title": "LEAF: Navigating Concept Drift in Cellular Networks",
+  "status": "CONFIRMED"
+ },
+ "liu2026netttt": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "fcc8aa4dc089",
+  "resolved_title": "NetTTT: Online Self-Adaptation Inference via Test-Time Training for Encrypted Traffic Classification",
+  "status": "CONFIRMED"
+ },
+ "lotfollahi2020deeppacket": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "5487f40fa10b",
+  "resolved_title": "Deep packet: a novel approach for encrypted traffic classification using deep learning",
+  "status": "CONFIRMED"
+ },
+ "luxemburk2023quic": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "bf27115183fe",
+  "resolved_title": "CESNET-QUIC22: A large one-month QUIC network traffic dataset from backbone lines",
+  "status": "CONFIRMED"
+ },
+ "luxemburk2023tls": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "2efd2fdd1088",
+  "resolved_title": "Fine-grained TLS services classification with reject option",
+  "status": "CONFIRMED"
+ },
+ "malekghaini2022data": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "342ba881d3f5",
+  "resolved_title": "Data Drift in DL: Lessons Learned from Encrypted Traffic Classification",
+  "status": "CONFIRMED"
+ },
+ "mfwdd2024": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "778faad93093",
+  "resolved_title": "MFWDD: Model-based Feature Weight Drift Detection Showcased on TLS and QUIC Traffic",
+  "status": "CONFIRMED"
+ },
+ "pendlebury2019tesseract": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "c35928ca6d6f",
+  "resolved_title": "TESSERACT: Eliminating Experimental Bias in Malware Classification across Space and Time",
+  "status": "CONFIRMED"
+ },
+ "pesek2022alntc": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "cab0eb54f195",
+  "resolved_title": "Active Learning Framework to Automate Network Traffic Classification",
+  "status": "CONFIRMED"
+ },
+ "rabanser2019failing": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "f166357ffa73",
+  "resolved_title": "Failing Loudly: An Empirical Study of Methods for Detecting Dataset Shift",
+  "status": "CONFIRMED"
+ },
+ "rebuffi2017icarl": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "36ba1e03aaa3",
+  "resolved_title": "iCaRL: Incremental Classifier and Representation Learning",
+  "status": "CONFIRMED"
+ },
+ "rimmer2018awf": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "65daed67f09c",
+  "resolved_title": "Automated Website Fingerprinting through Deep Learning",
+  "status": "CONFIRMED"
+ },
+ "saerens2002sld": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~0.95",
+  "hash": "8470d5adb54b",
+  "resolved_title": "Adjusting the Outputs of a Classifier to New a<i>Priori</i>Probabilities: A Simple Procedure",
+  "status": "CONFIRMED"
+ },
+ "scheirer2013openset": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "bcb16886c4ec",
+  "resolved_title": "Toward Open Set Recognition",
+  "status": "CONFIRMED"
+ },
+ "shamsimukhametov2024ech": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "0bf2c765f50d",
+  "resolved_title": "Early Traffic Classification With Encrypted ClientHello: A Multi-Country Study",
+  "status": "CONFIRMED"
+ },
+ "sivanathan2019iot": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "d08dd51ab310",
+  "resolved_title": "Classifying IoT Devices in Smart Environments Using Network Traffic Characteristics",
+  "status": "CONFIRMED"
+ },
+ "taylor2017appscanner": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "95c3c91ed09a",
+  "resolved_title": "Robust Smartphone App Identification via Encrypted Network Traffic Analysis",
+  "status": "CONFIRMED"
+ },
+ "volk2023example": {
+  "checked": "2026-08-18",
+  "detail": "dblp title~1.00",
+  "hash": "ef8c05f9e4ac",
+  "resolved_title": "Example-based Hypernetworks for Multi-source Adaptation to Unseen Domains",
+  "status": "CONFIRMED"
+ },
+ "wang2020tent": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "2470f0a04287",
+  "resolved_title": "Tent: Fully Test-time Adaptation by Entropy Minimization",
+  "status": "CONFIRMED"
+ },
+ "wang2022cotta": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "bc815337ca5c",
+  "resolved_title": "Continual Test-Time Domain Adaptation",
+  "status": "CONFIRMED"
+ },
+ "wang2026unialign": {
+  "checked": "2026-08-18",
+  "detail": "arxiv title~1.00",
+  "hash": "f330e9e3746c",
+  "resolved_title": "UniAlign: A Model-Agnostic Framework for Robust Network Traffic Classification under Distribution Shifts",
+  "status": "CONFIRMED"
+ },
+ "xu2019droidevolver": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "c2d186878fa8",
+  "resolved_title": "DroidEvolver: Self-Evolving Android Malware Detection System",
+  "status": "CONFIRMED"
+ },
+ "yang2021cade": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "aff1b641dc57",
+  "resolved_title": "CADE: Detecting and explaining concept drift samples for security applications",
+  "status": "CONFIRMED"
+ },
+ "zhang2020apigraph": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "1fd9bcd151a7",
+  "resolved_title": "Enhancing State-of-the-art Classifiers with API Semantics to Detect Evolved Android Malware",
+  "status": "CONFIRMED"
+ },
+ "zhao2025sugar": {
+  "checked": "2026-08-18",
+  "detail": "openalex title~1.00",
+  "hash": "e0330195e6b2",
+  "resolved_title": "The Sweet Danger of Sugar: Debunking Representation Learning for Encrypted Traffic Classification",
+  "status": "CONFIRMED"
+ }
+}

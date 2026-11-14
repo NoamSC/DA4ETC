@@ -34,6 +34,7 @@ from data_utils.csv_dataloader import create_csv_flowpic_loader
 from data_utils.cesnet_dataloader import create_parquet_loader
 from models.configurable_cnn import ConfigurableCNN
 from models.multimodal_cesnet import Multimodal_CESNET
+from models.transformer_cesnet import make_backbone, BACKBONES
 from models.arcface import ArcFaceLoss
 from models.rpl import RPLLoss
 from training.trainer import train_model, train_one_epoch
@@ -184,7 +185,8 @@ def train_week(cfg, week_dir, label_indices_mapping, num_classes, override=False
     mlp_shared_size = getattr(cfg, 'MLP_SHARED_SIZE', 600)
 
     def build_multimodal():
-        return Multimodal_CESNET(
+        return make_backbone(
+            getattr(cfg, 'BACKBONE', 'mm'),
             num_classes=num_classes,
             flowstats_input_size=44,
             ppi_input_channels=3,
@@ -510,6 +512,9 @@ def main():
         help='Use Multimodal_CESNET model with PPI and flowstats instead of flowpic CNN'
     )
     parser.add_argument(
+        '--backbone', choices=BACKBONES, default='mm',
+        help='mm = Multimodal_CESNET (main); transformer = Transformer_CESNET (second backbone)')
+    parser.add_argument(
         '--mlp_shared_size',
         type=int,
         default=600,
@@ -630,6 +635,7 @@ def main():
     # Latent (shared-MLP embedding) dimension for the multimodal backbone.
     # Recorded on cfg so it lands in config.json.
     cfg.MLP_SHARED_SIZE = args.mlp_shared_size
+    cfg.BACKBONE = args.backbone  # models/transformer_cesnet.py; 'mm' = Multimodal_CESNET
 
     # ArcFace loss (multimodal only). Recorded on cfg so it lands in config.json.
     cfg.ARCFACE = args.arcface

@@ -17,6 +17,7 @@ Outputs (figs/, drop-in filenames matching main.tex, plus _v3 aliases):
   tsne_temporal_w16_16to52_057_eset-edtd_v2.png     (panel b)
   tsne_temporal_w16_16to52_049_docker-registry_v2.png (panel c)
   tsne_temporal_w16_16to52_056_eset-edf_v2.png      (panel d)
+  tsne_temporal_w16_16to52_067_firefox-settings_v2.png (panel e)
 and matching .pdf. No week number is written on any figure.
 """
 import sys
@@ -46,6 +47,12 @@ PANELS = [
     (57, 'eset-edtd', 'tsne_temporal_w16_16to52_057_eset-edtd_v2', 17),
     (49, 'docker-registry', 'tsne_temporal_w16_16to52_049_docker-registry_v2', 27),
     (56, 'eset-edf', 'tsne_temporal_w16_16to52_056_eset-edf_v2', 34),
+    # firefox-settings (SNI firefox.settings.services.mozilla.com) is multimodal:
+    # a stable main mode plus a second region. At week 44 the app's flows migrate
+    # wholesale into that second region (weeks 44-48 sit ~100% there), so the
+    # week-44 pre/post medians land in the two modes and read as one cluster
+    # moving off - a clean discrete jump. FQ 0.30 (macro-F1 over weeks 41-52).
+    (67, 'firefox-settings', 'tsne_temporal_w16_16to52_067_firefox-settings_v2', 44),
 ]
 PANEL_A_STEM = 'tsne_background_w16_16to52_week16_byclass_v2'  # legacy, no longer emitted
 

@@ -18,6 +18,7 @@ Output: results/anatomy/b1_quic_anatomy.{json,md}, per-class panel cache results
 import argparse
 import json
 import os
+import re
 import sys
 
 import numpy as np
@@ -25,6 +26,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from anat_common import ROOT, fit_all, anatomy_stats, jdump  # noqa: E402
+import quic_data as Q  # noqa: E402
 from a3_anatomy_robustness import boot_ci, perm_null, step_week_hist, edge_classes  # noqa: E402
 
 BASE = f'/home/anatbr/dataset/CESNET-QUICEXT-25'
@@ -74,9 +76,9 @@ def panel(run):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--run', default='source_2024-W41')
+    ap.add_argument('--run', default=Q.SRC_RUN)
     a = ap.parse_args()
-    src = a.run.split('_')[-1]
+    src = a.run.split('_')[-1] if re.fullmatch(r'source_\d{4}-W\d{2}', a.run) else Q.SRC_WEEK
     weeks, C, classes = panel(a.run)
     idx = {w: i for i, w in enumerate(weeks)}
     f1_ref = f1(C[idx[src]])

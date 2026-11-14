@@ -8,6 +8,9 @@ QUIC: same per-app grouping and aggregation (a1.groups_from_fits / method_deltas
 static = frozen 2024-W41 model on all test rows of the 50 apps (b1_anatomy panel), methods = b5_tta_quic.py
 outputs on the same rows; groups from the static fits (THR 0.15); year = 30 forward weeks, FQ = last 12 used.
 
+Step rule (user, 2026-11-03): jumped apps = steps that lose >= anat_common.GATE F1 at the step (gate_steps); a degraded app
+with a smaller BIC step falls in the non-step ('ramp') group, as in p1. Never-changed apps are unaffected.
+
 Output: results/anatomy/paper/a1_tls_v2.{json,md}, results/anatomy/paper/p5_a1_quic.json,
 figs/anatomy/paper/tab_a1.{md,tex}. Run (CPU): python scripts/anatomy/p5_a1_paper.py [--skip_tls]
 """
@@ -20,18 +23,26 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import anat_common  # noqa: E402
-from anat_common import ROOT, fit_all, jdump  # noqa: E402
+from anat_common import ROOT, fit_all, gate_steps, jdump  # noqa: E402
 import a1_adaptation_damage as A  # noqa: E402
+
+_groups = A.groups_from_fits
+A.groups_from_fits = lambda fits, thr: _groups(gate_steps(fits), thr)   # paper step rule for TLS (A.main) and QUIC
 import b1_anatomy as B  # noqa: E402
 
 P = f'{ROOT}/results/anatomy/paper'
-QUIC_METHODS = [('AdaBN (bs256)', 'infer_tta_bnstats_bs256'), ('TENT (bs64)', 'infer_tta_tent_bs64')]
+QUIC_METHODS = [('AdaBN (bs256)', 'infer_tta_bnstats_bs256'), ('TENT (bs64)', 'infer_tta_tent_bs64'),
+                ('DANN (label-free, fine-tuned per week; b6_dann_quic.py via b7)', 'infer_dann'),     # all forward weeks
+                ('control: same fine-tune, no adversarial loss (lambda 0)', 'infer_dann_l0'),
+                ('control: the same 10 epochs on source rows only', 'infer_dann_notarget')]
+# static = the converged source (quic_data.SRC_RUN = the old 'source rows only' control), so DANN is compared with the same
+# 10 extra epochs without the adversarial loss on target rows (13 Nov; before: vs_trained_longer)
 
 
 def tls():
     anat_common.CACHE_DIR = f'{P}/cache'
     A.OUT = f'{P}/a1_tls_v2'
-    d = f'{ROOT}/results/inference_repro/proteus_w16'
+    d = 'results/inference_repro/proteus_w16'     # relative: week_npz prepends ROOT
     n = sum(os.path.exists(anat_common.week_npz(d, w)) for w in A.FWD)
     ms = A.BACKBONES['MM-w16']['methods']
     for i, (name, dd, rows) in enumerate(ms):
@@ -41,7 +52,7 @@ def tls():
 
 
 def quic():
-    weeks, C, classes = B.panel('source_2024-W41')
+    weeks, C, classes = B.panel(B.Q.SRC_RUN)
     idx = {w: i for i, w in enumerate(weeks)}
     src = '2024-W41'
     ref = np.where(C[idx[src]][3] > 0, B.f1(C[idx[src]]), np.nan)

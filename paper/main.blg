@@ -1,0 +1,69 @@
+This is BibTeX, Version 0.99e (TeX Live 2026)
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: main.aux
+The style file: IEEEtran.bst
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated wiz_functions (elt_size=4) to 6000 items from 3000.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Database file #1: refs_downloaded.bib
+Warning--string name "june" is undefined
+--line 132 of file refs_downloaded.bib
+Warning--string name "july" is undefined
+--line 134 of file refs_downloaded.bib
+Warning--string name "sept" is undefined
+--line 175 of file refs_downloaded.bib
+Warning--string name "june" is undefined
+--line 177 of file refs_downloaded.bib
+Warning--string name "july" is undefined
+--line 361 of file refs_downloaded.bib
+Warning--string name "sept" is undefined
+--line 603 of file refs_downloaded.bib
+-- IEEEtran.bst version 1.14 (2015/08/26) by Michael Shell.
+-- http://www.michaelshell.org/tex/ieeetran/bibtex/
+-- See the "IEEEtran_bst_HOWTO.pdf" manual for usage information.
+
+Done.
+You've used 56 entries,
+            4087 wiz_defined-function locations,
+            1202 strings with 25052 characters,
+and the built_in function-call counts, 49222 in all, are:
+= -- 4092
+> -- 1413
+< -- 200
++ -- 703
+- -- 312
+* -- 2427
+:= -- 7242
+add.period$ -- 146
+call.type$ -- 56
+change.case$ -- 72
+chr.to.int$ -- 375
+cite$ -- 56
+duplicate$ -- 3748
+empty$ -- 3990
+format.name$ -- 370
+if$ -- 11634
+int.to.chr$ -- 0
+int.to.str$ -- 56
+missing$ -- 729
+newline$ -- 303
+num.names$ -- 72
+pop$ -- 1799
+preamble$ -- 1
+purify$ -- 0
+quote$ -- 2
+skip$ -- 3960
+stack$ -- 0
+substring$ -- 1440
+swap$ -- 2953
+text.length$ -- 75
+text.prefix$ -- 0
+top$ -- 5
+type$ -- 56
+warning$ -- 0
+while$ -- 149
+width$ -- 58
+write$ -- 728
+(There were 6 warnings)

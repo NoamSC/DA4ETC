@@ -11,6 +11,7 @@ import json, shutil
 from pathlib import Path
 import numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+import matplotlib.ticker as mtick
 
 ROOT = Path('/home/anatbr/students/noamshakedc/da4etc')
 N = 180
@@ -34,7 +35,7 @@ jc = lambda src, k: {int(w): src[k][w] for w in src[k]} if k in src else {int(w)
 canon = {'Static model': jc(famj, 'deployed'),
          'MEDIC - degraded apps (ours)': {int(w): narrow[w] for w in narrow},
          'MEDIC - all apps (ours)': {int(w): wide_bbse[w] for w in wide_bbse},
-         'Retrain weekly': jc(famj, 'retrain')}
+         'Retrain weekly (oracle)': jc(famj, 'retrain')}
 
 
 def p2(t, p):
@@ -71,13 +72,15 @@ def cdir(d):
 mcur = dict(canon)
 mcur['DANN'] = cdir('results/inference_repro/dann_fwd_w01_diagonal')
 mcur['CoTTA'] = cdir('results/inference_repro/week_1_cotta')
-STYLE = {'Retrain weekly': dict(ls='--', color='#95a5a6', lw=1.4),
-         'DANN': dict(ls='-', color='#2980b9', lw=1.6),
+# Palette/weights copied verbatim from fig_maint_K2_repro.py so this appendix
+# figure reads as the same family as Fig.~\ref{fig:maint}.
+STYLE = {'Retrain weekly (oracle)': dict(ls='--', color='#7f8c8d', lw=1.8),
+         'DANN': dict(ls='-', color='#2980b9', lw=1.4),
          'CoTTA': dict(ls='-', color='#e67e22', lw=1.3),
-         'Static model': dict(ls='-', color='#c0392b', lw=1.9),
-         'MEDIC - all apps (ours)': dict(ls='-', color='#16a085', lw=1.8),
-         'MEDIC - degraded apps (ours)': dict(ls='-', color='#145a32', lw=2.3, marker='o', ms=3)}
-ORDER = ['Retrain weekly', 'MEDIC - degraded apps (ours)', 'MEDIC - all apps (ours)', 'DANN', 'CoTTA', 'Static model']
+         'Static model': dict(ls='-', color='#c0392b', lw=1.8),
+         'MEDIC - all apps (ours)': dict(ls='-', color='#16a085', lw=1.6),
+         'MEDIC - degraded apps (ours)': dict(ls='-', color='#145a32', lw=2.2, marker='o', ms=3)}
+ORDER = ['Retrain weekly (oracle)', 'MEDIC - degraded apps (ours)', 'MEDIC - all apps (ours)', 'DANN', 'CoTTA', 'Static model']
 
 # Built at native single-column width so nothing is downscaled in the paper, and
 # both legends live OUTSIDE the axes (above the top panel, below the bottom one)
@@ -97,12 +100,13 @@ for name in ORDER:
     c = mcur[name]; ws = sorted(w for w in c if np.isfinite(c[w]))
     if ws:
         axB.plot(ws, [c[w] for w in ws], label=name, **STYLE[name])
-axB.set_ylabel('Macro-$F_1$ (180 applications)'); axB.set_xlabel('Week of 2022'); axB.grid(alpha=0.3)
+axB.set_ylabel('Macro-$F_1$'); axB.set_xlabel('Week of 2022'); axB.grid(alpha=0.3)
 axB.legend(fontsize=6.2, loc='upper center', bbox_to_anchor=(0.5, -0.22),
            ncol=3, frameon=False, handlelength=1.7, columnspacing=1.0,
            handletextpad=0.5, borderaxespad=0.0)
 for ax in (axT, axB):
     ax.axvline(10, color='0.4', ls=':', lw=1.0)
+    ax.yaxis.set_major_formatter(mtick.FuncFormatter(lambda v, _p: f'{v:.2f}'))
 # annotation parked in the empty mid-band after the drop (curves are either
 # ~0.85 flat or ~0.6 dropped there), so it clears every line
 axT.annotate('week-10\nexporter change', xy=(10, baseline - 0.02), xytext=(15, 0.72),

@@ -68,8 +68,9 @@ for name, (cur, st) in series.items():
     if ws:
         ax.plot([w - 16 for w in ws], [cur[w] for w in ws], label=name, **st)
 ax.axvline(FIRE - 16, color='#145a32', ls=':', lw=1.0, alpha=0.7, zorder=1)
-ax.annotate('switch to MEDIC', xy=(FIRE - 16, 0.93), xytext=(FIRE - 16 + 0.6, 0.93),
-            fontsize=6.5, color='#145a32', va='center')
+ax.annotate('switch to MEDIC', xy=(FIRE - 16, 0.645), xytext=(FIRE - 16 + 0.5, 0.61),
+            fontsize=6.5, color='#145a32', va='center', ha='left', zorder=6,
+            arrowprops=dict(arrowstyle='->', color='#145a32', lw=0.9))
 ax.set_xlabel('Time from train [weeks]'); ax.set_ylabel('Macro-$F_1$ (180 applications)')
 ax.set_ylim(0.4, 0.96); ax.set_yticks([0.4, 0.5, 0.6, 0.7, 0.8, 0.9]); ax.set_xlim(1, 35)
 ax.yaxis.set_major_formatter(mtick.FuncFormatter(lambda v, _p: f'{v:.2f}'))

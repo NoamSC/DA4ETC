@@ -1709,3 +1709,290 @@ paper/REWRITE_TODO.md	archive/paper/REWRITE_TODO.md	git-mv (MEDIC-era paper note
 paper/sota_benchmark_section.md	archive/paper/sota_benchmark_section.md	git-mv (MEDIC-era paper notes)	2026-11-02T14:17:11
 paper/UPDATE_NOTES_2026-07-16.md	archive/paper/UPDATE_NOTES_2026-07-16.md	git-mv (MEDIC-era paper notes)	2026-11-02T14:17:11
 paper/WRITING_RULES.md	archive/paper/WRITING_RULES.md	git-mv (MEDIC-era paper notes)	2026-11-02T14:17:11
+results/anatomy/data/QUICEXT-25	/home/anatbr/dataset/CESNET-QUICEXT-25	rsync+verify+rm (dataset relocation)	2026-11-02T15:03:30
+scripts/ops/move_quic_dataset.slurm	archive/scripts/ops/move_quic_dataset.slurm	mv (one-off, untracked; job 1115298 done)	2026-11-02T18:18:41
+docs/drift_case_studies/00_intro.md	archive/docs/drift_case_studies/00_intro.md	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/01_gitlab.md	archive/docs/drift_case_studies/01_gitlab.md	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/02_firefox-settings.md	archive/docs/drift_case_studies/02_firefox-settings.md	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/03_docker-registry.md	archive/docs/drift_case_studies/03_docker-registry.md	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/04_xiaomi-tracking.md	archive/docs/drift_case_studies/04_xiaomi-tracking.md	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/05_chrome-remotedesktop.md	archive/docs/drift_case_studies/05_chrome-remotedesktop.md	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/06_opera-weather.md	archive/docs/drift_case_studies/06_opera-weather.md	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/07_vscode-update.md	archive/docs/drift_case_studies/07_vscode-update.md	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/08_adobe-updater.md	archive/docs/drift_case_studies/08_adobe-updater.md	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/09_teamviewer-client.md	archive/docs/drift_case_studies/09_teamviewer-client.md	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/10_nvidiagfe-services.md	archive/docs/drift_case_studies/10_nvidiagfe-services.md	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/11_eset-edtd.md	archive/docs/drift_case_studies/11_eset-edtd.md	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/CASE_STUDIES_gitlab_firefox.pdf	archive/docs/drift_case_studies/CASE_STUDIES_gitlab_firefox.pdf	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/CASE_STUDIES_three_validated.pdf	archive/docs/drift_case_studies/CASE_STUDIES_three_validated.pdf	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/DRIFT_CASE_STUDIES.md	archive/docs/drift_case_studies/DRIFT_CASE_STUDIES.md	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/DRIFT_CASE_STUDIES.pdf	archive/docs/drift_case_studies/DRIFT_CASE_STUDIES.pdf	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/_gitlab_additions.md	archive/docs/drift_case_studies/_gitlab_additions.md	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/adobe-updater.png	archive/docs/drift_case_studies/adobe-updater.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/build_pdf.py	archive/docs/drift_case_studies/build_pdf.py	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/build_three_apps.py	archive/docs/drift_case_studies/build_three_apps.py	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/build_two_apps.py	archive/docs/drift_case_studies/build_two_apps.py	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/chrome-remotedesktop.png	archive/docs/drift_case_studies/chrome-remotedesktop.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/docker-registry.png	archive/docs/drift_case_studies/docker-registry.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/eset-edtd.png	archive/docs/drift_case_studies/eset-edtd.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/firefox-settings.png	archive/docs/drift_case_studies/firefox-settings.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/gitlab.png	archive/docs/drift_case_studies/gitlab.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/gitlab_q1_temporal.png	archive/docs/drift_case_studies/gitlab_q1_temporal.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/gitlab_q2_ja3_year.png	archive/docs/drift_case_studies/gitlab_q2_ja3_year.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/gitlab_q3_duration_vs_prefix.png	archive/docs/drift_case_studies/gitlab_q3_duration_vs_prefix.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/gitlab_q4_releases.png	archive/docs/drift_case_studies/gitlab_q4_releases.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/gitlab_q5_server_ip.png	archive/docs/drift_case_studies/gitlab_q5_server_ip.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/gitlab_q6_confusion_destination.png	archive/docs/drift_case_studies/gitlab_q6_confusion_destination.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/gitlab_q7_detector_entropy.png	archive/docs/drift_case_studies/gitlab_q7_detector_entropy.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/gitlab_q8_ppi_bimodal.png	archive/docs/drift_case_studies/gitlab_q8_ppi_bimodal.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/gitlab_q9_onset_timeaxis.pdf	archive/docs/drift_case_studies/gitlab_q9_onset_timeaxis.pdf	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/gitlab_q9_onset_timeaxis.png	archive/docs/drift_case_studies/gitlab_q9_onset_timeaxis.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/nvidiagfe-services.png	archive/docs/drift_case_studies/nvidiagfe-services.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/opera-weather.png	archive/docs/drift_case_studies/opera-weather.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/paper_figures.pptx	archive/docs/drift_case_studies/paper_figures.pptx	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/teamviewer-client.png	archive/docs/drift_case_studies/teamviewer-client.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/vscode-update.png	archive/docs/drift_case_studies/vscode-update.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/xiaomi-tracking.png	archive/docs/drift_case_studies/xiaomi-tracking.png	git-mv (superseded by validated c_*.md case studies)	2026-11-06T05:52:16
+docs/drift_case_studies/_cache	archive/docs/drift_case_studies/_cache	mv (untracked cache)	2026-11-06T05:52:16
+docs/drift_case_studies/__pycache__	archive/docs/drift_case_studies/__pycache__	mv (untracked cache)	2026-11-06T05:52:16
+results/anatomy/paper/p10_lab_retrain_fq.json	archive/results/anatomy/paper/p10_lab_retrain_fq.json	mv (lab-session retrain line dropped from Fig 10, user 6 Nov)	2026-11-06T18:34:45
+results/anatomy/b1_quic_anatomy.json	archive/results/anatomy/b1_quic_anatomy.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/b1_quic_anatomy.md	archive/results/anatomy/b1_quic_anatomy.md	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/b1_quic_taxonomy.json	archive/results/anatomy/b1_quic_taxonomy.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/b1_quic_taxonomy.md	archive/results/anatomy/b1_quic_taxonomy.md	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/b1_infra.json	archive/results/anatomy/b1_infra.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/b1_infra.md	archive/results/anatomy/b1_infra.md	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/tax_cache	archive/results/anatomy/quic/tax_cache	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/paper/p1_side_by_side.json	archive/results/anatomy/paper/p1_side_by_side.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/paper/p2_taxonomy.json	archive/results/anatomy/paper/p2_taxonomy.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/paper/p3_feb17.json	archive/results/anatomy/paper/p3_feb17.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/paper/p4_fig_jumps.json	archive/results/anatomy/paper/p4_fig_jumps.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/paper/p5_a1_quic.json	archive/results/anatomy/paper/p5_a1_quic.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/paper/p6_cojump.json	archive/results/anatomy/paper/p6_cojump.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/paper/p8_feb17_why.json	archive/results/anatomy/paper/p8_feb17_why.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/paper/p9_robustness.json	archive/results/anatomy/paper/p9_robustness.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/paper/p11_decomp.json	archive/results/anatomy/paper/p11_decomp.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/paper/p13_google_weekly.json	archive/results/anatomy/paper/p13_google_weekly.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/infer_tta_bnstats_bs256	archive/results/anatomy/quic/infer_tta_bnstats_bs256	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/infer_tta_tent_bs64	archive/results/anatomy/quic/infer_tta_tent_bs64	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2024-W41.npz	archive/results/anatomy/quic/repair_pool/2024-W41.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2024-W42.npz	archive/results/anatomy/quic/repair_pool/2024-W42.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2024-W43.npz	archive/results/anatomy/quic/repair_pool/2024-W43.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2024-W45.npz	archive/results/anatomy/quic/repair_pool/2024-W45.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2024-W46.npz	archive/results/anatomy/quic/repair_pool/2024-W46.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2024-W47.npz	archive/results/anatomy/quic/repair_pool/2024-W47.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2024-W48.npz	archive/results/anatomy/quic/repair_pool/2024-W48.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2024-W49.npz	archive/results/anatomy/quic/repair_pool/2024-W49.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2024-W51.npz	archive/results/anatomy/quic/repair_pool/2024-W51.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2024-W52.npz	archive/results/anatomy/quic/repair_pool/2024-W52.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W01.npz	archive/results/anatomy/quic/repair_pool/2025-W01.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W02.npz	archive/results/anatomy/quic/repair_pool/2025-W02.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W03.npz	archive/results/anatomy/quic/repair_pool/2025-W03.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W04.npz	archive/results/anatomy/quic/repair_pool/2025-W04.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W05.npz	archive/results/anatomy/quic/repair_pool/2025-W05.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W06.npz	archive/results/anatomy/quic/repair_pool/2025-W06.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W07.npz	archive/results/anatomy/quic/repair_pool/2025-W07.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W08.npz	archive/results/anatomy/quic/repair_pool/2025-W08.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W09.npz	archive/results/anatomy/quic/repair_pool/2025-W09.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W10.npz	archive/results/anatomy/quic/repair_pool/2025-W10.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W12.npz	archive/results/anatomy/quic/repair_pool/2025-W12.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W13.npz	archive/results/anatomy/quic/repair_pool/2025-W13.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W14.npz	archive/results/anatomy/quic/repair_pool/2025-W14.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W15.npz	archive/results/anatomy/quic/repair_pool/2025-W15.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W16.npz	archive/results/anatomy/quic/repair_pool/2025-W16.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W17.npz	archive/results/anatomy/quic/repair_pool/2025-W17.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W18.npz	archive/results/anatomy/quic/repair_pool/2025-W18.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W19.npz	archive/results/anatomy/quic/repair_pool/2025-W19.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W20.npz	archive/results/anatomy/quic/repair_pool/2025-W20.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W21.npz	archive/results/anatomy/quic/repair_pool/2025-W21.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair_pool/2025-W22.npz	archive/results/anatomy/quic/repair_pool/2025-W22.npz	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair/refit_K5_S1_seed0_v2.json	archive/results/anatomy/quic/repair/refit_K5_S1_seed0_v2.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair/refit_K5_S1_seed1_v2.json	archive/results/anatomy/quic/repair/refit_K5_S1_seed1_v2.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair/refit_K5_S1_seed2_v2.json	archive/results/anatomy/quic/repair/refit_K5_S1_seed2_v2.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair/refit_K25_S1_seed0_v2.json	archive/results/anatomy/quic/repair/refit_K25_S1_seed0_v2.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair/refit_K25_S1_seed1_v2.json	archive/results/anatomy/quic/repair/refit_K25_S1_seed1_v2.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair/refit_K25_S1_seed2_v2.json	archive/results/anatomy/quic/repair/refit_K25_S1_seed2_v2.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair/refit_K100_S1_seed0_v2.json	archive/results/anatomy/quic/repair/refit_K100_S1_seed0_v2.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair/refit_K100_S1_seed1_v2.json	archive/results/anatomy/quic/repair/refit_K100_S1_seed1_v2.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair/refit_K100_S1_seed2_v2.json	archive/results/anatomy/quic/repair/refit_K100_S1_seed2_v2.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair/refit_K1000000_S1_seed0_v2.json	archive/results/anatomy/quic/repair/refit_K1000000_S1_seed0_v2.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair/ft_K25_S1_seed0.json	archive/results/anatomy/quic/repair/ft_K25_S1_seed0.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair/ft_K100_S1_seed0.json	archive/results/anatomy/quic/repair/ft_K100_S1_seed0.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/quic/repair/ft_K1000000_S1_seed0.json	archive/results/anatomy/quic/repair/ft_K1000000_S1_seed0.json	mv (QUIC source -> converged dann_srconly, user 13 Nov)	2026-11-13T06:19:45
+results/anatomy/paper/p7_bbse_heldout.json	archive/results/anatomy/paper/p7_bbse_heldout.json	cp (shared file updated in place; QUIC source -> dann_srconly, 13 Nov)	2026-11-13T06:19:45
+figs/anatomy/paper/tab_a1.md	archive/figs/anatomy/paper/tab_a1.md	cp (table rewritten; QUIC source -> dann_srconly, 13 Nov)	2026-11-13T08:06:28
+figs/anatomy/paper/tab_a1.tex	archive/figs/anatomy/paper/tab_a1.tex	cp (table rewritten; QUIC source -> dann_srconly, 13 Nov)	2026-11-13T08:06:28
+results/anatomy/b1_quic_anatomy.json	archive/results/anatomy/b1_quic_anatomy.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/b1_quic_anatomy.md	archive/results/anatomy/b1_quic_anatomy.md__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/b1_quic_taxonomy.json	archive/results/anatomy/b1_quic_taxonomy.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/b1_quic_taxonomy.md	archive/results/anatomy/b1_quic_taxonomy.md__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/b1_infra.json	archive/results/anatomy/b1_infra.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/b1_infra.md	archive/results/anatomy/b1_infra.md__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/tax_cache	archive/results/anatomy/quic/tax_cache__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/paper/p1_side_by_side.json	archive/results/anatomy/paper/p1_side_by_side.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/paper/p2_taxonomy.json	archive/results/anatomy/paper/p2_taxonomy.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/paper/p3_feb17.json	archive/results/anatomy/paper/p3_feb17.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/paper/p4_fig_jumps.json	archive/results/anatomy/paper/p4_fig_jumps.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/paper/p5_a1_quic.json	archive/results/anatomy/paper/p5_a1_quic.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/paper/p6_cojump.json	archive/results/anatomy/paper/p6_cojump.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/paper/p8_feb17_why.json	archive/results/anatomy/paper/p8_feb17_why.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/paper/p9_robustness.json	archive/results/anatomy/paper/p9_robustness.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/paper/p11_decomp.json	archive/results/anatomy/paper/p11_decomp.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/paper/p13_google_weekly.json	archive/results/anatomy/paper/p13_google_weekly.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/paper/p14_quic_uda.json	archive/results/anatomy/paper/p14_quic_uda.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/paper/p15_quic_neverchanged.json	archive/results/anatomy/paper/p15_quic_neverchanged.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_tta_bnstats_bs256	archive/results/anatomy/quic/infer_tta_bnstats_bs256__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_tta_tent_bs64	archive/results/anatomy/quic/infer_tta_tent_bs64__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_cotta	archive/results/anatomy/quic/infer_cotta__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_selftrain	archive/results/anatomy/quic/infer_selftrain__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_proteus	archive/results/anatomy/quic/infer_proteus__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann	archive/results/anatomy/quic/infer_dann__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_ft	archive/results/anatomy/quic/infer_dann_ft__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_l0_ft	archive/results/anatomy/quic/infer_dann_l0_ft__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_unialign	archive/results/anatomy/quic/infer_unialign__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_unialign_noalign	archive/results/anatomy/quic/infer_unialign_noalign__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/unialign	archive/results/anatomy/quic/unialign__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/unialign_noalign	archive/results/anatomy/quic/unialign_noalign__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_droidevolver	archive/results/anatomy/quic/infer_droidevolver__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2024-W42	archive/results/anatomy/quic/dann_2024-W42__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2024-W43	archive/results/anatomy/quic/dann_2024-W43__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2024-W45	archive/results/anatomy/quic/dann_2024-W45__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2024-W46	archive/results/anatomy/quic/dann_2024-W46__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2024-W47	archive/results/anatomy/quic/dann_2024-W47__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2024-W48	archive/results/anatomy/quic/dann_2024-W48__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2024-W49	archive/results/anatomy/quic/dann_2024-W49__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2024-W51	archive/results/anatomy/quic/dann_2024-W51__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2024-W52	archive/results/anatomy/quic/dann_2024-W52__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W01	archive/results/anatomy/quic/dann_2025-W01__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W02	archive/results/anatomy/quic/dann_2025-W02__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W03	archive/results/anatomy/quic/dann_2025-W03__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W04	archive/results/anatomy/quic/dann_2025-W04__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W05	archive/results/anatomy/quic/dann_2025-W05__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W06	archive/results/anatomy/quic/dann_2025-W06__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W07	archive/results/anatomy/quic/dann_2025-W07__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W08	archive/results/anatomy/quic/dann_2025-W08__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W09	archive/results/anatomy/quic/dann_2025-W09__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W10	archive/results/anatomy/quic/dann_2025-W10__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W10_SMOKE	archive/results/anatomy/quic/dann_2025-W10_SMOKE__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W12	archive/results/anatomy/quic/dann_2025-W12__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W13	archive/results/anatomy/quic/dann_2025-W13__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W14	archive/results/anatomy/quic/dann_2025-W14__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W15	archive/results/anatomy/quic/dann_2025-W15__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W16	archive/results/anatomy/quic/dann_2025-W16__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W17	archive/results/anatomy/quic/dann_2025-W17__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W18	archive/results/anatomy/quic/dann_2025-W18__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W19	archive/results/anatomy/quic/dann_2025-W19__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W20	archive/results/anatomy/quic/dann_2025-W20__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W21	archive/results/anatomy/quic/dann_2025-W21__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_2025-W22	archive/results/anatomy/quic/dann_2025-W22__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_l0_2025-W10	archive/results/anatomy/quic/dann_l0_2025-W10__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_l0_2025-W12	archive/results/anatomy/quic/dann_l0_2025-W12__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_l0_2025-W13	archive/results/anatomy/quic/dann_l0_2025-W13__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_l0_2025-W14	archive/results/anatomy/quic/dann_l0_2025-W14__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_l0_2025-W15	archive/results/anatomy/quic/dann_l0_2025-W15__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_l0_2025-W16	archive/results/anatomy/quic/dann_l0_2025-W16__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_l0_2025-W17	archive/results/anatomy/quic/dann_l0_2025-W17__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_l0_2025-W18	archive/results/anatomy/quic/dann_l0_2025-W18__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_l0_2025-W19	archive/results/anatomy/quic/dann_l0_2025-W19__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_l0_2025-W20	archive/results/anatomy/quic/dann_l0_2025-W20__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_l0_2025-W21	archive/results/anatomy/quic/dann_l0_2025-W21__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/dann_l0_2025-W22	archive/results/anatomy/quic/dann_l0_2025-W22__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2024-W42	archive/results/anatomy/quic/infer_dann_2024-W42__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2024-W43	archive/results/anatomy/quic/infer_dann_2024-W43__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2024-W45	archive/results/anatomy/quic/infer_dann_2024-W45__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2024-W46	archive/results/anatomy/quic/infer_dann_2024-W46__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2024-W47	archive/results/anatomy/quic/infer_dann_2024-W47__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2024-W48	archive/results/anatomy/quic/infer_dann_2024-W48__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2024-W49	archive/results/anatomy/quic/infer_dann_2024-W49__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2024-W51	archive/results/anatomy/quic/infer_dann_2024-W51__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2024-W52	archive/results/anatomy/quic/infer_dann_2024-W52__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W01	archive/results/anatomy/quic/infer_dann_2025-W01__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W02	archive/results/anatomy/quic/infer_dann_2025-W02__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W03	archive/results/anatomy/quic/infer_dann_2025-W03__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W04	archive/results/anatomy/quic/infer_dann_2025-W04__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W05	archive/results/anatomy/quic/infer_dann_2025-W05__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W06	archive/results/anatomy/quic/infer_dann_2025-W06__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W07	archive/results/anatomy/quic/infer_dann_2025-W07__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W08	archive/results/anatomy/quic/infer_dann_2025-W08__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W09	archive/results/anatomy/quic/infer_dann_2025-W09__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W10	archive/results/anatomy/quic/infer_dann_2025-W10__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W12	archive/results/anatomy/quic/infer_dann_2025-W12__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W13	archive/results/anatomy/quic/infer_dann_2025-W13__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W14	archive/results/anatomy/quic/infer_dann_2025-W14__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W15	archive/results/anatomy/quic/infer_dann_2025-W15__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W16	archive/results/anatomy/quic/infer_dann_2025-W16__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W17	archive/results/anatomy/quic/infer_dann_2025-W17__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W18	archive/results/anatomy/quic/infer_dann_2025-W18__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W19	archive/results/anatomy/quic/infer_dann_2025-W19__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W20	archive/results/anatomy/quic/infer_dann_2025-W20__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W21	archive/results/anatomy/quic/infer_dann_2025-W21__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_2025-W22	archive/results/anatomy/quic/infer_dann_2025-W22__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_l0_2025-W10	archive/results/anatomy/quic/infer_dann_l0_2025-W10__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_l0_2025-W12	archive/results/anatomy/quic/infer_dann_l0_2025-W12__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_l0_2025-W13	archive/results/anatomy/quic/infer_dann_l0_2025-W13__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_l0_2025-W14	archive/results/anatomy/quic/infer_dann_l0_2025-W14__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_l0_2025-W15	archive/results/anatomy/quic/infer_dann_l0_2025-W15__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_l0_2025-W16	archive/results/anatomy/quic/infer_dann_l0_2025-W16__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_l0_2025-W17	archive/results/anatomy/quic/infer_dann_l0_2025-W17__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_l0_2025-W18	archive/results/anatomy/quic/infer_dann_l0_2025-W18__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_l0_2025-W19	archive/results/anatomy/quic/infer_dann_l0_2025-W19__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_l0_2025-W20	archive/results/anatomy/quic/infer_dann_l0_2025-W20__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_l0_2025-W21	archive/results/anatomy/quic/infer_dann_l0_2025-W21__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/infer_dann_l0_2025-W22	archive/results/anatomy/quic/infer_dann_l0_2025-W22__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2024-W41.npz	archive/results/anatomy/quic/repair_pool/2024-W41.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2024-W42.npz	archive/results/anatomy/quic/repair_pool/2024-W42.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2024-W43.npz	archive/results/anatomy/quic/repair_pool/2024-W43.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2024-W45.npz	archive/results/anatomy/quic/repair_pool/2024-W45.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2024-W46.npz	archive/results/anatomy/quic/repair_pool/2024-W46.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2024-W47.npz	archive/results/anatomy/quic/repair_pool/2024-W47.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2024-W48.npz	archive/results/anatomy/quic/repair_pool/2024-W48.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2024-W49.npz	archive/results/anatomy/quic/repair_pool/2024-W49.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2024-W51.npz	archive/results/anatomy/quic/repair_pool/2024-W51.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2024-W52.npz	archive/results/anatomy/quic/repair_pool/2024-W52.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W01.npz	archive/results/anatomy/quic/repair_pool/2025-W01.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W02.npz	archive/results/anatomy/quic/repair_pool/2025-W02.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W03.npz	archive/results/anatomy/quic/repair_pool/2025-W03.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W04.npz	archive/results/anatomy/quic/repair_pool/2025-W04.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W05.npz	archive/results/anatomy/quic/repair_pool/2025-W05.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W06.npz	archive/results/anatomy/quic/repair_pool/2025-W06.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W07.npz	archive/results/anatomy/quic/repair_pool/2025-W07.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W08.npz	archive/results/anatomy/quic/repair_pool/2025-W08.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W09.npz	archive/results/anatomy/quic/repair_pool/2025-W09.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W10.npz	archive/results/anatomy/quic/repair_pool/2025-W10.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W12.npz	archive/results/anatomy/quic/repair_pool/2025-W12.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W13.npz	archive/results/anatomy/quic/repair_pool/2025-W13.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W14.npz	archive/results/anatomy/quic/repair_pool/2025-W14.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W15.npz	archive/results/anatomy/quic/repair_pool/2025-W15.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W16.npz	archive/results/anatomy/quic/repair_pool/2025-W16.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W17.npz	archive/results/anatomy/quic/repair_pool/2025-W17.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W18.npz	archive/results/anatomy/quic/repair_pool/2025-W18.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W19.npz	archive/results/anatomy/quic/repair_pool/2025-W19.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W20.npz	archive/results/anatomy/quic/repair_pool/2025-W20.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W21.npz	archive/results/anatomy/quic/repair_pool/2025-W21.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair_pool/2025-W22.npz	archive/results/anatomy/quic/repair_pool/2025-W22.npz__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair/ft_K1000000_S1_seed0.json	archive/results/anatomy/quic/repair/ft_K1000000_S1_seed0.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair/ft_K100_S1_seed0.json	archive/results/anatomy/quic/repair/ft_K100_S1_seed0.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair/ft_K100_S1_seed1.json	archive/results/anatomy/quic/repair/ft_K100_S1_seed1.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair/ft_K100_S1_seed2.json	archive/results/anatomy/quic/repair/ft_K100_S1_seed2.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair/ft_K25_S1_seed0.json	archive/results/anatomy/quic/repair/ft_K25_S1_seed0.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair/ft_K25_S1_seed1.json	archive/results/anatomy/quic/repair/ft_K25_S1_seed1.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair/ft_K25_S1_seed2.json	archive/results/anatomy/quic/repair/ft_K25_S1_seed2.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair/refit_K1000000_S1_seed0_v2.json	archive/results/anatomy/quic/repair/refit_K1000000_S1_seed0_v2.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair/refit_K100_S1_seed0_v2.json	archive/results/anatomy/quic/repair/refit_K100_S1_seed0_v2.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair/refit_K100_S1_seed1_v2.json	archive/results/anatomy/quic/repair/refit_K100_S1_seed1_v2.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair/refit_K100_S1_seed2_v2.json	archive/results/anatomy/quic/repair/refit_K100_S1_seed2_v2.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair/refit_K25_S1_seed0_v2.json	archive/results/anatomy/quic/repair/refit_K25_S1_seed0_v2.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair/refit_K25_S1_seed1_v2.json	archive/results/anatomy/quic/repair/refit_K25_S1_seed1_v2.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair/refit_K25_S1_seed2_v2.json	archive/results/anatomy/quic/repair/refit_K25_S1_seed2_v2.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair/refit_K5_S1_seed0_v2.json	archive/results/anatomy/quic/repair/refit_K5_S1_seed0_v2.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair/refit_K5_S1_seed1_v2.json	archive/results/anatomy/quic/repair/refit_K5_S1_seed1_v2.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/quic/repair/refit_K5_S1_seed2_v2.json	archive/results/anatomy/quic/repair/refit_K5_S1_seed2_v2.json__srconly	mv (QUIC source dann_srconly -> source_converged, 13 Nov)	2026-11-14T05:13:19
+results/anatomy/paper/p7_bbse_heldout.json	archive/results/anatomy/paper/p7_bbse_heldout.json__srconly	cp (shared file updated in place; QUIC source -> source_converged, 13 Nov)	2026-11-14T05:13:19
+figs_repro/fig_kchoice_apps_updated.pdf	archive/figs_repro/fig_kchoice_apps_updated.pdf	2026-11-14 deleted in worktree; restored and archived on commit
+figs_repro/fig_kchoice_retrain_combined.pdf	archive/figs_repro/fig_kchoice_retrain_combined.pdf	2026-11-14 deleted in worktree; restored and archived on commit
+figs_repro/fig_step_vs_ramp.pdf	archive/figs_repro/fig_step_vs_ramp.pdf	2026-11-14 deleted in worktree; restored and archived on commit
+notebooks/cesnet_year22_eda.ipynb	archive/notebooks/cesnet_year22_eda.ipynb	2026-11-14 deleted in worktree; restored and archived on commit
+notebooks/explore_inference.ipynb	archive/notebooks/explore_inference.ipynb	2026-11-14 deleted in worktree; restored and archived on commit
+notebooks/temporal_generalization_analysis.ipynb	archive/notebooks/temporal_generalization_analysis.ipynb	2026-11-14 deleted in worktree; restored and archived on commit
+notebooks/visualize_source_target_domains.ipynb	archive/notebooks/visualize_source_target_domains.ipynb	2026-11-14 deleted in worktree; restored and archived on commit
+paper/figs/fig_docker_packets.pdf	archive/paper/figs/fig_docker_packets.pdf	2026-11-14 deleted in worktree; restored and archived on commit

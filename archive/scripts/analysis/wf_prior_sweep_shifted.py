@@ -128,7 +128,14 @@ def main():
     ap.add_argument("--far_week", type=int, default=52)
     ap.add_argument("--factor_seed", type=int, default=0)
     ap.add_argument("--out", default="results/critics/wf_prior_sweep_shifted.json")
+    ap.add_argument("--K", type=int, default=None,
+                    help="shots per flagged website (default None keeps W.KVAL=10; "
+                         "set 5 to match the paper's CESNET operating point).")
     args = ap.parse_args()
+
+    if args.K is not None:
+        WPS.KVAL = args.K   # run_seed reads wf_prior_sweep's module-global KVAL
+        print(f"[cfg] KVAL overridden to {WPS.KVAL}", flush=True)
 
     fwd = ["day14", "day30"] if args.smoke else FWD
     factors, diag = cesnet_shift_factors(args.ref_week, args.far_week, seed=args.factor_seed)

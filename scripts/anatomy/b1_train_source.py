@@ -47,7 +47,7 @@ def main():
     import torch
     import torch.nn as nn
     from torch.utils.data import DataLoader, TensorDataset, SubsetRandomSampler
-    from models.multimodal_cesnet import Multimodal_CESNET
+    from models.transformer_cesnet import make_backbone  # env ETC_BACKBONE: mm (default) | transformer
     ap = argparse.ArgumentParser()
     ap.add_argument('--week', required=True)
     ap.add_argument('--labels', required=True)
@@ -97,7 +97,7 @@ def main():
     dva = TensorDataset(torch.from_numpy(pval), torch.from_numpy(fval), torch.from_numpy(yval))
     cnt_fit = np.bincount(yfit, minlength=len(classes)).astype(np.float64)
     bal_w = torch.from_numpy(1.0 / np.maximum(cnt_fit[yfit], 1))
-    model = Multimodal_CESNET(num_classes=len(classes), flowstats_input_size=44, ppi_input_channels=3,
+    model = make_backbone(num_classes=len(classes), flowstats_input_size=44, ppi_input_channels=3,
                               lambda_rgl=0.0, lambda_grl_gamma=0.0).to(dev)
     opt = torch.optim.Adam(model.parameters(), lr=0.003, weight_decay=1e-4)
     crit = nn.CrossEntropyLoss()

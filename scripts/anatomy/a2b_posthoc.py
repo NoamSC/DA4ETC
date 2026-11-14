@@ -12,6 +12,13 @@ the pre-registered classification in results/anatomy/a2_taxonomy.json is unchang
 3. Long-range window for ramp apps: pre = weeks 17-19, post = 50-52 (a +-3-week window
    cannot see a gradual hand-off). Same classifier and parameters as the main run.
 Outputs: results/anatomy/a2b_posthoc.json, .md
+
+--ramp_long (2026-11-14, NUMBERS A2r): part 3 under the CURRENT protocol, both datasets. Ramp apps = degraded (drop > 0.15) apps
+the paper step rule does not call a step (BIC step AND fitted loss >= GATE; anat_common.gate_steps), TLS without the 22 June
+artifact steps (= p1 TLS_wo_cluster), QUIC on quic_data.SRC_RUN. Same A2 rules and parameters (A.app_metrics / A.classify;
+QUIC: client = TLS-extension fingerprint, no client IPs, as b1_taxonomy). Long window: TLS weeks 17-19 vs 50-52; QUIC the first
+3 vs last 3 used forward weeks. Step-app shares for comparison copied from results/anatomy/paper/p2_taxonomy.json.
+-> results/anatomy/paper/p2_ramp_long.json (caches: results/anatomy/a2_cache_ramp_long/, results/anatomy/quic/tax_cache_ramp_long/)
 """
 import json
 import os
@@ -152,8 +159,91 @@ def write_md(res, rep):
         fh.write('\n'.join(L) + '\n')
 
 
+def summarize_set(rows):
+    tot = sum(m['drop'] for m in rows.values())
+    return {k: dict(n=sum(m['class'] == k for m in rows.values()),
+                    mass_share=sum(m['drop'] for m in rows.values() if m['class'] == k) / tot if tot else None)
+            for k in A.CLASSES}
+
+
+def ramp_long():
+    from anat_common import exposed_apps, gate_steps
+    import b1_taxonomy as B1
+    import quic_data as Q
+    from data_utils.cesnet_labels import load_label_mapping
+    thr = A.MAIN['thr']
+    res = dict(note='POST-HOC; A2 rules unchanged; ramp = degraded and not a step under the paper rule (BIC + gate)')
+    # ---- TLS: week-16 model, without the 22 June artifact steps (p1 TLS_wo_cluster)
+    n2i, _ = load_label_mapping(Path(A.DATASET))
+    names = {v: k for k, v in n2i.items()}
+    cnt, fits = A.static_fits()
+    g = gate_steps(fits)
+    ex = exposed_apps()
+    cl = {c for c, r in g.items() if r['drop'] > thr and r['step_wins'] and r['step_week'] in (25, 26) and c in ex}
+    deg = {c: r for c, r in g.items() if r['drop'] > thr and c not in cl}
+    ramp = sorted(c for c, r in deg.items() if not r['step_wins'])
+    p1 = json.load(open(f'{ROOT}/results/anatomy/paper/p1_side_by_side.json'))['TLS_wo_cluster']['gated']['stats']
+    assert len(deg) == p1['n_degraded'] and len(deg) - len(ramp) == p1['n_step'], (len(deg), len(ramp), p1)
+    cache_dir = f'{ROOT}/results/anatomy/a2_cache_ramp_long'
+    A.build(PRE_LR + POST_LR, apps_for_week=lambda w: ramp, cache_dir=cache_dir)
+    cache = A.load_cache(cache_dir)
+    rng = np.random.default_rng(0)
+    rows = {}
+    for c in ramp:
+        m = A.app_metrics(cache, cnt, c, POST_LR[0], 3, A.MAIN['rho'], A.MAIN, rng, {}, pre_w=PRE_LR, post_w=POST_LR)
+        m.update(drop=fits[c]['drop'], app=names[c], bic_step=bool(fits[c]['step_wins']))
+        m['class'] = A.classify(m, A.MAIN)
+        rows[names[c]] = m
+    res['TLS'] = dict(model=A.STATIC, pre_weeks=PRE_LR, post_weeks=POST_LR, n_degraded=len(deg), n_ramp=len(ramp),
+                      n_sufficient=sum(m['class'] != 'insufficient' for m in rows.values()),
+                      summary=summarize_set(rows), apps=rows)
+    print('TLS ramp long', len(ramp), {k: v['n'] for k, v in res['TLS']['summary'].items()}, flush=True)
+    # ---- QUIC: source_final, A2 rules as b1_taxonomy (no client IPs)
+    r = json.load(open(f'{ROOT}/results/anatomy/b1_quic_anatomy.json'))
+    assert r['run'] == Q.SRC_RUN, (r['run'], Q.SRC_RUN)
+    gq = gate_steps(r['fits'])
+    classes, fwd = r['classes'], r['forward_weeks']
+    degq = {a: f for a, f in gq.items() if f['drop'] > thr}
+    rampq = sorted(a for a, f in degq.items() if not f['step_wins'])
+    pq_ = json.load(open(f'{ROOT}/results/anatomy/paper/p1_side_by_side.json'))['QUIC']['gated']['stats']
+    assert len(degq) == pq_['n_degraded'] and len(degq) - len(rampq) == pq_['n_step'], (len(degq), len(rampq), pq_)
+    pre_q, post_q = fwd[:3], fwd[-3:]
+    pan = np.load(f'{ROOT}/results/anatomy/quic/panel_{Q.SRC_RUN}.npz', allow_pickle=True)
+    pweeks = list(pan['weeks'])
+    cntq = {w: pan['C'][pweeks.index(w)] for w in pre_q + post_q}
+    B1.CD = f'{ROOT}/results/anatomy/quic/tax_cache_ramp_long'
+    cacheq = {w: B1.week_cache(w, rampq, classes) for w in pre_q + post_q}
+    rng = np.random.default_rng(0)
+    rows = {}
+    for a in rampq:
+        c = classes.index(a)
+        m = A.app_metrics(cacheq, cntq, c, post_q[0], 3, A.MAIN['rho'], A.MAIN, rng, {}, pre_w=pre_q, post_w=post_q)
+        m['U_srcpaired_drop'] = m['U_srcpaired_post_cover'] = None   # no client addresses in QUICEXT-25
+        if not m.get('insufficient'):
+            Apre, Bpost = A.pooled_window(cacheq, c, pre_q), A.pooled_window(cacheq, c, post_q)
+            m['handshake'] = B1.handshake_split(Apre, Bpost, c)
+        m.update(drop=r['fits'][a]['drop'], app=a, bic_step=bool(r['fits'][a]['step_wins']))
+        m['class'] = A.classify(m, A.MAIN)
+        rows[a] = m
+    res['QUIC'] = dict(run=Q.SRC_RUN, pre_weeks=pre_q, post_weeks=post_q, n_degraded=len(degq), n_ramp=len(rampq),
+                       n_sufficient=sum(m['class'] != 'insufficient' for m in rows.values()),
+                       summary=summarize_set(rows), apps=rows)
+    print('QUIC ramp long', len(rampq), {k: v['n'] for k, v in res['QUIC']['summary'].items()}, flush=True)
+    # ---- step-app shares for comparison (A2 TLS w/o 22 Jun, QS2 A2)
+    p2 = json.load(open(f'{ROOT}/results/anatomy/paper/p2_taxonomy.json'))
+    res['step_apps'] = {'TLS': p2['TLS_wo_22Jun'], 'QUIC': p2['QUIC']}
+    jdump(res, f'{ROOT}/results/anatomy/paper/p2_ramp_long.json')
+    for d in ('TLS', 'QUIC'):
+        print(d, 'class: ramp-long share (n) | step share (n)')
+        for k in A.CLASSES:
+            s, t = res[d]['summary'][k], res['step_apps'][d]['classes'][k]
+            print(f"  {k:12s} {s['mass_share']:.3f} ({s['n']}) | {t['mass_share']:.3f} ({t['n']})")
+
+
 if __name__ == '__main__':
-    if '--render' in sys.argv:
+    if '--ramp_long' in sys.argv:
+        ramp_long()
+    elif '--render' in sys.argv:
         write_md(json.load(open(OUT + '.json')), None)
     else:
         main()

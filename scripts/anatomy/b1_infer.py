@@ -27,7 +27,7 @@ WD = f'/home/anatbr/dataset/CESNET-QUICEXT-25/weeks'
 
 def main():
     import torch
-    from models.multimodal_cesnet import Multimodal_CESNET
+    from models.transformer_cesnet import make_backbone  # env ETC_BACKBONE: mm (default) | transformer
     ap = argparse.ArgumentParser()
     ap.add_argument('--run', required=True)
     ap.add_argument('--weeks', default='all')
@@ -39,7 +39,7 @@ def main():
     classes = json.load(open(f'{rd}/classes.json'))['classes']
     st = dict(np.load(f'{rd}/norm_stats.npz', allow_pickle=True))
     dev = 'cuda' if torch.cuda.is_available() else 'cpu'
-    model = Multimodal_CESNET(num_classes=len(classes), flowstats_input_size=44, ppi_input_channels=3,
+    model = make_backbone(num_classes=len(classes), flowstats_input_size=44, ppi_input_channels=3,
                               lambda_rgl=0.0, lambda_grl_gamma=0.0).to(dev)
     ck = torch.load(f'{rd}/weights/best_model.pth', map_location=dev, weights_only=False)
     model.load_state_dict(ck['model_state_dict'])

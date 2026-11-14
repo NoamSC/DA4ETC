@@ -2,15 +2,15 @@
 
 Cells: step apps (share of lost-F1 mass). Last column: share of the class's recall loss on full handshakes (QUIC, all step apps).
 
-| class | TLS 2022 | QUIC 2024-25 | QUIC w/o 17 Feb | QUIC: loss on full handshakes | QUIC: median recall drop, full / resumed |
-|---|---|---|---|---|---|
-| same client and endpoint (app or server behavior change) | 32 (47%) | 11 (58%) | 2 (38%) | 94% | +0.40 / +0.05 |
-| collateral (other apps' changed flows land in the app) | 31 (25%) | 5 (26%) | 1 (21%) | 72% | +0.12 / +0.03 |
-| client update (new TLS fingerprint) | 3 (5%) | 1 (10%) | 1 (41%) | 45% | +0.54 / +0.08 |
-| endpoint / CDN move (new ASN) | 3 (6%) | 0 (0%) | 0 (0%) | – | – |
-| mixed client + endpoint | 3 (4%) | 0 (0%) | 0 (0%) | – | – |
-| unexplained | 7 (8%) | 2 (6%) | 0 (0%) | 61% | +0.25 / +0.01 |
-| insufficient data | 4 (5%) | 0 (0%) | 0 (0%) | – | – |
-| total step apps | 83 | 19 | 4 | | |
+| class | TLS 2022 | TLS w/o 22 Jun artifact steps | TLS unexposed apps | QUIC 2024-25 | QUIC w/o 17 Feb | QUIC: loss on full handshakes | QUIC: median recall drop, full / resumed |
+|---|---|---|---|---|---|---|---|
+| same client and endpoint (app or server behavior change) | 32 (47%) | 25 (45%) | 10 (36%) | 15 (49%) | 1 (9%) | 98% | +0.39 / +0.00 |
+| collateral (other apps' changed flows land in the app) | 31 (25%) | 28 (28%) | 11 (25%) | 6 (23%) | 2 (17%) | 102% | +0.38 / -0.02 |
+| client update (new TLS fingerprint) | 3 (5%) | 3 (6%) | 1 (6%) | 3 (13%) | 3 (33%) | 85% | +0.23 / +0.13 |
+| endpoint / CDN move (new ASN) | 3 (6%) | 3 (7%) | 2 (11%) | 0 (0%) | 0 (0%) | – | – |
+| mixed client + endpoint | 3 (4%) | 3 (5%) | 2 (5%) | 1 (3%) | 1 (7%) | 67% | -0.01 / +0.23 |
+| unexplained | 7 (8%) | 5 (6%) | 4 (10%) | 0 (0%) | 0 (0%) | – | – |
+| insufficient data | 4 (5%) | 1 (3%) | 1 (6%) | 3 (13%) | 3 (34%) | – | – |
+| total step apps | 83 | 68 | 31 | 28 | 10 | | |
 
 Recall drop = recall before minus after the changepoint (positive = loss), median over the class's apps with both handshake kinds present.

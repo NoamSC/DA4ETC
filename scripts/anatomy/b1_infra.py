@@ -37,7 +37,7 @@ def load():
         psk = np.array([41 in (v or []) for v in t['QUIC_TLS_EXT_TYPE'].to_pylist()])
         lab = pd.read_parquet(f'/home/anatbr/dataset/CESNET-QUICEXT-25/labels_v2_bare1/{w}.parquet')
         lab = lab[lab.SPLIT == 'test'].drop_duplicates('ROWKEY').set_index('ROWKEY')['APP']
-        z = np.load(f'{B}/quic/infer_source_2024-W41/{w}.npz')
+        z = np.load(f'{B}/quic/infer_{Q.SRC_RUN}/{w}.npz')
         pr = pd.Series(z['pred'].astype(int), index=z['rowkey'])
         pr = pr[~pr.index.duplicated()]
         app = pd.Series(d['ROWKEY']).map(lab).to_numpy()

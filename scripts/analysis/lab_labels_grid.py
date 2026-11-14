@@ -120,6 +120,8 @@ def point_id(cfg, seed):
         s += '_warm'
     if c.get('src_cap', HEAD_CAP) != HEAD_CAP:
         s += f"_cap{c['src_cap']}"
+    if c.get('sched'):                       # optional key: named recording schedule (medic_target --schedule)
+        s += f"_sch{c['sched']}"
     return f'{s}_s{seed}'
 
 
@@ -513,6 +515,8 @@ def select(ctx, cfg, seed, weeks_needed):
     scope, split, K, S = cfg['scope'], cfg['split'], cfg['K'], cfg['S']
     last = max(weeks_needed)
     rec_weeks = [u for u in ALL_WEEKS if (u - 17) % cfg['interval'] == 0 and u <= last]
+    if cfg.get('rec_weeks'):                     # optional key: explicit recording weeks (medic_target --schedule)
+        rec_weeks = [u for u in sorted(cfg['rec_weeks']) if u <= last]
     frozen = {}
     if cfg['stress'] == 'frozen_client':
         for c in range(N):
