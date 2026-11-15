@@ -1,0 +1,91 @@
+\section{Why Applications Jump}
+\label{sec:why}
+
+Section~\ref{sec:finding} shows that degraded applications lose F1 in steps. To find what changed at each step, we compare
+the application's flows in the three weeks before its step week with those in the three weeks after. We describe the client by the TLS fingerprint of its handshake, which on CESNET-QUICEXT-25 reduces to the set of TLS extensions that the release records, and the server by its destination ASN. A step counts as a client update or a server move when most of the recall
+it loses falls on flows with a fingerprint or an ASN new to the application, and as collateral when the loss comes mostly
+from precision, that is, from other applications' flows now predicted as this one. We first divide the loss among these
+causes, then ask what times the steps, and close with case studies and with how a change in the measurement differs.
+
+\subsection{Most Lost F1 Keeps the Same Client Fingerprints and Server Networks}
+
+The largest share of the loss, on both datasets, falls on flows whose client fingerprint and server network did not change
+(Fig.~\ref{fig:causes}). The same client fingerprints reach the same server networks, yet the model no longer recognizes their flows. In most of these applications the server's packets change size at the step, and this change accounts for the loss.\footnote{Setting only the server's packet sizes of flows before the step to their values after it reproduces most of the loss in 21 of 24 testable applications on CESNET-TLS-Year22; on CESNET-QUICEXT-25 the server's packet sizes move in all 15 such applications.} Client updates and server moves, the obvious explanations, carry a much smaller share.\footnote{CESNET-QUICEXT-25
+identifies a client only by its TLS-extension fingerprint, so some client changes there may fall into the same-client class.
+This does not drive the result: on CESNET-TLS-Year22, where the full TLS fingerprint identifies the client, the same-client
+class carries a similar share of the loss.} In contrast, the applications that lose F1 gradually rather than in a step, compared between the first and last three weeks after training, lose most of their F1 to client updates, server moves and collateral on CESNET-TLS-Year22, and a smaller share than the steps to unchanged client fingerprints and server networks.
+
+A QUIC connection either opens with a full handshake, in which the server sends its certificate chain, or resumes an
+earlier session, in which it does not. On CESNET-QUICEXT-25, nearly all of the loss in this class falls on full handshakes. Comparing the same applications' full and resumed handshakes, the typical application loses much of its recall on full handshakes and none on resumed ones. Section~\ref{sec:feb17} examines what changed in the full handshakes of the largest group of these applications.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{fig_causes.png}
+\caption{Share of the F1 lost in steps by cause: same client fingerprint and server network, collateral, client or server move, and unexplained. Rows: CESNET-TLS-Year22, CESNET-TLS-Year22 without the steps caused by the measurement artifacts
+(Appendix~\ref{app:measurement}), and CESNET-QUICEXT-25.}
+\label{fig:causes}
+\end{figure}
+
+\subsection{Drift in One Application Can Harm Others}
+
+About a quarter of the loss falls on applications whose own traffic is still recognized (Fig.~\ref{fig:causes}). Their
+recall holds, but other applications' changed flows are now assigned to them, so their precision falls. This is mostly not label-distribution drift: on CESNET-TLS-Year22, changes in volume explain only a small part of this loss, and correcting for the true application mix lifts these applications' precision only slightly. For example, when the traffic of ``docker-registry'' changed (Sec.~\ref{sec:cases}), many of its flows went to ``zotero'', whose step in the
+same week is classed as collateral.
+
+\subsection{Applications on the Same Server Network Jump in the Same Week}
+
+If applications changed independently, their steps would fall in unrelated weeks. On CESNET-TLS-Year22, applications that
+share their main server network have their steps in the same week far more often than when step weeks are permuted across
+applications. On CESNET-QUICEXT-25, the week that holds most steps holds only Google services (Sec.~\ref{sec:finding}); outside that week, too few steps remain to test whether applications on the same network have their steps together.\footnote{Applications on a shared network have their steps in the same week $2.97\times$ as often as expected by chance on CESNET-TLS-Year22.} A server network is a coarse proxy, since large clouds host unrelated tenants, so a shared network does not
+by itself identify a shared server.
+
+\subsection{Example Jump: Google Services Jump with a Change in Server Handshakes}
+\label{sec:feb17}
+
+In the week in which 18 Google applications in CESNET-QUICEXT-25 have their step, the recall of their full handshakes
+falls and stays down, while their resumed handshakes keep their recall. In that week, the handshake flight that Google's
+servers send became shorter by about one datagram and a fraction of one, so the size of its last, partial datagram mostly took values that the model had seen in training only for other Google applications, or not at all. Setting only this size
+back to its value in matched training flows restores most of the lost recall.
+
+The CESNET-QUICEXT-25 traffic itself \cite{mucke2025waiting}, measured without the model, dates the change to a single hour on Monday 17 February 2025 (Fig.~\ref{fig:feb17hourly}).\footnote{We found no public record of this change. Resumed
+handshakes, which carry no certificate, did not change, which is consistent with a change in the certificates sent.} In that hour, the bytes the server sends in the first packets of Google's full handshakes
+fall, and most of the Google-served hostnames we can measure shrink. Over the same days, Google's resumed handshakes,
+Cloudflare's full handshakes, and the bytes the clients send do not change. On another national backbone, in another country \cite{cho2000mawi}, the full handshakes of the servers we identify as Google's do not change through 21 February.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{fig_feb17_hourly.png}
+\caption{Hourly median bytes the server sends in the first 10 packets, 12--22 February 2025. Google's full handshakes drop
+by about 800~B at the dashed line (17 February, 09:00 UTC) and stay lower; Google's resumed handshakes and Cloudflare's full
+handshakes stay level.}
+\label{fig:feb17hourly}
+\end{figure}
+
+If the change in the server's handshakes caused the step, recall should fall only where the handshakes changed. Within
+``google-ads'', which reaches several hostnames of which only some changed in that hour, this holds: its recall falls sharply
+on the hostnames that changed and holds on those that did not.
+
+\subsection{Case Studies of Individual Jumps}
+\label{sec:cases}
+
+Per-application case studies, each claim re-derived from the raw data by separate code, show both kinds of change
+(Fig.~\ref{fig:cases}). ``firefox-settings'' changes servers: within a few weeks, its flows move from one server network to
+another. In the week when both networks serve it, its flows to the old network are still recognized and those to the new
+one are not, and its largest client fingerprints, recognized before, fail after, so the step follows the server.
+``docker-registry'' keeps its server network, hostname, and clients, yet its recall collapses within days, even for clients
+seen both before and after. Its client packet sizes are unchanged, but its server packets change: the first one shrinks to a small fraction of its size (Fig.~\ref{fig:cases}, bottom). The loss follows this change in the server's first reply: in the week of the step, flows that still carry the old reply are recognized, and flows with the new one are not.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{fig_cases.png}
+\caption{Top: weekly F1 of two applications, each on two subsets of its flows. Left: ``firefox-settings'' on flows to Amazon's
+network (AS16509) and on flows to other networks. Right: ``docker-registry'' on flows with its two server packet-size profiles:
+profile 1, whose first server packet is at least 1,000~B, and profile 2, whose first server packet is smaller. Black line: F1 on all of the application's flows. In each, F1 stays high on one
+subset and is near zero on the other. Bottom:
+median size of ``docker-registry'''s $k$-th client packet and $k$-th server packet, before and after its step; the client
+packets are unchanged, while the first server packet shrinks.}
+\label{fig:cases}
+\end{figure}
+
+We validated further cases the same way (Appendix~\ref{app:cases}). ``chrome-remotedesktop'' and ``adobe-updater'' change with the same client fingerprints and server networks, and ``xiaomi-tracking'' moves to a new server network; ``nvidiagfe-services'', in contrast, loses precision only for a few weeks, while ``outlook'''s flows are assigned to it.
+
+\subsection{Data-Collection Changes Differ from Jumps}
+
+Changes in how the data is collected differ from these jumps: they change the inputs of every application on the affected links at once. An update of the flow exporter before the training week of CESNET-TLS-Year22 \cite{hynek2024cesnet} lowered the F1 of nearly every application in one week, so we use only traffic from after it. Two later measurement artifacts in the dataset each cause a cluster of steps in one week, and we set those steps apart (Table~\ref{tab:anatomy}, Fig.~\ref{fig:causes}). A scan of every week for changes in fields that depend on the capture rather than on the applications finds no other cluster of steps, in either dataset, that coincides with such a change (Appendix~\ref{app:measurement}).

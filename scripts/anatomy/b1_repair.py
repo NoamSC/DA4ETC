@@ -213,6 +213,9 @@ def schedule(name, n, fwd):
     if name == 'causal':                         # p16 trigger: conf drop above the largest pre-deployment drop
         return [fwd[0]] + [w for w in json.load(open(f'{B}/paper/p16_detector.json'))['quic']['trigger']['fired']
                            if w not in (fwd[0], fwd[-1])]
+    if name.startswith('p26'):                   # same causal rule on a stronger weekly score (p26energy/cred/ks; N32)
+        return [fwd[0]] + [w for w in json.load(open(f'{B}/paper/p26_detector_baselines.json'))['quic']['weekly'][name[3:]]
+                           ['trigger']['fired'] if w not in (fwd[0], fwd[-1])]
     wd = json.load(open(f'{B}/paper/p16_detector.json'))['quic']['when']
     assert wd['weeks'] == fwd
     tv, ns = dict(zip(fwd, wd['tv' if name != 'conf' else 'conf_drop'])), dict(zip(fwd, wd['n_steps']))
@@ -498,7 +501,7 @@ if __name__ == '__main__':
     ap.add_argument('--tag', default='', help='output-file suffix for variants')
     ap.add_argument('--lr', type=float, default=None, help='override learning rate')
     ap.add_argument('--stop_after', type=int, default=None, help='end after N epochs, schedule unchanged (controls)')
-    ap.add_argument('--schedule', choices=['even', 'tv', 'conf', 'oracle', 'weekly', 'causal', 'random'])
+    ap.add_argument('--schedule', choices=['even', 'tv', 'conf', 'oracle', 'weekly', 'causal', 'random', 'p26energy', 'p26cred', 'p26ks'])
     ap.add_argument('--draw', type=int, default=0, help='--schedule random: draw index')
     ap.add_argument('--n_rec', type=int, default=8)
     ap.add_argument('--sched_summary', action='store_true', help='collect the --schedule runs -> repair/schedules_summary.json')

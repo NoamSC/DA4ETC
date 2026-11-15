@@ -2,8 +2,8 @@
 
 status: RUNNING
 session_id: bceca310-2dfb-5faa-b359-ed30cc05abff   (local Claude Code session UUID; CCR id session_015L9noHjr4Apw1ARNEvYDDi)
-last_heartbeat: 2026-11-14T21:54:26Z
-current_step: 14 Nov: section-by-section review on https://claude.ai/artifact/QgiFftiHVvENeiB6XgqWZZ; Secs 1-4 in paper; Sec. 5 in review (see last CHECKPOINT log line).
+last_heartbeat: 2026-11-15T17:08:55Z
+current_step: 15 Nov afternoon: local paper/ is the source of truth again; approved edits applied; author reviewing E-* edits and Secs 6-12 on the page.
 
 Deadlines: register title + abstract Tue 10 Nov 2026, submit Tue 17 Nov 2026 (23:59 AoE). 13 pages + unlimited refs/appendix.
 Brief (frozen, never edited): docs/IMC27_TASK.md. Numbers: docs/NUMBERS.md. Repo map: docs/REPO_MAP.md.
@@ -117,10 +117,257 @@ EXPERIMENTS / NUMBERS:
    This file changes every turn: commit it only at milestones.
 
 ## TODO (day by day; [x] done, [ ] open)
+SOURCE OF TRUTH (15 Nov afternoon, author): local paper/ again (Overleaf was not edited). APPLIED to paper/ (backups
+archive/paper/*.2026-11-15_before_approved_edits.*): N28 edits A-1..A-5 (A-2 author wording, A-4 option a), B-1 (author wording,
+54--88%), B-2..B-11 (B-7 as proposed), C-1..C-6, D-1..D-4; week-50 exclusion (abstract 53--85%, co-jump 2.97x, "about half",
+"artifacts", new Sec. 4 table); Sec. 5.1 header + server-size sentence/footnote; new_refs.bib (39 verified) + allix2016androzoo
+merged into refs_downloaded.bib (rescorla2026ech fixed); redrawn figures copied to paper/figs. Compile: 20 pp, 0 errors, 0 undefined
+cites; undefined refs = appendix labels not yet in paper + old NDSS tab:features. Abstract is 209 words (> 200): the 197-word
+consolidated version (ABS row on the page) awaits the author's OK. D-1 points to sec:feb17 and pairs with F-4 (not yet reviewed).
+
+REVIEW PAGE CLEANED (v98, author): shows only pending items. Open items from results/reports/workbench/todo.py (T-1 B-7 wording,
+T-2 Sec. 5.1 header, T-3 Sec. 3 "Japanese", T-4 S6E-7b pending the DANN control); edit lists (N28, N34, later N36) hide decided
+items; drafts 03-07 no longer shown (in paper / reviewed as edit lists); Night findings removed from the page (reports stay in
+night/). Decisions export: results/reports/workbench/decisions.json (refresh from the page db before each rebuild).
+ABS (197 words), B2 (N21 wording) and S6E-4b APPLIED 15 Nov late afternoon. Sec. 7 minimal-edit list being built (N36).
+S6E batch APPLIED and verified (V3_apply_S6E.md; LAME/SAR/SHOT refs added and verified: boudiaf2022lame, niu2023sar, liang2020shot; compile 0 errors): 18 approved edits in F - experimental_results.tex, old "Experimental Results"
+heading + sec:results label removed; S6E-4/7 declined (S6E-4b pending; TLS DANN lambda-0 control running for S6E-7b). Open: \needcite
+for LAME/SAR/SHOT (refs being verified/added), undefined refs until Sec. 7 lands (sec:results x6, tab:maint x5, sec:res_maint,
+app:neverchanged); S6E-14's "this rule" needs S6E-4b.
+E/F batch APPLIED and verified (V2_apply_EF.md): E-1..E-6 (E-5 simpler, E-6 shorter, week-50 reruns of p21/p22 after fixing their
+EXCL_W50 handling, jobs 1210573/4), F-1..F-5, F-8..F-15, F-17 quoting in Sec. 5 (11 names); F-6, F-7, F-16, F-18 declined. Quoting
+not done (tool permission denied) in old "D - MEDIC.tex" (7) and drafts/11_appendix.tex (21). Open: 88% wording (B-7 vs B-1), Sec. 5.1
+header (48% is not "most"), Sec. 3 still says "Japanese" (F-4 note), ABS 197-word version, P7/B2 proposals, S6.H0 header candidates.
+
+AUTHOR DECISIONS 15 Nov morning: (1) 88% stays an upper bound; Sec. 7 reframed as a budget curve with how to invest each budget
+(M1 agent). (2) Week 50 excluded: default flipped, table + 4 figures regenerated. (3) Novelty rewordings staged for approval (M1).
+(4) the 50 edits to approved text: wait for the author. (5) Sec. 5.1 rename approved. Overleaf edits for (2) and (5):
+results/reports/workbench/night/APPROVED_15Nov_for_overleaf.md.
+Review page v90: every paragraph slot and every proposed edit has Approve / Decline / note controls, a sticky summary with filters, and Copy decisions; decisions are saved to the page's database (collection "decisions", owner-only writes) for Claude to read with ArtifactData list.
+
+NIGHT RUN CLOSED 15 Nov 13:15 UTC: all tasks N1-N33 done except N12 (stopped QUIC from-scratch agent; its jobs finished, outputs
+uncollected; waits for the author). Hourly heartbeat disabled 10:42 UTC; no SLURM jobs left. Morning deliverable = review page v91
+(Night findings at the top; Approve/Decline controls saving to the page db "decisions"). Overleaf edits already approved:
+results/reports/workbench/night/APPROVED_15Nov_for_overleaf.md. Nothing committed to git since the 14 Nov commit.
+
+MORNING BRIEF (night run 15 Nov; what the author should know, newest last; the orchestrator appends here)
+- Fail-safe wake-ups: hourly heartbeat (DISABLED at 10:42 UTC, all work done) + one-shots after each credit reset
+  (03:15, 08:15, 13:15 UTC). The 13:15 one disables the hourly task; if it does not, disable it by hand.
+- Overleaf is the source of truth since 15 Nov; nothing tonight edits paper/. Baseline: results/reports/overleaf/baseline/.
+- Repo tidy (N14) runs tonight: only clear clutter moves to archive/ (logged in archive/MOVES.tsv); nothing deleted.
+- Reviewer simulation (N10, night/N10_reviewers.md) top items: (1) Sec. 5 class "no client or server change" is a residual that
+  contains server-side changes (docker, Google) -- consider renaming; (2) Fig. 1 (approved, in paper) shows openx, which is not
+  degraded on the final QUIC model -- N15 redraws it, you re-upload; (3) no Ethics appendix; "first method without SNI labels"
+  overclaims (lab emulated with SNI-labeled flows) -- N16 drafts both; (4-6) experiments launched as N17-N19.
+- Sec. 6-7 fact-check (N2): S6-3 week-1 DANN control is archived/accuracy-based (cut); S6-1 validity wording lets Proteus count as
+  matched; QUIC full-pool from-scratch 0.817 is one seed (seeds 1-2 running), small-budget from-scratch on QUIC lands at 0.46-0.53,
+  BELOW no update (0.655) -- supports the "fewer labels -> fine-tune" ablation; detector trigger fires 4x but records 5 weeks; TLS
+  "never fires" is due to one early week; detector schedules and realism checks use the last-layer head. Decision for you: S7-2
+  says "no detector", but the QUIC trigger helps and the abstract says "no signal for when to retrain".
+- Sec. 8-10 + appendix fact-check (N3): opera-weather filed as artifact (wrong; A7b); eset-edtd entry should state rebuilt
+  histograms restore recall; adobe-updater should lead with the 82-B packet-4 change; S8-2 AND paper Sec. 3 (approved, line ~15)
+  point to a MAWI check in Sec. 5 that was removed with S5-9 -> fix in Overleaf; S8-4 instability only at the full pool; S9-2 clause
+  is wrong about LEAF; S10-1 overclaims shared infrastructure as the cause; N3 recommends S10-2b; the QUIC from-scratch 0.817 was
+  scored on old rows (static 0.481 there vs 0.655) -> must be rescored; add a limitation that MEDIC's configuration was chosen on
+  the reported weeks.
+- The S7-F2 subagent (QUIC from-scratch points) was stopped (reported as stopped by you); I did not relaunch it. Say if you want
+  it rerun; the 0.817 point needs rescoring on the right rows either way.
+- Secs 1-5 fact-check (N1, approved text in your Overleaf; ~40 findings in night/N1_factcheck_s1-5.md). Top: Background
+  misstates three cited works (Malekghaini 33-41% is two parts of one model, full model 36-41%; Hynek's certificate change is in
+  CESNET-QUIC22, not Year22; cesnetdrift2025: 83 of 159 classes drift = a majority, not a minority); S5-5's "across the year" QUIC
+  co-jump claim fails without 2025-W08 (1.50x, p 0.53); the QUIC "same clients and servers" share is almost all the Google event;
+  Sec. 3's MAWI pointer is dangling; Sec. 5.6 never describes the 22 June artifact that tables/figures remove; intro "first"
+  claims and "each in its own week", abstract "full year"/"masquerading" for QUIC. No stale QUIC numbers in the prose.
+- Stale-model audit (N9): QUIC case studies rerun on the final model (NUMBERS A7d). google-ads becomes COLLATERAL there
+  (precision share 0.64), not "same clients and servers"; S5-8 (approved) uses google-ads' per-hostname recall from QS2 A3, which
+  is on the final model and still holds, but check the wording if google-ads is called a jumper. Fig. 1 replacement for openx:
+  uber (2025-W14) or usercentrics (W20) (N15 redraws). Robustness table: last QUIC row should read 81-88% for the cutoff sweep.
+- Sec. 6 rewritten (N4): S6-3's old week-1 DANN control removed; S6-1 validity rule tightened (start from the static model and
+  add no labeled training, else a matched control); UniAlign is the flagged TLS method with a matched control. N4 recommends
+  dropping S6-6 (repeats S7-1 / background / S7-11): your call.
+- Fig. 1 redrawn (N15): openx replaced by uber (gated step 2025-W14, 0.62 -> 0.26); the approved caption still fits; all eight
+  shown apps verified as gated steps (none a 22 June artifact step). Upload figs/anatomy/paper/fig_jumps.png to Overleaf (figs/).
+- Repo tidy (N14): 23 moves to archive/ (root normalization_stats.npz duplicate of the dataset copy, stale .pyc, notebook
+  checkpoints, empty source/, results/reports/paper_digest, quic25/, quic25.zip); nothing deleted; no dangling references.
+  Left in place (still referenced): skeleton_acmart/, submission_kit/, smoke_tf/, figs_repro/, logs/. Your call: rmdir the
+  empty notebooks/ and training/domain_adaptation_methods/ (archive already has same-named dirs).
+- Sec. 7 rewritten (N5) with N2's fixes: QUIC from-scratch full pool = 0.817 on one seed (\missing until seeds 1-2; also the
+  old-rows question from N3); "fewer labels" now states that from scratch on few labels falls far below the static model on
+  CESNET-QUICEXT-25 (0.46-0.53 vs 0.655, 3-seed files; \missing until in NUMBERS); last-layer head named where used; "no detector"
+  -> "no detector of which applications to record". Note for you: on CESNET-QUICEXT-25 fine-tuning beats from scratch at every
+  budget where both ran, which sits awkwardly with option (b) (from scratch on both).
+- Secs 8, 10, appendix rewritten (N6) with N3's fixes; new proposed limitation S8-5 (MEDIC's configuration chosen on the reported
+  weeks). Decisions for you: keep eset-edtd as one sentence in the measurement appendix and cut opera-weather (N6 recommends);
+  S10-2b over S10-2 (N3 and N6 both recommend). Open number: step count for the "exposure below 0.10" row is still "--".
+- Literature (N7): 35 verified new references (drafts/new_refs.bib), Sec. 9 rewritten into 7 blocks. Must-cites: the ECH RFC
+  (rescorla2026ech) and an IMC'26 study of deployed ECH (mucke2026discovering), also for the Intro (needs your OK, approved text);
+  azizi2026maintaining is the closest work to MEDIC (uniform sampling beats detector-chosen labels) -- check our novelty claims
+  against it; chow2023drift (causes of malware drift), arp2022dos (time-order pitfalls), kolcun2021revisiting (IoT decay).
+  Your call: keep or drop 6 arXiv-only works.
+- Mandatory appendices (N16): IMC 2027 requires sections titled exactly "Ethics", "Open Science", "Generative AI" (no page limit;
+  AI-written sentences need footnotes; prior reviews go on the HotCRP form only, as anonymized bullets). Draft in
+  drafts/12_mandatory_appendices.tex. 13 sites over-position MEDIC (exact rewordings in night/N16_appendices.md): 4 in approved
+  Intro/Background, 1 in the abstract; use "emulation" not "simulation"; "a few flows" is wrong for the ~196k/week headline.
+  Needed from you: release trained weights?; IRB status; artifact URL (old anonymous repo still has NDSS code); code license and
+  total compute; is the AI-disclosure model list complete (tonight used Opus 5.5); full NDSS reviews for the prior-review bullets.
+- Figures (N20): 12 PNGs redrawn in figs/anatomy/paper (data unchanged): training week removed from titles, x-axis titles added,
+  clipped/overlapping legends fixed (causes, week10, june22, adaptation, detector). Only caption change: fig_week10 (text in
+  night/N20_figures.md). UPLOAD TO OVERLEAF (approved sections use them): fig_jumps, fig_examples, fig_stepmap, fig_decomp,
+  fig_causes. Your call: line styles for retraining/DANN differ between fig_maintenance and fig_repair; fig_cases text 8 pt and
+  fig_medic 6-7 pt (small).
+- 01:00-02:20 UTC a usage limit stopped N8, N17, N18, N19, N21 mid-task; all five resumed at 02:43 (their SLURM jobs kept
+  running). p17 (job 1202535) wrote the TLS part at 23:19 and is near its 6 h limit on the QUIC part; N11 launched to analyze TLS
+  now and rerun QUIC safely if the job dies.
+- 03:15 UTC reset check: no further interruptions; all open tasks have live agents (N11, N17, N19, N22, N24, N25, N26) and SLURM jobs running. p17 job 1202535 hit its 6 h limit (TIMEOUT) on the QUIC part as expected; N11 owns the rerun.
+- Fixed-client panel (N18) CONFIRMS steps are application changes, not user churn: on clients seen before and after each step,
+  51% of degraded apps step (55% on all flows, 54% at matched size; shuffled 8-9%), same weeks, per-app drop r 0.96 (NUMBERS A1p).
+  Candidate one-sentence robustness line for Sec. 4.3 (approved) or the appendix. Caveat: the 1% busiest source addresses (likely
+  NAT) carry 73% of flows; without them it still holds (44% vs 48%) on 14-16% of flows.
+- NOVELTY (N21, important; approved Intro/Background in your Overleaf; exact rewordings in night/N21_novelty.md):
+  (1) "first per-application anatomy": holds only with qualification -- luxemburk2023encrypted (TMA'23, already cited) traced a
+  one-week Google-services drop on QUIC to a certificate change; this also contradicts the Background sentence that why apps change
+  "has not been measured". New: year-long, every-application step-vs-ramp test on two protocols. (2) "first year-long comparison of
+  unsupervised adaptation": with qualification (chen2025drift 10 months, one method; Proteus 270-day Tor; two unpublished GitHub
+  drafts on CESNET reach Sec. 6's message). (3) MEDIC "first ... without SNI labels": DOES NOT HOLD (label-free methods claim it;
+  fingerprinting has long retrained on self-recorded traffic; azizi2026maintaining retrains weekly on lab-testbed labels for two
+  years). New: lab recordings tested against a year of backbone traffic. Decide: drop "first" or qualify; cite the drafts?; 4 bib entries.
+- Citations (N8; 106 entries incl. new_refs.bib): all real, no duplicates. WRONG claims: Background says Year22 drift came from a
+  certificate change (it is CESNET-QUIC22); "drift concentrates in a minority of applications" contradicts cesnetdrift2025 (83 of 159);
+  old related work says HOLMES detects per-website drift and refreshes models (it does neither). 9 weak claims, incl. S5-7's
+  mucke2025waiting cite reading as the source of the 17 Feb dating (it is our measurement on their data: reword "In the
+  CESNET-QUICEXT-25 traffic \cite{...}, measured without the model, ..."). Metadata: 4 missing DOIs; he2024dream -> CCS'25;
+  kolcun2021revisiting -> TMA'21; rescorla2026ech author field. Merge new_refs.bib into the bibliography (34 draft cites need it).
+- Anatomy robustness (N23, NUMBERS A1r): "and stay there" holds (no step app returns within 0.05 of its pre-step F1; 3 of 68 TLS
+  recover half); steps beat a ramp null (false steps 6-10% / 6-8% vs observed 56% / 85%, p 0.002); weighting weeks by binomial
+  noise moves the shares by 2-3 points. No text change needed; usable as one appendix sentence.
+- DECISION NEEDED (N22 collection scan): known TLS collection changes all re-found (weeks 3, 10-12, 25-26; March had three: histograms
+  9 Mar, JA3 empty 25 Feb-11 Mar, flow-end reasons zero until 15 Mar, which affects only the week-1 source panels); 13 May and 11 Apr
+  are partial (IPv6 share halves), not global. NEW: TLS week 50 (after a 12-13 Dec data gap): IPv6 share 0.047 -> 0.004, Meta traffic
+  0.14x, Twitter 0.05x; 7 step apps fall there (accuweather, facebook-graph, github, instagram, opera-autoupdate, seznam-search,
+  whatsapp; 7 vs 1.5 expected, p 0.0006). Without week 50 the corrected TLS step share is 53% [38, 65] (was 56%), 64% of lost F1
+  (was 66%); abstract range would be 53-85%. Other TLS steps are not on flagged weeks (5 of 68 vs 4.3, p 0.43); QUIC's 17 Feb event
+  moves no exporter field. N27 is checking whether week 50 is collection or real, and recomputing every TLS headline both ways.
+- Cause categories (N11, NUMBERS A2x, exploratory but pre-registered): inside Sec. 5's "same clients and servers" class the
+  SERVER's packet sizes move in 18 of 23 TLS apps (dev 10/12, confirm 8/11) and 15 of 15 QUIC apps, vs 16-17% / 6-9% at placebo
+  weeks; 6 of 25 TLS apps move to a new /24 inside the same ASN. Did not replicate: "only the server changed", the within-app
+  hostname control, a finer typology. Reviewer claim checked: by lost F1 the class is 41.5% vs collateral 40% on TLS (a tie that
+  flips between halves), 50% vs 33% on QUIC. The approved header "Most Steps Occur Without a Client or Server Change" is not a count
+  (25 of 68 TLS step apps); N11 proposes "Most Lost F1 Keeps the Same Client Fingerprints and Server Networks" + one sentence that
+  the server's packet sizes move in most of these steps (exact text in night/N11_alt_causes.md). Your call (Sec. 5 is in Overleaf).
+- IMPORTANT, MEDIC headline (N24 lab cost model, NUMBERS R7): five flows per app per week IS a realistic lab (74% of sessions are one
+  client, one network, one day; ~15-39 device-hours/week for all TLS apps). The 88% budget is NOT: it labels 71% of the recording
+  pool; 99% of its sessions are widened to any client, 56% come back empty, ~1.7 non-empty sessions per app each spanning ~317
+  clients: ~3.3k-7.6k device-hours/week and a 7.1M-row bank. So "MEDIC closes up to 88%" (abstract, intro, approved) is an upper
+  bound of label volume, not a lab protocol. Options: state 88% as an upper bound and headline the realistic budget (about half the
+  gap at five flows/app with fine-tuning), or define MEDIC by budget (fine-tune at realistic budgets). This also bears on your
+  option (b) for Sec. 7. fig_medic "a few flows each" and draft S7-6 wording do not describe the 88% budget (fixes in the report).
+  fig_repair redrawn: reference lines named per panel; QUIC from-scratch small budgets added (they sit below no update).
+- Padding robustness (N26, NUMBERS A3d): both static models break on small server-size changes (+64 B costs 0.15-0.31 macro-F1;
+  +144 B 0.28-0.65) and lean on server sizes (client-side changes cost 2-3x less); a synthetic -144 B reproduces the Google event
+  (17 of 18 apps lose >= 0.10 recall). But fragility does NOT predict which apps later step (AUC 0.56 / 0.47). Your call: add an
+  evasion clause (deliberate padding breaks the model) to Limitations or the Ethics appendix.
+- Client-disjoint MEDIC (N17, NUMBERS R8): scoring only clients never recorded costs the realistic budget 5 points (fine-tune at
+  ~900 labels/week: 49.8% vs 54.8% of the gap; CI -6.4 to -4.3) -- the emulation's optimism, now measured, for Sec. 7.3 / Limitations.
+  The 88% configuration shows none (86.9% vs 87.1%) only because its sessions already cover 45k of 60k clients a week (see N24).
+  Note: no MEDIC checkpoints were stored, so N17 retrained everything (~109 GPU-h).
+- START HERE in the morning: night/N28_approved_text_edits.md = one list of 50 proposed edits to your approved abstract + Secs 1-5
+  (10 must-fix, 29 should, 11 optional), each quoting your sentence verbatim with the replacement and its source. Must-fix: MEDIC
+  "first"; three Background misstatements + the "not measured" sentence; dangling MAWI pointer; QUIC fingerprint reason; QUIC
+  co-jump claim; 17 Feb citation wording; the 22 June artifact never introduced in Sec. 5.6. The two abstract variants for the 88%
+  issue are 209 / 202 words -- over your 200-word limit, trim before accepting. Six edits have week-50 kept/removed versions.
+- WEEK 50 (N27, NUMBERS A9c): a data-collection change, undocumented except the 12-13 Dec outage (Twitter, GitHub, Opera at zero and
+  Akamai -90% on 9-15 Dec; IPv6 and Meta stay low from 14 Dec). 6 of the 7 step apps there have a collection mechanism (Meta apps
+  lose their own flows while false positives remain; seznam-search loses IPv6; opera-autoupdate gets changed eset-edtd flows;
+  github's link outage); accuweather unexplained. Recommended: exclude those 6 like the 22 June steps. Then: step share 53% [38,66],
+  lost F1 64%, causes 48/23/19, co-jump 2.97x (p 0.0004); abstract "53--85%"; Sec. 4 table regenerated; "at least half across
+  cutoffs" fails at 0.10 (48%). Keeping them conflicts with Sec. 5's claim that volume explains little of the collateral loss.
+  Ready to switch (N30): variants tabp_paper_tables_no_w50.tex and fig_{causes,stepmap,steps,stepweeks}_no_w50.png sit next to
+  the current files (defaults unchanged, verified identical); to adopt, set EXCL_W50_DEFAULT = True in scripts/anatomy/anat_common.py
+  and rerun p12 + p10 (command in night/N30_no_w50_variants.md). fig_examples, fig_decomp, fig_jumps are unaffected.
+- More adaptation baselines (N25, NUMBERS A5e) CONFIRM Sec. 6: LAME, SAR and SHOT (methods built to avoid harming unchanged
+  classes, or source-free) never beat the static model in any week on CESNET-QUICEXT-25 (LAME 0.619, SAR 0.597, SHOT collapses to
+  0.230 vs static 0.655), and on CESNET-TLS-Year22 they sit just below static; all hurt never-changed apps. Your call: add the three
+  to the adaptation figure (11 methods) or one S6-5 sentence (both texts in the report); 3 new bib keys.
+- 04:45-07:40 UTC a second usage limit stopped N19, N29, N31, N32; all resumed at 07:43. The two QUIC from-scratch full-pool
+  seed jobs of the stopped S7-F2 agent (qscr_Kmax_s1/s2) have finished; nobody has collected them (needs your go, see N12).
+- Weak labels (N19, NUMBERS R9): the ECH premise "operators have no labels" is too strong. A destination-IP map learned in the
+  training week stays precise (0.98) but covers 59% of TLS traffic and loses apps over time (172 -> 147 of 180); on QUIC only 24 of
+  50 apps get a label. Retraining weekly on IP labels closes 63% of the TLS gap vs MEDIC 88% at matched labels (DANN ~0); MEDIC's lead
+  grows to +0.11 by year end, and IP labels vanish for a third of server-class step apps -- exactly when they are needed. Decide:
+  soften the ECH premise (text in night/N19_weak_labels.md; Background B4 and Intro are approved) and whether the IP baseline goes in
+  the repair figure or the appendix.
+- Drafts updated with tonight's results (N29; unapproved Secs 6, 7, 8, appendix): S6-5 + footnote on LAME/SAR/SHOT (bib keys still
+  \needcite); Sec. 7 calls the 88% budget an upper bound of label volume next to the five-flow result, adds client-disjoint scoring
+  (S7-11), what each budget asks of a lab (S7-11b), and the weak-label ablation (S7-13); Sec. 8 adds client overlap / widened
+  sessions and fragility to server packet sizes (S8-6); the appendix gains robustness rows (fixed clients, without week 50), short
+  paragraphs (panel, ramp null, no reversion, week 50) and a lab-cost table. Not added (your call): evasion clause, ECH-premise
+  softening, figure label edits.
+- STRONG RESULT for Sec. 5 (N31, NUMBERS A2s): in 21 of 24 testable CESNET-TLS-Year22 "same clients and servers" steps the SERVER's
+  packet sizes account for the loss (dev 12/13, confirm 9/11): swapping in post-step server sizes reproduces 91% of the loss, all
+  other inputs together 8%; client sizes, order, timing ~0. With N11 this supports renaming the class (server-side change on the
+  same server network) -- a candidate sentence for Sec. 5.1 (approved, Overleaf). CAUTION: docker-registry is an exception (packet
+  order and flow statistics also change), so the approved S5-10 sentence "This change in the server's first reply accounts for the
+  loss" overclaims slightly for it; consider "coincides with the loss" or keep the same-week split wording only.
+- PAGE BUDGET (N13): the full draft with tonight's Secs 6-10 + appendices compiles (0 errors, 0 undefined refs/cites) to 23 pages;
+  the body ends on p.14, about 0.4 page OVER the 13-page limit (it was exactly at the limit before tonight's additions). 7 \missing
+  and 1 \needcite left. PDF: scratchpad fulldraft_night/main.pdf. Cutting candidates: S6-6, S7-8b, detector/realism to appendix (N10 c10).
+- Review page v87 (https://claude.ai/artifact/QgiFftiHVvENeiB6XgqWZZ): "Night findings (15 Nov)" at the top = this brief, the 50
+  proposed edits to approved text (current vs proposed, severity), and every night report expandable.
+- PAGE BUDGET FIXED (N33): the full draft's body now ends on p.13 with ~0.26 page free (23 pp total, 0 errors, no number lost);
+  only unapproved drafts were tightened: S6-6 cut; LAME/SAR/SHOT footnote, detector details (new App. E), weak-label numbers
+  (App. H) and the retraining-instability limitation (App. I) moved to the appendix; S7-8a/b/c merged into one paragraph; S8-1
+  merged into S7-11. NOTE: N33 removed S10-2 so only S10-2b compiles -- S10-2 vs S10-2b is still YOUR choice; S10-2 is archived in
+  archive/results/reports/workbench/drafts/10_conclusion.removed_blocks.tex and can be restored. Spare room options: fig_detector
+  to the appendix frees ~0.4 page more. PDF: scratchpad fulldraft_n33/main.pdf.
+- Stronger detectors (N32, NUMBERS D4): energy score, conformal credibility and per-app packet-size KS are no more precise than the
+  confidence drop and none flags an app before its step (lag 0). On TLS the new triggers fire, but in the 22 June artifact and the
+  December collection weeks, and recording then scores below a fixed calendar (0.733 vs 0.741); on QUIC energy repeats the
+  confidence trigger. So Sec. 7.2's conclusions stand; one sentence + 2 bib entries (energy score, Transcend) if you want it.
+- Bookkeeping: REPO_MAP has a "Night run 15 Nov" table of every new script/output. Script-number clashes (p21, p22, p23 each used
+  twice by parallel agents) are listed there; rename later if you like. Nothing was committed to git tonight.
+NIGHT RUN 15 Nov (user: 14 h unattended; I orchestrate, subagents do the work). Rules for every agent: never edit paper/ (Overleaf is
+the source of truth; baseline results/reports/overleaf/baseline/); proposals go into results/reports/workbench/drafts/ (unapproved
+blocks only; approved blocks get a note, not a rewrite) and findings into results/reports/workbench/night/<task>.md; numbers only
+from NUMBERS.md or a new script (one script -> one output); SLURM for anything long; never delete (archive/); agents do not edit
+STATUS/NUMBERS/REPO_MAP (the orchestrator merges). Morning deliverable: a "Night findings" section on the review page.
+- [x] N1 fact-check Secs 1-5 as in paper/ vs NUMBERS + sources (night/N1_factcheck_s1-5.md) -- done: night/N1_factcheck_s1-5.md (~40 findings)
+- [x] N2 fact-check Secs 6-7 drafts (night/N2_factcheck_s6-7.md) -- done: night/N2_factcheck_s6-7.md
+- [x] N3 fact-check Secs 8-10 + appendix drafts (night/N3_factcheck_s8-10_app.md) -- done: night/N3_factcheck_s8-10_app.md; N6 style pass launched
+- [x] N4 style pass (user's 14-15 Nov rules) on Sec. 6 + Sec. 8 drafts -- Sec. 6 done (6 blocks; night/N4_style.md); Sec. 8 handed to N6
+- [x] N5 style pass on Sec. 7 draft (restructured 15 Nov) -- done (night/N5_style.md)
+- [x] N6 style pass on Sec. 10 + appendix drafts -- done (night/N6_style.md); sec:realism label added to Sec. 7
+- [x] N7 literature: more related work, verified bib entries, Sec. 9 proposals (drafts/09_related.tex, drafts/new_refs.bib) -- done: 35 refs in drafts/new_refs.bib, Sec. 9 rewritten (7 blocks), night/N7_literature.md; new refs to be verified by N8b
+- [x] N8 citation audit: every \cite supports its claim; bib entries real (verify-citations skill) (night/N8_citations.md) -- done: 106 entries (night/N8_citations.md)
+- [x] N9 stale-model audit: numbers or cases still from the old QUIC model (source_2024-W41) anywhere in drafts/NUMBERS; refresh with source_final -- done: night/N9_stale_quic.md; NUMBERS A7d
+- [x] N10 reviewer simulation / ideation: weaknesses + validating experiments (night/N10_reviewers.md) -> wave 2 tasks -- done: night/N10_reviewers.md; wave 2 = N15-N19
+- [x] N11 p17 alternative-cause analysis (job 1202535) -> NUMBERS A2x proposal + Sec. 5 impact (when it lands) -- done (NUMBERS A2x, night/N11_alt_causes.md); p17 QUIC rerun 1205519 (134 s after a threading fix)
+- [ ] N12 S7-F2 QUIC from-scratch points (agent running; jobs qscr_Kmax_s1/s2) -- AGENT STOPPED (reported as stopped by the user); not relaunched; its qscr jobs may have finished; decide in the morning
+- [x] N28 consolidated proposed edits to the approved text (abstract, Secs 1-5) for the author to accept in Overleaf -- done: 50 edits (night/N28_approved_text_edits.md)
+- [x] N29 fold tonight's results into the unapproved drafts (Secs 6-10, appendix) once N19/N25/N27 land -- done (night/N29_fold.md)
+- [x] N30 week-50-excluded variants of the Sec. 4 table and the affected figures (suffix _no_w50; current files untouched) -- done (night/N30_no_w50_variants.md)
+- [x] N31 input-swap test on TLS same-clients-and-servers steps (generalize p18; N10 a5) -- done (NUMBERS A2s)
+- [x] N32 stronger label-free detectors (energy, input KS/MMD, conformal) under p16's protocol (N10 b8) -- done (NUMBERS D4)
+- [x] N33 fit the full draft into 13 pages by tightening only the unapproved drafts (moves to appendix preferred) -- done: body ends p.13 with ~0.26 page free (night/N33_page_budget.md)
+- [x] N13 morning: render Night findings on the review page; full-draft compile + page count -- done: page v87 has "Night findings (15 Nov)" at the top; night/N13_morning.md
+- [x] N15 Fig. 1 (fig_jumps): replace openx (not degraded on source_final); redraw figs/anatomy/paper only -- done: openx -> uber (2025-W14); NUMBERS A4 updated; p4 asserts gated steps
+- [x] N16 mandatory appendices (Ethics, Open Science, GenAI) + MEDIC over-positioning rewordings (drafts/12_mandatory_appendices.tex) -- done: drafts/12_mandatory_appendices.tex (on the review page), night/N16_appendices.md
+- [x] N17 client-disjoint MEDIC evaluation (TLS, rescoring) -- done (NUMBERS R8; ~109 GPU-h, retrained since no checkpoints)
+- [x] N18 fixed-client-panel anatomy (TLS, population churn) -- done: confirms (NUMBERS A1p, night/N18_panel.md)
+- [x] N19 destination-prefix weak-label baseline (label-free alternative after ECH) -- done (NUMBERS R9)
+- [x] N8b verify the 35 new refs from N7 (exist, metadata, claim support) after N8 finishes -- covered by N8 (all 39 new_refs entries audited)
+- [x] N21 novelty-claims audit (the three "first" contributions vs literature) -- done (night/N21_novelty.md)
+- [x] N22 label-free collection-change scan per week (both datasets) vs step weeks (N10 a3/d4) -- done (night/N22_collection_scan.md); week 50 found -> N27
+- [x] N23 reversion rate + ramp-null / heteroscedastic step-vs-ramp robustness (N10 a4/a7) -- done: both hold (NUMBERS A1r)
+- [x] N27 week-50 sensitivity: collection change or real? + all TLS headline numbers without week-50 steps -- done (NUMBERS A9c)
+- [x] N24 lab cost model (labels -> sessions, device-hours, bank) + fig_repair reference-line labels (N10 b9/c4/c7) -- done (NUMBERS R7, night/N24_lab_cost.md); fig_repair redrawn (named reference lines, QUIC scratch K=5/25/100)
+- [x] N25 LAME / SAR / SHOT on CESNET-QUICEXT-25 (+TLS if time) under A5d (N10 b3) -- done (NUMBERS A5e)
+- [x] N26 padding robustness of the static model; does sensitivity predict steps (N10 b7/d5) -- done (NUMBERS A3d)
+- [x] N20 figure audit and polish (all paper figures; fig_maintenance titles; color consistency) -- done: 12 PNGs redrawn (night/N20_figures.md)
+- [x] N14 tidy the repo (user): archive clutter only, never delete, keep anything a running agent or script uses; update REPO_MAP -- done: 23 moves (night/N14_tidy.md)
 OPEN, first-draft session (14 Nov, new account; review page https://claude.ai/artifact/QgiFftiHVvENeiB6XgqWZZ; drafts in
 results/reports/workbench/drafts/, approved blocks carry "status: approved"):
-- [ ] CRITICAL: S5-6 Google 2025-W08 input change (the max-size datagram count is back at its training-week value, so it is not the cause); p18 subagent running; S5-F2 pulled until resolved; S5-7 depends.
-- [ ] S5-11 case audits (6 subagents, p19_case_*.json): consolidate verdicts into NUMBERS A7b; S5-11 approved only if all APPROVE.
+- [x] S5-6 Google input change resolved (p18, NUMBERS A3c): the last partial datagram size of the server flight is new; S5-6 + new S5-F2 (fig_google_input) proposed, awaiting OK.
+- [x] S5-11 case audits done (NUMBERS A7b): 4 approve, openx rejected (removed), opera-weather reclassified; S5-11 awaiting user OK.
 - [x] Sec. 3 approved + applied to paper/sections/03 - data.tex (14 Nov).
       Malekghaini wording: unchanged (user). Apply Sec. 3 to paper/ when complete.
 - [ ] Sec. 4-10 review (drafts 04-10), then apply each to paper/sections/ (new files) + \input list in paper/main.tex; recompile.
@@ -213,6 +460,7 @@ GPU ledger QUIC: ~36.8 (before 2 Nov) + 1.5 (scratch) + 0.2 (TTA timing + failed
   (resumes THIS session_id only if status is RUNNING and last_heartbeat >= 6 h old; own flock; log logs/claude_watchdog_imc27.log).
 
 ## Log
+- 2026-11-14 22:15Z A3c Google W08 input (p18_google_input.py; extract jobs 1203112-1203119, analyze job 1203267): the full-datagram count is not new (99.7% of POST flows carry a count seen for the app in training); the size of the last, partial flight datagram is (34.5% seen for the app vs 99% pre). Setting only that size to the matched training value restores 79% of the lost recall (0.46 -> 0.86; PRE donors 90%), +1 full datagram 6%, flow stats 0%; controls flat. NUMBERS A3c; figs/anatomy/paper/fig_google_input.png.
 - 2026-11-14 19:54Z Dataset/model names (author 14 Nov): paper/ sentences changed. 03 - data.tex (4): "CESNET-TLS-Year22 (TLS) labels" -> "CESNET-TLS-Year22 labels"; "CESNET-QUICEXT-25 (QUIC) covers" -> "CESNET-QUICEXT-25 covers"; "The QUIC release carries no labels" -> "The CESNET-QUICEXT-25 release ..."; "one QUIC event also reached" -> "one CESNET-QUICEXT-25 event ...". 04 - anatomy.tex (6): footnote "9% of TLS and 11% of QUIC applications" -> "9% of CESNET-TLS-Year22 and 11% of CESNET-QUICEXT-25 applications"; tab:anatomy caption "TLS without the steps" -> "CESNET-TLS-Year22 without the steps"; "On TLS the steps are spread" -> "On CESNET-TLS-Year22 ..."; "On QUIC most steps fall" -> "On CESNET-QUICEXT-25 ..."; footnote "volume-weighted F1 on TLS" -> "... on CESNET-TLS-Year22"; \TabAnatomy header "TLS 2022 / QUIC 2024--25" -> two-line "CESNET-TLS-Year22 / CESNET-QUICEXT-25" (re-expanded inline). Intro, background, abstract unchanged (all TLS/QUIC there are protocol uses; mm-CESNET-v2 and app:measurement pointers already in place). Mirrored in drafts 03_data/04_anatomy. Scripts: p10_report_figs.py (all panel titles/labels/legends -> full names; fig_prior/fig_detector legends reworked to fit), p4_fig_jumps.py, p12_paper_tables.py (TabAnatomy/TabCauses headers; TabMedic rows: "apps with a step", "drift detector"). Regenerated; fig_jumps/examples/stepmap/decomp copied to paper/figs/. build_overleaf: 17 pp, 0 errors (4 undefined refs as before); build_workbench OK.
 - 2026-11-14 18:32Z A2r ramp apps, long window (job 1201091, cpu-killable; a2b_posthoc.py --ramp_long -> results/anatomy/paper/p2_ramp_long.json; NUMBERS A2r): TLS 54 ramps (52 with enough flows), same clients+servers 22% / collateral 39% / client+endpoint+mixed 34% (steps 45 / 28 / 18); QUIC 5 ramps, 52% / 48% / 0. One sentence added to 05_why.tex (PARA S5-2r).
 - 2026-11-14 18:09Z Second backbone (phase 1, plan only; XGBoost rejected by the author): new models/transformer_cesnet.py (Transformer_CESNET = Multimodal_CESNET with the PPI CNN replaced by a 4-layer Transformer over packet tokens; BN in stem, flow-stats MLP, shared MLP; same forward()/embedding 600/DANN head; make_backbone + env ETC_BACKBONE). Backbone flag added (default mm, byte-identical) to train_per_week_cesnet.py (--backbone), temporal_generalization.load_model_from_checkpoint (config BACKBONE), unialign_train.py (--backbone, --init_ckpt), QUIC b1_train_source/b1_infer/b1_repair/b5/b6/b7/b8/b10/b11 (make_backbone). Smoke job 1200533 (0.85 GPU-h): trains on week-16 rows (3 ep x 5%: val acc 0.891) and all 8 TLS method scripts run on it (week 30, 1% rows): outputs results/smoke_tf/, exps/smoke_tf*/. Awaiting the author's go for phase 2.
@@ -442,4 +690,21 @@ eedcite (09_related) resolved in the draft: zembruzki2022hosting, doan2022consol
 - 2026-11-14 21:51Z fig_cases docker panel: was median of SIGNED size per position (mixed directions); c1_case_evidence.py now also writes median_client_size / median_server_size per position (docker-registry rerun, old JSON archive/results/anatomy/cases/tls_docker-registry.2026-11-14_before_dirsizes.json); p10 cases() plots one median per direction (client up, server down; positions with < 10% of flows in a direction omitted). S5-F4 caption updated, needs OK.
 - 2026-11-14 21:51Z S5.H6 approved ('Data-Collection Changes Affect Many Applications in the Same Week'); S5-12 approved (exporter update analyzed in the appendix, only traffic after it used; artifact clause removed). Sec. 5: 16 of 21 blocks approved; open: S5-6 (CRITICAL, p18), S5-7, S5-F3 (depend on it), S5-F4 (new per-direction panel), S5-11 (case audits).
 - 2026-11-14 21:54Z fig_cases: client and server packet sizes now in two stacked panels (user: both directions in blue made no sense); S5-F4 caption updated, needs OK. Case audits in: chrome-remotedesktop APPROVE, xiaomi-tracking APPROVE (onset 27 Jun AS8069->AS20940, exposure 0.000), nvidiagfe-services APPROVE WITH CHANGE (wrongly assigned flows 98.8% outlook). Git commit on imc27 (user: update git); 8 worktree-deleted files restored and archived instead of deleted.
+- 2026-11-14 21:58Z fig_cases docker panels: x = k-th packet per direction (c1 adds median_kth_client_size / median_kth_server_size; docker rerun; old JSON archived): client packets identical before/after, server packets change from the first (1,448 -> 96 B). S5-F4 caption updated; S5-10 option (b) offered.
+- 2026-11-14 21:59Z Case audit adobe-updater: APPROVE (W35, F1 0.94 -> 0.31; same JA3/ASN carry 99% of the loss; new: 24 Aug ~19 UTC the 4th packet (end of server first flight) grows by exactly 82 B, recall 0.98 old size vs 0.29 new size; appendix should lead with it; p19_case_tls_adobe-updater.json). 4 of 6 audits in; openx and eset/opera pending.
+- 2026-11-14 22:01Z fig_cases: axis titles on every panel, legend below; S5-F4 caption describes both rows and names AS16509 (Amazon). S5-10 docker sentences rewritten simpler (user), awaiting OK.
+- 2026-11-14 22:02Z Case audits 5 of 6 (NUMBERS A7b): openx REJECTED (old QUIC model; on source_final not degraded) -> removed from S5-11 and appendix (table row + A-C-5, archived); nvidiagfe wording 'because outlook's flows are assigned to it' applied in S5-11. STALE: results/anatomy/cases/quic_*.json and c_quic_*.md use the old QUIC model. Pending: eset-edtd/opera-weather audit.
+- 2026-11-14 22:07Z fig_cases redrawn as 1x2 (user): weekly F1 per subset, firefox by ASN (AS16509 vs others), docker by first server packet (>= 1,000 B vs smaller); new scripts/anatomy/p20_case_splits.py (job 1203258) -> results/anatomy/paper/p20_case_splits.json (NUMBERS A7c, REPO_MAP row). S5-F4 caption updated. Subagent launched for S7-F2 (fig_repair QUIC from-scratch points missing or occluded).
+- 2026-11-14 22:10Z fig_cases: bottom row added (docker client / server k-th packet medians); S5-10 ends with the profile change and that it accounts for the loss (same-week split: 0.97 old reply vs 0.02 new); caption covers both rows. Awaiting OK.
+- 2026-11-14 22:14Z All 6 case audits in (NUMBERS A7b): eset-edtd artifact confirmed (rebuilt histograms restore recall); opera-weather is a request change on 21 Jun, not the artifact (not counted: 13 weeks < 15). S5-11 wording and appendix table row updated; S5-11 awaiting OK. fig_cases docker subsets renamed profile 1 / profile 2 (user).
+- 2026-11-14 22:17Z S5-6 CRITICAL resolved by p18 (NUMBERS A3c): the last partial datagram size of Google's server flight is the input new to the model; S5-6 rewritten + new S5-F2 fig_google_input.png; S5-7 dependency cleared. Awaiting OK.
+- 2026-11-14 22:19Z S5-10 (as written, 'accounts for', old/new reply) and S5-F4 approved.
+- 2026-11-14 22:22Z S5-6 approved. S5-F2 redrawn (user: p18 figure unprofessional) as one dot plot, p10 google_restore -> figs/anatomy/paper/fig_google_restore.png (REPO_MAP row); awaiting OK.
+- 2026-11-14 22:23Z S5-F2 removed (user: no ablation figure; archived block), S5-6 keeps one sentence on the swap; S5-7 packet-order sentence removed. Sec. 5 open: S5-7, S5-F3, S5-11.
+- 2026-11-14 22:26Z S5-7 and S5-F3 approved (keep in main text). Sec. 5: only S5-11 open.
+- 2026-11-14 22:28Z S5-11: removed the uncounted-candidates sentence and the no-external-source sentence (user); awaiting OK.
+- 2026-11-14 22:33Z Sec. 7 restructured (user): method -> 7.1 main result (best MEDIC version only: TLS scratch 4 sessions/app 88%; QUIC fine-tune all pool = bound) -> 7.2 detector (leads with QUIC trigger: 4 of 30 weeks, ~1/6 of weekly labels, above even/random) -> 7.3 realism -> 7.4 ablations last (new S7-12 fewer labels: fine-tune over scratch; S7-9 partial; S7-8b steering; S7-10 mix). New label sec:ablations. fig_medic redrawn as a two-row pipeline (old: archive/figs/anatomy/paper/fig_medic.2026-11-15_vertical.png). Old draft archived. Flag: best mode differs per dataset, chosen on reported weeks.
+- 2026-11-14 22:36Z S5-11 approved -> Sec. 5 APPLIED to paper/sections/05 - why.tex (PARA lines stripped; figs fig_causes/fig_feb17_hourly/fig_cases copied to paper/figs); 'E - anatomy.tex' git-mv'd to archive (case studies replaced); main.tex input updated. Overleaf zip rebuilt: 18 pp, 0 errors, 4 undefined refs (appendix labels + sec:anatomy in old D/F). Sec. 7 option (b): from scratch on both datasets (S7-3, S7-6, S7-12 updated). Page v86.
+- 2026-11-14 22:37Z SOURCE OF TRUTH CHANGE (user): the user's Overleaf is now the paper's source of truth (advisor comments there). Sent zip: results/reports/overleaf/NOAM_IMC_15Nov.zip; frozen baseline copy results/reports/overleaf/baseline/NOAM_IMC_15Nov_sent_to_overleaf.zip (sha1 2f75f8d4). When it comes back: unzip to scratch, 3-way diff (baseline vs Overleaf vs paper/ + approved drafts), propose the merge on the review page; never unzip over paper/.
+- 2026-11-14 22:40Z NIGHT RUN started (user away ~14 h; orchestrator only). Wave 1 agents running: N1, N2, N3 (fact-checks), N7 (literature), N8 (citations), N9 (stale QUIC model), N10 (reviewer simulation). Still running from before: S7-F2 agent (qscr jobs), p17 job 1202535. Next: N4-N6 style passes after N1-N3; wave-2 experiments from N10. Fallback check-in scheduled every ~2 h. Agent rules appended to drafts/BRIEF.md.
 - 2026-11-14 20:42Z NUMBERS A1: FS-Net vs mm-CESNET-v2 overlap recorded (job 1201626: 62 of 83, 46 within +-1 wk).

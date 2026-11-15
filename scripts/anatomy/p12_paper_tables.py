@@ -6,6 +6,8 @@
   \\TabMedic    what does not help MEDIC: steering, partial retraining, estimating the application mix <- medic_target_summary.json,
                 points_medic_net/, points_net/, p7_bbse_heldout.json
 Row and column labels are drafts for the authors. Output: figs/anatomy/paper/tabp_paper_tables.tex (one file, four macros).
+Switch (N30): ANAT_NO_W50=1 also removes the week-50 collection-change steps (anat_common.W50_MECH, NUMBERS A9c): the corrected
+TLS cells are then read from p25_w50_anatomy.json (A9_w50mech) and the file is written as tabp_paper_tables_no_w50.tex.
 """
 import glob
 import json
@@ -16,11 +18,12 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from anat_common import ROOT  # noqa: E402
+from anat_common import ROOT, EXCL_W50, W50_SFX  # noqa: E402
 
 P = f'{ROOT}/results/anatomy/paper'
 LL = f'{ROOT}/results/critics_repro/lab_labels'
-OUT = f'{ROOT}/figs/anatomy/paper/tabp_paper_tables.tex'
+OUT = f'{ROOT}/figs/anatomy/paper/tabp_paper_tables{W50_SFX}.tex'
+WO = 'w/o artifacts' if EXCL_W50 else 'w/o artifact'   # TLS column without the measurement-artifact steps
 J = lambda p: json.load(open(p))  # noqa: E731
 pc = lambda x: f'{100 * x:.0f}\\%'  # noqa: E731
 two = lambda a, b: f'\\begin{{tabular}}[b]{{@{{}}r@{{}}}}{a}\\\\{b}\\end{{tabular}}'  # noqa: E731  two-line header (dataset names fit one column)
@@ -35,8 +38,9 @@ def table(name, spec, head, rows):
 def anatomy():
     """Two columns: TLS without the 22 June 2022 artifact steps (the paper's TLS numbers) and QUIC; all-apps TLS is in the text."""
     r = J(f'{P}/p1_side_by_side.json')
-    cols = [r['TLS_wo_cluster']['gated'], r['QUIC']['gated']]
-    rows = [['apps tracked over the year'] + [str(c['stats']['n_eligible']) for c in cols],
+    tls = J(f'{P}/p25_w50_anatomy.json')['p1']['A9_w50mech']['gated'] if EXCL_W50 else r['TLS_wo_cluster']['gated']
+    cols = [tls, r['QUIC']['gated']]
+    rows = [['apps tracked'] + [str(c['stats']['n_eligible']) for c in cols],
             ['apps losing $>$0.15 F1'] + [str(c['stats']['n_degraded']) for c in cols],
             ['\\quad lost it in one step'] + [pc(c['stats']['step_fraction']) for c in cols],
             ['\\quad by chance (weeks shuffled)'] + [pc(c['null']['null_mean']) for c in cols],
@@ -47,6 +51,8 @@ def anatomy():
 
 def causes():
     r = J(f'{P}/p2_taxonomy.json')
+    if EXCL_W50:
+        r['TLS_wo_22Jun'] = J(f'{P}/p25_w50_anatomy.json')['p2']['A9_w50mech']
     groups = [('same clients and servers', ['server']), ('collateral', ['collateral']),
               ('client update or server move', ['client', 'endpoint', 'mixed']), ('unexplained', ['unexplained', 'insufficient'])]
     rows = []
@@ -57,7 +63,7 @@ def causes():
             cells.append(f"{pc(sum(c[x]['mass_share'] for x in cl))} ({sum(c[x]['n'] for x in cl)})")
         rows.append([lab] + cells)
     rows.append(['step apps'] + [str(r[k]['n_apps']) for k in ('TLS', 'TLS_wo_22Jun', 'QUIC')])
-    return table('TabCauses', 'lrrr', ['share of F1 lost in steps (apps)', 'CESNET-TLS-Year22', 'CESNET-TLS-Year22 w/o artifact', 'CESNET-QUICEXT-25'], rows)
+    return table('TabCauses', 'lrrr', ['share of F1 lost in steps (apps)', 'CESNET-TLS-Year22', f'CESNET-TLS-Year22 {WO}', 'CESNET-QUICEXT-25'], rows)
 
 
 def feb():

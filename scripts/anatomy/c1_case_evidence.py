@@ -428,6 +428,13 @@ def run(ds, app, t_override=None):
         med[nm] = dict(pre_median=q(XA[:, i], .5), post_median=q(XB[:, i], .5), pre_p90=q(XA[:, i], .9), post_p90=q(XB[:, i], .9))
     med['server_bytes_first10'] = dict(pre_median=q(srv10(XA), .5), post_median=q(srv10(XB), .5))
     med['client_bytes_first10'] = dict(pre_median=q(cli10(XA), .5), post_median=q(cli10(XB), .5))
+    def kth(X, d, K=8):                       # median size of the k-th packet in direction d (1 client, -1 server), k = 1..K
+        sz, dr = X[:, sidx], X[:, didx]
+        out = []
+        for k in range(K):
+            v = [row_s[row_d == d][k] for row_s, row_d in zip(sz, dr) if (row_d == d).sum() > k]
+            out.append(float(np.median(v)) if v else None)
+        return out
     pos = {}
     for nm, X in (('pre', XA), ('post', XB)):
         sg = signed(X)
@@ -435,6 +442,7 @@ def run(ds, app, t_override=None):
                        median_client_size=[float(np.median(X[:, sidx[k]][X[:, didx[k]] > 0])) if (X[:, didx[k]] > 0).any() else None for k in range(12)],
                        median_server_size=[float(np.median(X[:, sidx[k]][X[:, didx[k]] < 0])) if (X[:, didx[k]] < 0).any() else None for k in range(12)],
                        server_share=[float((X[:, didx[k]] < 0).mean()) for k in range(12)],
+                       median_kth_client_size=kth(X, 1), median_kth_server_size=kth(X, -1),
                        median_ipt=[float(np.median(X[:, iidx[k]][X[:, didx[k]] != 0])) if (X[:, didx[k]] != 0).any() else None for k in range(12)])
     res['inputs'] = dict(n=[int(len(XA)), int(len(XB))], smd_top10=rows, null_max_abs_smd=float(np.abs(snull).max()),
                          null_weeks=[ds.label(w) for w in pre_w[-2:]], app_dominant_asn=int(dom_asn),

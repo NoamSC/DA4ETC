@@ -1,0 +1,298 @@
+{
+ "edit:A-1": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:A-2": {
+  "note": "change to \"that accumulate over time, and could be masquerading as continuous global drift\" then it is approved",
+  "status": "approved"
+ },
+ "edit:A-3": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:A-4": {
+  "note": "a is good",
+  "status": "approved"
+ },
+ "edit:A-5": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:B-1": {
+  "note": "i don't like \"most flows\" most of what? change to cleses 55%-88% of the degradation (or whatever the numbers were)",
+  "status": "approved"
+ },
+ "edit:B-10": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:B-11": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:B-2": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:B-3": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:B-4": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:B-5": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:B-6": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:B-7": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:B-8": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:B-9": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:C-1": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:C-2": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:C-3": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:C-4": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:C-5": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:C-6": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:D-1": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:D-2": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:D-3": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:D-4": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:E-1": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:E-2": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:E-3": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:E-4": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:E-5": {
+  "note": "write simpler, then approved",
+  "status": "approved"
+ },
+ "edit:E-6": {
+  "note": "make shorter",
+  "status": "approved"
+ },
+ "edit:F-1": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:F-10": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:F-11": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:F-12": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:F-13": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:F-14": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:F-15": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:F-16": {
+  "note": "",
+  "status": "declined"
+ },
+ "edit:F-17": {
+  "note": "make sure application names are quoted thoughout the paper",
+  "status": "approved"
+ },
+ "edit:F-18": {
+  "note": "",
+  "status": "declined"
+ },
+ "edit:F-2": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:F-3": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:F-4": {
+  "note": "do not say japanese, just \"another national nbackbone from another country\"",
+  "status": "approved"
+ },
+ "edit:F-5": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:F-6": {
+  "note": "not clear",
+  "status": "declined"
+ },
+ "edit:F-7": {
+  "note": "nah not that important",
+  "status": "declined"
+ },
+ "edit:F-8": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:F-9": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-1": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-10": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-11": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-12": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-13": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-14": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-15": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-16": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-17": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-18": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-19": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-2": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-20": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-3": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-4": {
+  "note": "written not clearly",
+  "status": "declined"
+ },
+ "edit:S6E-4b": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-5": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-6": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-7": {
+  "note": "why didn't we? run it and update",
+  "status": "declined"
+ },
+ "edit:S6E-8": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S6E-9": {
+  "note": "",
+  "status": "approved"
+ },
+ "slot:ABS": {
+  "note": "",
+  "status": "approved"
+ },
+ "slot:B2": {
+  "note": "",
+  "status": "approved"
+ },
+ "slot:S6.H0": {
+  "note": "we already found the right one",
+  "status": "declined"
+ }
+}

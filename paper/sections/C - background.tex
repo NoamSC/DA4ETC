@@ -14,27 +14,15 @@ metadata-based models, as the traffic we study is recorded in precisely this
 form: each flow is stored as its packet-metadata sequence and flow statistics
 rather than its raw bytes.
 
-The over-time degradation is large and well documented. Two state-of-the-art models
-lost 33--41\% accuracy over two years of ISP traffic \cite{malekghaini2022data},
-and smartphone-application recognition fell from about 70\% to 40\% accuracy over
-six months \cite{taylor2018appscanner}. Three studies document it on CESNET-TLS-Year22, one of the two datasets we study:
-one tracks it over the year, driven by specific events such
-as a certificate change and holiday boundaries \cite{hynek2024cesnet}; a second finds that feature drift is heterogeneous across applications rather than global, with some applications remaining stable while others show recurring weekly variation \cite{jancicka2024noms}; a third finds the drift
-concentrates in a minority of applications, with about a third of applications
-never drifting \cite{cesnetdrift2025}. Whether an application's decline is sudden or gradual, why applications change, and whether the pattern holds beyond TLS have not been measured.
+The over-time degradation is large and well documented. A state-of-the-art model lost over a third of its accuracy over two years of ISP traffic \cite{malekghaini2022data}, and smartphone-application recognition fell from about 70\% to 40\% accuracy over six months \cite{taylor2018appscanner}. Three studies document it on CESNET-TLS-Year22, one of the two datasets we study: one tracks it over the year, driven by specific events such as a re-established peering link, an update of the flow exporter, and holidays \cite{hynek2024cesnet}; a second finds that feature drift is heterogeneous across applications rather than global, with some applications remaining stable while others show recurring weekly variation \cite{jancicka2024noms}; a third finds that about half of the applications drift at least once and about a third never drift \cite{cesnetdrift2025}. Single sudden drops have been traced to their cause, such as a provider's certificate change that moved many of its services within a week \cite{luxemburk2023encrypted}, but no study has tested, application by application over a year, whether decay arrives suddenly or gradually, or measured how much of it such causes explain on more than one protocol.
 
-Domain adaptation (DA) adapts a model trained on a labeled source distribution to a shifted target distribution using only
-unlabeled target data \cite{ganin2016dann}; its test-time variants adapt the model during inference
-\cite{li2018adabn,wang2021tent,wang2022cotta}. DA has proven effective in computer vision \cite{amosy2022coupled} and natural
+Domain adaptation (DA) adapts a model trained on a labeled source distribution to a drifted target distribution using only unlabeled target data \cite{ganin2016dann}; its test-time variants adapt the model during inference \cite{li2018adabn,wang2021tent,wang2022cotta}. DA has proven effective in computer vision \cite{amosy2022coupled} and natural
 language processing \cite{volk2023example}. Since a deployed model keeps receiving unlabeled traffic, unsupervised DA is a natural
 candidate for ETC drift, as it needs no new labels. We find that it brings little or no benefit on real traffic
 (Sec.~\ref{sec:adaptation}).
 
-Without SNI labels, which ECH encrypts \cite{shamsimukhametov2024ech}, and without an effective label-free alternative, our
-experiments show that an operator can still keep a model accurate by generating labels: running known applications and
-recording their traffic (Sec.~\ref{sec:results}). Recording is slower and costlier than automatic labeling, since every application must be recorded separately and
+Without SNI labels, which ECH encrypts \cite{shamsimukhametov2024ech}, and without a label-free alternative that covers every application, our emulation indicates that an operator can still keep a model accurate by generating labels: running known applications and recording their traffic (Sec.~\ref{sec:results}). Recording is slower and costlier than automatic labeling, since every application must be recorded separately and
 recorded again as it changes. Yet several public ETC datasets were labeled this way
 \cite{draper2016iscxvpn,aceto2019mirage,heng2021utmobile,taylor2018appscanner}. Recorded labels are correct by construction,
 since the recorded application is known, but the recorded traffic can differ from live traffic and carry collection artifacts
-and shortcuts \cite{zhao2025sugar}. A lab that records applications under conditions close to deployment is therefore a
-practical source of labels for maintaining a model.
+and shortcuts \cite{zhao2025sugar}. A lab that records applications under conditions close to deployment is therefore a practical source of labels for maintaining a model, at the small weekly budgets a lab can sustain.

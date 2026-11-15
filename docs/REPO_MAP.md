@@ -1,4 +1,5 @@
 # Repo map (IMC '27) — reorganized 2026-11-02
+Tidied 2026-11-15, see archive/MOVES.tsv.
 
 One path from data to every paper number. Anything not on that path is in `archive/<original path>` (see archive/README.md;
 `archive/MOVES.tsv` lists every move). Nothing was deleted except the unused TLS v1 dataset copy (user-approved).
@@ -32,7 +33,10 @@ One path from data to every paper number. Anything not on that path is in `archi
 | Traffic vs app-mix decomposition (TLS) + week-10 synchrony | scripts/anatomy/p11_decomp.py | results/inference/cesnet_mm_repro_w16_vanilla, results/inference_repro/week_1_vanilla | results/anatomy/paper/p11_decomp.json (figure: p10 decomp) |
 | Condensed paper tables (anatomy, causes, 17 Feb, MEDIC) | scripts/anatomy/p12_paper_tables.py | p1, p2, p8, p7 JSONs, medic_target outputs | figs/anatomy/paper/tabp_paper_tables.tex (\\TabAnatomy, \\TabCauses, \\TabFeb, \\TabMedic) |
 | 17 Feb 2025 over the QUIC year: weekly recall + leading full-size server datagrams (Google jumpers full/resumed, Cloudflare) | scripts/anatomy/p13_google_weekly.py (CPU job) | CESNET-QUICEXT-25 weeks/*/test.parquet, labels_v2_bare1, infer_dann_srconly | results/anatomy/paper/p13_google_weekly.json (figure: p10 google_weekly) |
+| 17 Feb 2025: what in the model input changed (flight count vs last-datagram size; matched-donor interventions; resumed / Cloudflare / W02-W03 controls) | scripts/anatomy/p18_google_input.py (extract: CPU jobs; analyze: GPU job) | CESNET-QUICEXT-25 weeks/{2024-W41 train+test, 2025-W02,W03,W06-W09 test}, labels_v2_bare1, quic/source_final (split.json for fit rows) -> cache results/anatomy/p18_cache/ | results/anatomy/paper/p18_google_input.json, figs/anatomy/paper/fig_google_input.png |
 | Per-app case studies (validated) | scripts/anatomy/c1_case_evidence.py --app <app> | panel, meta_full, QUIC weeks | results/anatomy/cases/<dataset>_<app>.json, figs/anatomy/cases/, docs/drift_case_studies/c_<dataset>_<app>.md |
+| Case figure subsets (F1 per server network / first-reply size) | scripts/anatomy/p20_case_splits.py | meta_full, static w16 preds, TLS test.parquet PPI | results/anatomy/paper/p20_case_splits.json -> fig_cases (p10 cases) |
+| Google step: input part set back (figure) | scripts/anatomy/p10_report_figs.py google_restore | results/anatomy/paper/p18_google_input.json | figs/anatomy/paper/fig_google_restore.png |
 | MAWI external checks | scripts/anatomy/m1_mawi_{fetch,extract,flows,flight}.py (+ m2_mawi_steps.py) | /home/anatbr/dataset/mawi | results/anatomy/mawi/, figs/anatomy/mawi/ |
 | Earlier anatomy figures (step vs ramp, onset, week 10, decomposition, Firefox endpoints, t-SNE) | scripts/viz/fig_*_repro.py, gen_step_vs_ramp_fits_repro.py, firefox_*/endpoint_recall_*, fig1_hero_shared.py | panel, results/case_studies/, results/tsne_cache | figs_repro/ |
 | Overleaf zip + review-page staging (from current paper/) | results/reports/workbench/build_overleaf.py (TinyTeX test compile) | paper/main.tex, \input'ed sections, referenced PNGs | results/reports/overleaf/NOAM_IMC_<DDMon>.zip, results/reports/workbench/{overleaf_manifest.json, overleaf_zip.txt (read by build_workbench.py), ov/} |
@@ -92,4 +96,25 @@ cesnet_tls_dann_fwd_w16_v01, baseline_unialign_w16.
 - New analyses go into a stage directory (scripts/anatomy for the paper); no scratch directory in the repo.
 - Superseded material goes to `archive/<original path>` with `git mv`; never delete outputs.
 - Paper figures are PNG only; every paper table is written as .md + .tex (anat_common.md_to_tex for the newer ones).
-- results/ is gitignored (outputs are regenerable from the scripts); scripts, docs and figs/ are tracked.
+- results/ is gitignored (outputs are regenerable from the scripts); scripts, docs and figs/ are tracked. Exceptions added with `git add -f`: results/reports/workbench/night/*.md (15 Nov night-run reports) and results/reports/workbench/decisions.json (review-page decisions).
+
+### Night run 15 Nov 2026 (scripts -> outputs; reports in results/reports/workbench/night/)
+| Purpose | Script | Output |
+|---|---|---|
+| Case audits (6 apps) | scripts/anatomy/p19_case_<ds>_<app>.py | results/anatomy/paper/p19_case_<ds>_<app>.json |
+| Google 2025-W08 input swap | scripts/anatomy/p18_google_input.py | results/anatomy/paper/p18_google_input.json |
+| Fixed-client panel anatomy | scripts/anatomy/p21_client_panel.py | results/anatomy/paper/p21_client_panel.json |
+| Destination weak-label baseline | scripts/anatomy/p21_weak_labels.py (number clash with p21_client_panel) | results/anatomy/paper/p21_weak_labels.json |
+| Reversion + ramp null | scripts/anatomy/p22_reversion_rampnull.py | results/anatomy/paper/p22_reversion_rampnull.json |
+| Padding robustness | scripts/anatomy/p22_padding_robustness.py (number clash) | results/anatomy/paper/p22_padding_robustness.json |
+| Collection-change scan | scripts/anatomy/p23_collection_scan.py | results/anatomy/paper/p23_collection_scan.json |
+| Lab cost model | scripts/anatomy/p23_lab_cost.py (number clash) | results/anatomy/paper/p23_lab_cost.json |
+| LAME/SAR/SHOT QUIC / TLS | scripts/anatomy/b12_robust_tta_quic.py, b13_robust_tta_tls.py, p23_quic_robust_tta.py, p24_tls_robust_tta.py | results/anatomy/paper/p23_quic_robust_tta.json, p24_tls_robust_tta.json |
+| Week-50 collection + anatomy | scripts/anatomy/p25_w50_collection.py, p25_w50_anatomy.py (switch ANAT_NO_W50 in anat_common) | results/anatomy/paper/p25_*.json; *_no_w50 table/figure variants |
+| Stronger detectors | scripts/anatomy/p26_detector_baselines.py | results/anatomy/paper/p26_detector_baselines.json |
+| TLS input swap | scripts/anatomy/p27_tls_input_swap.py | results/anatomy/paper/p27_tls_input_swap.json |
+| Client-disjoint MEDIC | scripts/analysis/medic_client_disjoint.py | results/critics_repro/lab_labels/client_disjoint/medic_client_disjoint.json |
+| Weak-label weekly maintenance (MEDIC network arms on destination-prefix labels) | scripts/analysis/weak_label_nettrain.py (aggregated by p21_weak_labels.py --analyze) | results/critics_repro/lab_labels/points_weak/<tag>/w<week>.json |
+| TLS DANN lambda-0 control (N35) | scripts/anatomy/slurm/b14_tls_dann_l0.slurm (train, GPU array 41-52), scripts/anatomy/p28_tls_dann_control.py (score) | exps/repro/dann_l0_fwd_w16/ (weights untracked), results/anatomy/paper/p28_tls_dann_control.json |
+
+Script-number clashes (kept as is, the names are referenced from the night reports): p21 (client_panel, weak_labels), p22 (reversion_rampnull, padding_robustness), p23 (collection_scan, lab_cost, quic_robust_tta). p19 and p25 are deliberate families (one script per case / per week-50 step).

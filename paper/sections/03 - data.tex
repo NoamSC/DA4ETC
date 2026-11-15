@@ -8,14 +8,10 @@ target other tasks \cite{chen2023continuous,deng2026proteus,rimmer2018awf,sivana
 not public \cite{malekghaini2022data}. To our knowledge, only the two datasets we use meet all three requirements
 (Table~\ref{tab:datasets}).
 
-Both datasets were captured on the same national backbone. CESNET-TLS-Year22 labels 180
-applications by their TLS server names \cite{hynek2024cesnet}, and CESNET-QUICEXT-25 covers 50 applications
-\cite{mucke2025waiting}. The CESNET-QUICEXT-25 release carries no labels, so we label each flow with the dataset authors' map from server
-name to application, which reproduces their official labels. A third, unlabeled trace from a Japanese backbone, MAWI
-\cite{cho2000mawi}, serves only to check whether one CESNET-QUICEXT-25 event also reached another network (Sec.~\ref{sec:why}).
+Both datasets were captured on the same national backbone. CESNET-TLS-Year22 labels 180 applications by their TLS server names \cite{hynek2024cesnet}. The public CESNET-QUICEXT-25 release \cite{mucke2025waiting} carries no labels, so we label each flow with the dataset authors' map from server name to 50 applications, which reproduces their official labels. A third, unlabeled trace from a Japanese backbone, MAWI \cite{cho2000mawi}, serves only to check whether one CESNET-QUICEXT-25 event also reached another network (Sec.~\ref{sec:feb17}).
 
 \begin{table}[t]
-\caption{Traffic datasets by time span and labels.}
+\caption{Long-term labeled datasets by time span and labels.}
 \label{tab:datasets}
 \centering\footnotesize\setlength{\tabcolsep}{4pt}
 \resizebox{\columnwidth}{!}{%
@@ -31,7 +27,7 @@ Tor WF \cite{rimmer2018awf,deng2026proteus} & wk--mo & site & yes & other task \
 MAWI \cite{cho2000mawi} & years & none & yes & unlabeled \\
 UNSW-IoT \cite{sivanathan2019iot} & 26\,wk & device & yes & device identification \\
 APIGraph malware \cite{chen2023continuous,zhang2020apigraph} & 7\,yr & benign/mal. & yes & malware detection \\
-AndroZoo malware \cite{chen2023continuous} & 3\,yr & benign/mal. & yes & malware detection \\
+AndroZoo malware \cite{allix2016androzoo,chen2023continuous} & 3\,yr & benign/mal. & yes & malware detection \\
 Testbed app sets \cite{draper2016iscxvpn,aceto2019mirage,heng2021utmobile} & hr--day & app/category & yes & single snapshot \\
 \bottomrule
 \end{tabular}}
@@ -53,8 +49,7 @@ step week. We estimate how long the transition takes from a separate logistic fi
 
 Three controls test whether the steps could arise by chance or by our choices. Shuffling the order of each degraded
 application's weeks 1,000 times and applying the same rule gives the rate at which a series without a time structure still
-looks like a step. Because applications that step in the same week may share one cause, our confidence intervals come from a
-bootstrap that resamples step weeks, keeping applications that step together in the same draw. Finally, we vary the
+looks like a step. Because applications whose steps fall in the same week may share one cause, our confidence intervals come from a bootstrap that resamples step weeks, keeping applications whose steps fall together in the same draw. Finally, we vary the
 degradation cutoff from 0.10 to 0.25.
 
 When we compare models (Secs.~\ref{sec:adaptation} and~\ref{sec:results}), we report macro-F1, the unweighted mean of the

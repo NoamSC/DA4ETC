@@ -126,6 +126,22 @@ def exposed_apps(thr=EXPOSURE_THR):
     return {lm[a] for a, v in ex.items() if v >= thr}
 
 
+# Week-50 collection change (NUMBERS A9c, N27): the week-50 steps of these TLS apps have a shown collection mechanism
+# (p25_w50_anatomy.py MECH; accuweather is kept). Switch: ANAT_NO_W50=1 removes them in addition to the A9 steps; the outputs
+# then carry W50_SFX next to the default files. To make the exclusion the default, set EXCL_W50_DEFAULT = True (N30).
+W50_MECH = ('facebook-graph', 'instagram', 'whatsapp', 'seznam-search', 'opera-autoupdate', 'github')
+EXCL_W50_DEFAULT = True
+EXCL_W50 = os.environ.get('ANAT_NO_W50', '1' if EXCL_W50_DEFAULT else '0') == '1'
+W50_SFX = '' if EXCL_W50 == EXCL_W50_DEFAULT else ('_no_w50' if EXCL_W50 else '_with_w50')
+
+
+def w50_steps(fits):
+    """TLS class ids removed by the week-50 switch: W50_MECH apps whose step (BIC, drop > 0.15) is at week 50."""
+    lm = json.load(open('/home/anatbr/dataset/CESNET-TLS-Year22_v2/label_mapping.json'))
+    ids = {lm[a] for a in W50_MECH}
+    return {c for c, r in fits.items() if c in ids and r['step_wins'] and r['step_week'] == 50 and r['drop'] > 0.15}
+
+
 def gate_steps(fits, gate=GATE):
     """Copy of fits with step_wins restricted to steps that lose >= gate F1 (pre - post)."""
     return {c: dict(r, step_wins=r['step_wins'] and r['step_pre'] - r['step_post'] >= gate) for c, r in fits.items()}

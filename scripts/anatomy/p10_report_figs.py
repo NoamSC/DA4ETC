@@ -21,6 +21,8 @@ predictions); gap closed is stated against weekly retraining with every flow lab
   fig_maintenance.png static vs every unsupervised method vs weekly retraining, weekly macro-F1, TLS + QUIC (NUMBERS A5b)
   fig_detector.png    label-free change detectors: per-app operating points + macro-F1 by recording schedule (NUMBERS D)
 Output: figs/anatomy/paper/<name>.png. Run: python scripts/anatomy/p10_report_figs.py [function ...] (default: all)
+Switch (N30): ANAT_NO_W50=1 also removes the week-50 collection-change steps (anat_common.W50_MECH, NUMBERS A9c) from the
+corrected TLS anatomy of steps, causes, stepweeks and stepmap (p25_w50_anatomy.json A9_w50mech), written as fig_<name>_no_w50.png.
 """
 import json
 import os
@@ -32,7 +34,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from anat_common import ROOT, flatten_png  # noqa: E402
+from anat_common import ROOT, EXCL_W50, W50_SFX, flatten_png  # noqa: E402
 
 R = f'{ROOT}/results/anatomy/paper'
 LL = f'{ROOT}/results/critics_repro/lab_labels'
@@ -43,6 +45,8 @@ PID = 'all_equal_K{}_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{}'
 COL, FULL, FS = 3.33, 7.0, 9
 TLS_DS, QUIC_DS = 'CESNET-TLS-Year22', 'CESNET-QUICEXT-25'   # dataset names in every title, legend and label (author, 14 Nov)
 DSN = {'TLS': TLS_DS, 'QUIC': QUIC_DS}
+WO = 'w/o artifacts' if EXCL_W50 else 'w/o artifact'   # corrected TLS: without the measurement-artifact steps (+ week 50 if EXCL_W50)
+XW = {'TLS': 'week (2022)', 'QUIC': 'week (2024-2025)'}   # x-axis title of weekly panels whose ticks show months only
 plt.rcParams.update({'font.size': FS, 'axes.labelsize': FS, 'xtick.labelsize': FS, 'ytick.labelsize': FS, 'legend.fontsize': FS,
                      'axes.titlesize': FS, 'font.family': 'DejaVu Sans', 'axes.edgecolor': '#999999', 'axes.labelcolor': INK,
                      'xtick.color': INK, 'ytick.color': INK, 'legend.handlelength': 1.6, 'legend.columnspacing': 1.0})
@@ -73,7 +77,9 @@ def pct_axis(ax, axis='x'):
 
 def steps():
     p1, p9 = J(f'{R}/p1_side_by_side.json'), J(f'{R}/p9_robustness.json')
-    rows = [(TLS_DS, p1['TLS']['gated']), (f'{TLS_DS}\nw/o artifact', p1['TLS_wo_cluster']['gated']), (QUIC_DS, p1['QUIC']['gated']),
+    if EXCL_W50:
+        p1['TLS_wo_cluster'] = J(f'{R}/p25_w50_anatomy.json')['p1']['A9_w50mech']
+    rows = [(TLS_DS, p1['TLS']['gated']), (f'{TLS_DS}\n{WO}', p1['TLS_wo_cluster']['gated']), (QUIC_DS, p1['QUIC']['gated']),
             (f'{TLS_DS}\nFS-Net', p9['FS-w16']['gated']), (f'{TLS_DS}\nweek-1 model', p9['MM-w1 no break']['gated'])] \
         + ([(f'{QUIC_DS}\nW33 model', p9['QUIC-W33']['gated'])] if 'QUIC-W33' in p9 else []) \
         + ([(f'{QUIC_DS}\nfirst-trained', p9['QUIC-W41-first']['gated'])] if 'QUIC-W41-first' in p9 else [])
@@ -93,15 +99,17 @@ def steps():
     h, lab = ax.get_legend_handles_labels()
     fig.legend(h, lab, loc='upper center', ncol=2, frameon=False, borderaxespad=0.2)
     style(ax)
-    save(fig, 'fig_steps.png', rect=(0, 0, 1, 1 - 0.32 / (0.8 + 0.42 * len(rows))))
+    save(fig, f'fig_steps{W50_SFX}.png', rect=(0, 0, 1, 1 - 0.32 / (0.8 + 0.42 * len(rows))))
 
 
 def causes():
     p2 = J(f'{R}/p2_taxonomy.json')
-    groups = [('same clients & servers', ['server'], BLUE, ''), ('collateral', ['collateral'], ORANGE, '////'),
+    if EXCL_W50:
+        p2['TLS_wo_22Jun'] = J(f'{R}/p25_w50_anatomy.json')['p2']['A9_w50mech']
+    groups = [('same client & network', ['server'], BLUE, ''), ('collateral', ['collateral'], ORANGE, '////'),
               ('client / server moved', ['client', 'endpoint', 'mixed'], YELLOW, '....'),
               ('unexplained', ['unexplained', 'insufficient'], GRAY, 'xxx')]
-    cols = [('TLS', TLS_DS), ('TLS_wo_22Jun', f'{TLS_DS}\nw/o artifact'), ('QUIC', QUIC_DS)]
+    cols = [('TLS', TLS_DS), ('TLS_wo_22Jun', f'{TLS_DS}\n{WO}'), ('QUIC', QUIC_DS)]
     fig, ax = plt.subplots(figsize=(COL, 2.2))
     for i, (k, lab) in enumerate(cols[::-1]):
         left = 0.0
@@ -118,28 +126,32 @@ def causes():
     pct_axis(ax)
     ax.set_xlabel('share of the F1 lost in steps')
     h, lab = ax.get_legend_handles_labels()
-    fig.legend(h, lab, loc='upper center', ncol=2, frameon=False, borderaxespad=0.2)
+    fig.legend(h, lab, loc='upper center', ncol=2, frameon=False, borderaxespad=0.2, handlelength=1.1, handletextpad=0.4,
+               columnspacing=0.7)
     style(ax)
-    save(fig, 'fig_causes.png', rect=(0, 0, 1, 0.74))
+    save(fig, f'fig_causes{W50_SFX}.png', rect=(0, 0, 1, 0.74))
 
 
 def adaptation():
     """Mean F1 change on apps that never changed (95% CI); the axis is cut at -0.3, values beyond are written at the edge.
     QUIC: against the converged source (quic_data.SRC_RUN); DANN = the same 10 extra epochs plus the adversarial loss."""
     t, q = J(f'{R}/a1_tls_v2.json'), J(f'{R}/p5_a1_quic.json')
-    short = {'Self-training': 'Self-train.', 'DroidEvolver++': 'DroidEvolver++'}
+    short = {}
     rows = []
     for name, m in t['MM-w16']['methods'].items():
         if 'REF ONLY' not in name:
             n = name.split(' (')[0].replace(' last epoch', '')
             rows.append((short.get(n, n), m['fq']['stable'], 'TLS'))
     q15 = J(f'{R}/p15_quic_neverchanged.json')['rows']['pool']      # QUIC: all 8 methods on the same pool rows (p15)
-    qn = {'adabn': 'AdaBN', 'tent': 'TENT', 'cotta': 'CoTTA', 'selftrain': 'Self-train.', 'unialign': 'UniAlign',
+    qn = {'adabn': 'AdaBN', 'tent': 'TENT', 'cotta': 'CoTTA', 'selftrain': 'Self-training', 'unialign': 'UniAlign',
           'droidevolver': 'DroidEvolver++', 'proteus': 'Proteus', 'dann': 'DANN'}
     rows += [(qn[k], dict(mean_dF1=q15[k]['fq']['never_changed_mean_dF1'], ci95=q15[k]['fq']['never_changed_ci95']), 'QUIC') for k in qn]
     col, mk, lo_x = {'TLS': BLUE, 'QUIC': ORANGE}, {'TLS': 'o', 'QUIC': '^'}, -0.3
-    fig, ax = plt.subplots(figsize=(COL, 4.4))
-    y = np.arange(len(rows))[::-1]
+    fig, ax = plt.subplots(figsize=(COL, 4.6))
+    n_tls = sum(r[2] == 'TLS' for r in rows)
+    y = np.arange(len(rows) + 2)[::-1]                    # one header row above each dataset's methods
+    hdr = (y[0], y[n_tls + 1])
+    y = np.concatenate([y[1:n_tls + 1], y[n_tls + 2:]])
     for yi, (name, s, tag) in zip(y, rows):
         a, b = max(s['ci95'][0], lo_x), s['ci95'][1]
         ax.plot([a, b], [yi, yi], color=col[tag], lw=1.2)
@@ -151,10 +163,10 @@ def adaptation():
             ax.plot(m, yi, mk[tag], color=col[tag], ms=5)
     ax.axvline(0, color=INK, lw=0.8)
     ax.set_yticks(y, [r[0] for r in rows])
-    n_tls = sum(r[2] == 'TLS' for r in rows)
     ax.axhline(y[n_tls - 1] - 0.5, color=GRAY, lw=0.6, ls=':')
-    for lab, yy in (('TLS', y[0]), ('QUIC', y[n_tls])):
+    for lab, yy in zip(('TLS', 'QUIC'), hdr):
         ax.text(lo_x + 0.006, yy, DSN[lab], ha='left', va='center', fontsize=FS, color=INK, fontweight='bold')
+    ax.set_ylim(-0.6, hdr[0] + 0.6)
     ax.set_xlim(lo_x, 0.05)
     ax.set_xticks([-0.3, -0.2, -0.1, 0])
     ax.set_xlabel('F1 change, unchanged apps')
@@ -175,20 +187,27 @@ def labelfree_dann_fq():
     return float(np.mean(f))
 
 
-REFS = (('all flows labeled', INK, '-'), ('unsupervised (DANN)', GRAY, ':'), ('no update', INK, '--'))  # reference lines, both panels
+REFS = (('every flow labeled', INK, '-'), ('unsupervised (DANN)', GRAY, ':'), ('no update', INK, '--'))  # reference lines, both panels
+# The solid top line is a different reference in each panel (N10 c7, N24): CESNET-TLS-Year22 = weekly retraining with every flow of
+# the week labeled (not lab labels, millions a week, off this axis); CESNET-QUICEXT-25 = fine-tuning on every flow of the recording
+# pool, i.e. the rightmost fine-tuning point itself. So it is named inside each panel (top_label) and left out of the shared legend.
 
 
-def ref_lines(ax, vals, right=3.5e5):
-    """Reference lines (styles in REFS) with their value tagged at the right edge, above the line (below for the lowest)."""
+def ref_lines(ax, vals, right=3.5e5, top_label=None):
+    """Reference lines (styles in REFS) with their value tagged at the right edge, above the line (below for the lowest);
+    top_label names the solid top line inside the panel, at the left edge below the line."""
     lo = min(vals)
     for (lab, c, ls), v in zip(REFS, vals):
         ax.axhline(v, color=c, lw=0.9, ls=ls, zorder=1)
         ax.text(right, v + (-0.005 if v == lo else 0.005), f'{v:.3f}', fontsize=FS, color=INK, ha='right', va='top' if v == lo else 'bottom')
+    if top_label:
+        ax.text(115, vals[0] - 0.007, top_label, fontsize=FS, color=INK, ha='left', va='top', linespacing=1.1)
 
 
 def repair():
     """MEDIC repair heads vs lab labels per week, TLS (left) and QUIC (right) on one y-scale, between the no-label baselines and
-    the every-flow-labeled upper bound (TLS: weekly retraining on all flows; QUIC: fine-tune on every labeled flow)."""
+    a solid top reference named inside each panel (TLS: weekly retraining with every flow of the week labeled, not lab labels;
+    QUIC: fine-tuning on every flow of the recording pool = the rightmost fine-tune point)."""
     anc = J(f'{LL}/corrected_anchor.json')
     static, retrain = anc['static_eval_rows'], anc['corrected_eval_rows']
     dann = labelfree_dann_fq()
@@ -211,7 +230,7 @@ def repair():
     ys4 = [np.mean([x['fq_by_prior']['w16_frozen'] for x in s4[i:i + 3]]) for i in (0, 3)]
     ax.plot(xs4, ys4, '^', mfc='white', mec=GREEN, mew=1.3, ms=6, ls='none', label='from scratch, 4 sessions per app', zorder=4)
     gaps.append(f'scratch, 4 sessions/app {gap(max(ys4)):.0f}%')
-    ref_lines(ax, (retrain, dann, static))
+    ref_lines(ax, (retrain, dann, static), top_label='weekly retraining,\nevery flow labeled')
     print('fig_repair: label-free DANN %.4f; best gap closed (vs weekly retrain on all flows %.4f): %s' % (dann, retrain, '; '.join(gaps)))
     ax.set_ylabel('macro-F1, last 12 weeks')
     ax.set_title(TLS_DS, fontsize=FS, loc='left')
@@ -221,11 +240,12 @@ def repair():
         a.set_xlim(100, 4e5)
         a.set_xlabel('lab labels per week')
         style(a, 'y')
-    ax.set_ylim(0.5, 0.95)
     h, lab = ax.get_legend_handles_labels()
-    h += [plt.Line2D([], [], color=c, lw=0.9, ls=ls) for _, c, ls in REFS]
-    lab += [r[0] for r in REFS]
-    fig.legend(h, lab, loc='upper center', ncol=4, frameon=False, fontsize=FS, columnspacing=1.2)
+    h += [plt.Line2D([], [], color=c, lw=0.9, ls=ls) for _, c, ls in REFS[1:]]   # solid top line: named in each panel
+    lab += [r[0] for r in REFS[1:]]
+    ymin = min(np.min(l.get_ydata()) for a in (ax, axq) for l in a.get_lines() if len(l.get_xdata()) > 0)
+    ax.set_ylim(min(0.5, np.floor(ymin * 20) / 20), 0.95)        # lower edge drops below 0.5 only if a point would be hidden
+    fig.legend(h, lab, loc='upper center', ncol=3, frameon=False, fontsize=FS, columnspacing=1.2)
     save(fig, 'fig_repair.png', rect=(0, 0, 1, 0.85))
 
 
@@ -235,7 +255,7 @@ def quic_repair(ax):
     Q = f'{ROOT}/results/anatomy/quic/repair'
     heads = [('last layer', 'refit_K{}_S1_seed{}_v2.json', (5, 25, 100, 1000000), (0, 1, 2), BLUE, 'o', '-'),
              ('fine-tune', 'ft_K{}_S1_seed{}.json', (25, 100, 1000000), (0, 1, 2), ORANGE, 's', '--'),
-             ('from scratch', 'scratch_K{}_S1_seed{}_lr1e-3.json', (1000000,), (0,), GREEN, '^', '-.')]
+             ('from scratch', 'scratch_K{}_S1_seed{}_lr1e-3.json', (5, 25, 100, 1000000), (0, 1, 2), GREEN, '^', '-.')]
     for name, pat, Ks, seeds, c, mk, ls in heads:
         xs, ys = [], []
         for K in Ks:
@@ -248,8 +268,8 @@ def quic_repair(ax):
         print('quic', name, [(round(a), round(b, 3)) for a, b in zip(xs, ys)])
     qs, _, fqw = quic_pool_scores()                        # no update / DANN on the same pool rows (quic_data.SRC_RUN)
     top = float(np.mean([J(f'{Q}/ft_K1000000_S1_seed{s}.json')['fq_by_prior']['src_frozen_unif_s'] for s in range(3)]))  # 3 seeds
-    ref_lines(ax, (top, float(np.mean([qs['DANN'][w] for w in fqw])),                # every labeled flow; no QUIC retraining anchor beats it (R4)
-                   float(np.mean([qs['static (no update)'][w] for w in fqw]))))
+    ref_lines(ax, (top, float(np.mean([qs['DANN'][w] for w in fqw])),                # = the rightmost fine-tune point; no QUIC retraining anchor beats it (R4)
+                   float(np.mean([qs['static (no update)'][w] for w in fqw]))), top_label='fine-tuning,\nevery pool flow labeled')
     ax.set_title(QUIC_DS, fontsize=FS, loc='left')
 
 
@@ -257,9 +277,9 @@ def prior():
     """Refit heads only: the network rows were scored with the shipped (clipped) BBSE, not comparable (NUMBERS R5)."""
     r = J(f'{R}/p7_bbse_heldout.json')
     rows = []
-    for key, lab, s in (('tls_K5', f'{TLS_DS}\n900/wk', ''), ('tls_K100', f'{TLS_DS}\n17k/wk', ''),
-                        ('tls_K1000', f'{TLS_DS}\n100k/wk', ''), ('quic_K5', f'{QUIC_DS}\n250/wk', '_unif_s'),
-                        ('quic_K1000000', f'{QUIC_DS}\n77k/wk', '_unif_s')):
+    for key, lab, s in (('tls_K5', f'{TLS_DS}\n900 labels/week', ''), ('tls_K100', f'{TLS_DS}\n17k labels/week', ''),
+                        ('tls_K1000', f'{TLS_DS}\n100k labels/week', ''), ('quic_K5', f'{QUIC_DS}\n250 labels/week', '_unif_s'),
+                        ('quic_K1000000', f'{QUIC_DS}\n77k labels/week', '_unif_s')):
         f = r.get(key, {}).get('fq', {})
         if 'bbse_fixed' + s in f:
             rows.append((lab, f['none'], f['frozen' + s], f['bbse_fixed' + s], f['oracle' + s]))
@@ -301,6 +321,7 @@ def decomp():
         ax.set_title(title, fontsize=FS, loc='left')
         ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=(1, 4, 7, 10)))
         ax.xaxis.set_major_formatter(mdates.DateFormatter('%b %Y'))
+        ax.set_xlabel('week')
         style(ax, 'y')
     axs[0].set_ylabel('macro-F1 change\nvs training week')
     h, lab = axs[0].get_legend_handles_labels()
@@ -349,7 +370,7 @@ def examples():
     quic = (fit_all(Wq, F1q, Nq, refq), Wq, F1q, Nq, lambda w: iso(weeks[int(w)]))
     panels = [('TLS', tls, lm[a], a) for a in ('docker-registry', 'firefox-settings', 'avast')] + \
              [('QUIC', quic, classes.index(a), a) for a in ('google-calendar', 'google-hangouts', 'google-recaptcha')]
-    fig, axs = plt.subplots(2, 3, figsize=(FULL, 4.0), sharey=True)
+    fig, axs = plt.subplots(2, 3, figsize=(FULL, 4.4), sharey=True)
     for ax, (ds, (fits, Wx, F, Nx, dt), c, name) in zip(axs.flat, panels):
         r = fits[c]
         m = (Nx[:, c] >= 30) & np.isfinite(F[:, c])
@@ -362,19 +383,20 @@ def examples():
         ax.set_title(f"{DSN[ds]}\n{name} ({'step' if r['step_wins'] else 'ramp'})", fontsize=FS, loc='left')
         ax.set_ylim(-0.05, 1.05)
         month_axis(ax, (5, 9) if ds == 'TLS' else (11, 3), '%b')
+        ax.set_xlabel(XW[ds], labelpad=1)
         style(ax, 'y')
     for a in axs[:, 0]:
         a.set_ylabel('F1')
     h, lab = axs[0, 0].get_legend_handles_labels()
     fig.legend(h, lab, loc='upper center', ncol=3, frameon=False, fontsize=FS)
-    save(fig, 'fig_examples.png', rect=(0, 0, 1, 0.93))
+    save(fig, 'fig_examples.png', rect=(0, 0, 1, 0.94))
 
 
 def stepmap():
     """Every degraded app (drop > 0.15) as a row, sorted by its step week; color = F1 lost vs the training week. Step apps
     (paper rule) carry a dot at the step week. TLS without the 22 June artifact steps (A9), QUIC 2024-W41."""
     from matplotlib.colors import LinearSegmentedColormap
-    from anat_common import fit_all, gate_steps, exposed_apps
+    from anat_common import fit_all, gate_steps, exposed_apps, w50_steps
     from a3_anatomy_robustness import from_cache
     import b1_anatomy as B
     W, F1, N, ref = from_cache('figs_repro/isolation_scores_cache.npz', 17)
@@ -382,6 +404,12 @@ def stepmap():
     ex = exposed_apps()
     ft = {c: r for c, r in ft.items() if not (c in ex and r['step_wins'] and r['step_week'] in (25, 26) and r['drop'] > 0.15
                                                and r['step_pre'] - r['step_post'] >= 0.10)}
+    if EXCL_W50:
+        w50 = {c for c in w50_steps(ft) if ft[c]['step_pre'] - ft[c]['step_post'] >= 0.10}
+        ft = {c: r for c, r in ft.items() if c not in w50}
+    chk = J(f'{R}/p25_w50_anatomy.json')['p1']['A9_w50mech'] if EXCL_W50 else J(f'{R}/p1_side_by_side.json')['TLS_wo_cluster']
+    g = gate_steps({c: r for c, r in ft.items() if r['drop'] > 0.15})
+    assert (len(ft), len(g), sum(r['step_wins'] for r in g.values())) == tuple(chk['gated']['stats'][k] for k in ('n_eligible', 'n_degraded', 'n_step'))
     weeks, fwd, C, classes = quic_series()
     idx = {w: i for i, w in enumerate(weeks)}
     Wq = np.array([idx[w] for w in fwd], float)
@@ -410,6 +438,7 @@ def stepmap():
         tk = [i for i in x if lab(Wx[i]).day <= 7 and lab(Wx[i]).month in ((5, 7, 9, 11) if title == TLS_DS else (11, 1, 3, 5))]
         ax.set_xticks(tk)
         ax.set_xticklabels([lab(Wx[i]).strftime('%b') for i in tk])
+        ax.set_xlabel(XW['TLS' if title == TLS_DS else 'QUIC'])
         ax.set_yticks([])
         ax.set_ylabel(f'degraded apps ({len(order)}), by step week')
         ax.set_title(title, fontsize=FS, loc='left')
@@ -418,65 +447,59 @@ def stepmap():
     cb = fig.colorbar(im, ax=axs, fraction=0.025, pad=0.02)
     cb.set_label('F1 lost vs training week')
     cb.outline.set_visible(False)
-    fig.savefig(f'{OUT}/fig_stepmap.png', dpi=300, bbox_inches='tight')
-    flatten_png(f'{OUT}/fig_stepmap.png')
+    fig.savefig(f'{OUT}/fig_stepmap{W50_SFX}.png', dpi=300, bbox_inches='tight')
+    flatten_png(f'{OUT}/fig_stepmap{W50_SFX}.png')
     plt.close(fig)
 
 
 def cases():
-    """Two TLS cases in one column (c1 JSONs). Top: firefox-settings F1 and share of flows per server network. Bottom:
-    docker-registry F1 and, per direction (one panel for client packets, one for server packets), the median packet size at
-    each of the first 12 positions before vs after the step; a position is drawn for a direction carrying >= 10% of flows there."""
-    fig = plt.figure(figsize=(COL, 3.6))
-    gs = fig.add_gridspec(2, 2, width_ratios=(1.15, 1))
-    sub = gs[1, 1].subgridspec(2, 1, hspace=0.12)
-    for row, app in enumerate(('firefox-settings', 'docker-registry')):
-        r = J(f'{ROOT}/results/anatomy/cases/tls_{app}.json')
-        d = [iso(x['week']) for x in r['weekly']]
-        ax = fig.add_subplot(gs[row, 0])
-        ax.plot(d, [x['F1'] if x['Ntrue'] >= 30 and x['F1'] is not None else np.nan for x in r['weekly']], color=INK, lw=1.3,
-                marker='o', ms=2)
-        ax.axvline(iso(r['t']), color=GRAY, lw=0.8, ls='--')
+    """Two TLS cases side by side (p20_case_splits.json): weekly F1 of firefox-settings on flows to AS16509 (its training-week
+    server network) vs other networks, and of docker-registry on flows whose first server packet is large (>= 1,000 B) vs small.
+    A week is drawn for a subset with >= 30 of the app's flows. Bottom row: docker-registry's median size of its k-th client and
+    k-th server packet (c1 case JSON), before vs after its step."""
+    r = J(f'{R}/p20_case_splits.json')
+    fig, grid = plt.subplots(2, 2, figsize=(COL, 3.7), gridspec_kw=dict(height_ratios=(1, 0.9)))
+    axs = grid[0]
+    spec = (('firefox', 'firefox-settings', (('AS16509', 'to AS16509'), ('other', 'to others'))),
+            ('docker', 'docker-registry', (('large_first_server_packet', 'profile 1'),
+                                           ('small_first_server_packet', 'profile 2'))))
+    for ax, (key, app, subs) in zip(axs, spec):
+        wk = sorted(r[key])
+        d = [iso(w) for w in wk]
+        allw = J(f'{ROOT}/results/anatomy/cases/tls_{app}.json')['weekly']      # the app's F1 on all its flows
+        ax.plot([iso(x['week']) for x in allw], [x['F1'] if x['Ntrue'] >= 30 and x['F1'] is not None else np.nan for x in allw],
+                color=INK, lw=1.0, label='_all', zorder=5)
+        for (sk, lab), col, ls, mk in zip(subs, (BLUE, ORANGE), ('-', '--'), ('o', 's')):
+            c = [r[key][w][sk] for w in wk]
+            ax.plot(d, [x['F1'] if x['n_true'] >= 30 and x['F1'] is not None else np.nan for x in c], color=col, ls=ls, lw=1.3,
+                    marker=mk, ms=2, label=lab)
         ax.set_ylim(-0.03, 1.05)
-        ax.set_title(f'{app}: F1', fontsize=FS, loc='left')
+        ax.set_title(app, fontsize=FS, loc='left')
         month_axis(ax, (5, 9), '%b')
+        ax.set_xlabel('2022')
+        ax.legend(frameon=False, loc='center left', bbox_to_anchor=(0.0 if key == 'firefox' else 0.3, 0.55), handlelength=1.0,
+                  handletextpad=0.4, borderaxespad=0.1, fontsize=FS - 1, labelspacing=0.2)
         style(ax, 'y')
-        if app == 'firefox-settings':
-            ax = fig.add_subplot(gs[row, 1])
-            v0 = max(r['weekly_keys']['asn'], key=lambda v: r['weekly_keys']['asn'][v][0]['share'] or 0)   # training-week network
-            sh = np.array([np.nan if x['share'] is None else x['share'] for x in r['weekly_keys']['asn'][v0]])
-            ax.plot(d, sh, color=BLUE, lw=1.3, label=f'AS{v0}')
-            ax.plot(d, 1 - sh, color=ORANGE, lw=1.3, ls='--', label='others')
-            ax.axvline(iso(r['t']), color=GRAY, lw=0.8, ls='--')
-            ax.set_ylim(-0.03, 1.05)
-            ax.set_title('server network', fontsize=FS, loc='left')
-            ax.legend(frameon=False, loc='center left', handlelength=1.2, borderaxespad=0)
-            month_axis(ax, (5, 9), '%b')
-            style(ax, 'y')
-            continue
-        bp = r['inputs']['by_position_first12']
-        pos = np.arange(1, len(bp['pre']['median_client_size']) + 1)
-        for i, (key, who) in enumerate((('median_client_size', 'client'), ('median_server_size', 'server'))):
-            ax = fig.add_subplot(sub[i])
-            for k, col, ls, mk, lab in (('pre', BLUE, '-', 'o', 'before'), ('post', ORANGE, '--', 's', 'after')):
-                sh = np.array(bp[k]['server_share'])
-                sh = sh if who == 'server' else 1 - sh
-                y = [v if v is not None and f >= 0.1 else np.nan for v, f in zip(bp[k][key], sh)]
-                ax.plot(pos, y, color=col, ls=ls, lw=1.2, marker=mk, ms=2.4, label=lab)
-            ax.set_xlim(0.5, 12.5)
-            ax.set_ylim(0, 1750)
-            ax.set_yticks([0, 1000])
-            ax.set_xticks([1, 6, 12])
-            ax.text(12.4, 1700, who, fontsize=FS - 1, ha='right', va='top', color=INK)
-            if i == 0:
-                ax.set_title('median size (B)', fontsize=FS, loc='left')
-                ax.tick_params(labelbottom=False)
-                ax.legend(frameon=False, loc='upper left', ncol=1, handlelength=1.2, handletextpad=0.3, borderaxespad=0,
-                          fontsize=FS - 1, labelspacing=0.1)
-            else:
-                ax.set_xlabel('packet')
-            style(ax, 'y')
-    save(fig, 'fig_cases.png')
+    axs[0].set_ylabel('weekly F1')
+    axs[1].tick_params(labelleft=False)
+    bp = J(f'{ROOT}/results/anatomy/cases/tls_docker-registry.json')['inputs']['by_position_first12']
+    for ax, (key, who) in zip(grid[1], (('median_kth_client_size', 'client'), ('median_kth_server_size', 'server'))):
+        k = np.arange(1, len(bp['pre'][key]) + 1)
+        for per, col, ls, mk, lab in (('pre', BLUE, '-', 'o', 'before the step'), ('post', ORANGE, '--', 's', 'after the step')):
+            ax.plot(k, [np.nan if v is None else v for v in bp[per][key]], color=col, ls=ls, lw=1.2, marker=mk, ms=2.4, label=lab)
+        ax.set_xlim(0.6, len(k) + 0.4)
+        ax.set_ylim(0, 1600)
+        ax.set_xticks([1, 4, 8])
+        ax.set_xlabel(f'k-th {who} packet')
+        ax.set_title(f'docker-registry, {who}', fontsize=FS - 1, loc='left')
+        style(ax, 'y')
+    grid[1][0].set_ylabel('median size (B)')
+    grid[1][1].tick_params(labelleft=False)
+    h, lab = grid[1][0].get_legend_handles_labels()
+    h, lab = [plt.Line2D([], [], color=INK, lw=1.0)] + h, ['all flows'] + [x.replace(' the step', '') for x in lab]
+    fig.legend(h, lab, loc='lower center', ncol=3, frameon=False, fontsize=FS - 1, handlelength=1.4, columnspacing=1.0,
+               bbox_to_anchor=(0.5, 0))
+    save(fig, 'fig_cases.png', rect=(0, 0.05, 1, 1))
 
 
 def google_weekly():
@@ -490,15 +513,15 @@ def google_weekly():
     ws = [w for w in sorted(r['weeks']) if w not in B.EXCL]
     d = [iso(w) for w in ws]
     g = lambda grp, k: [r['weeks'][w][grp][k] for w in ws]  # noqa: E731
-    fig, (ax, bx) = plt.subplots(2, 1, figsize=(COL, 3.3), sharex=True)
-    ax.plot(d, g('google_full_jumpers', 'recall'), color=ORANGE, lw=1.4, marker='o', ms=2.2, label='Google, full handshake')
-    ax.plot(d, g('google_resumed_jumpers', 'recall'), color=BLUE, lw=1.4, ls='--', marker='s', ms=2.2, label='Google, resumed handshake')
+    fig, (ax, bx) = plt.subplots(2, 1, figsize=(COL, 3.9), sharex=True)
+    ax.plot(d, g('google_full_jumpers', 'recall'), color=BLUE, lw=1.4, marker='o', ms=2.2, label='Google, full handshake')   # colors as fig_feb17_hourly (p8)
+    ax.plot(d, g('google_resumed_jumpers', 'recall'), color=GREEN, lw=1.4, ls='--', marker='s', ms=2.2, label='Google, resumed')
     ax.set_ylabel('recall')
     ax.set_ylim(0, 1)
     ax.set_title(f"Weekly recall of {len(r['jumper_apps'])} Google applications", fontsize=FS, loc='left')
-    bx.plot(d, g('google_full_jumpers', 'lead_fullsize_mean'), color=ORANGE, lw=1.4, marker='o', ms=2.2)
-    bx.plot(d, g('google_resumed_jumpers', 'lead_fullsize_mean'), color=BLUE, lw=1.4, ls='--', marker='s', ms=2.2)
-    bx.plot(d, g('cloudflare_full', 'lead_fullsize_mean'), color=GREEN, lw=1.4, ls='-.', marker='^', ms=2.2, label='Cloudflare, full handshake')
+    bx.plot(d, g('google_full_jumpers', 'lead_fullsize_mean'), color=BLUE, lw=1.4, marker='o', ms=2.2)
+    bx.plot(d, g('google_resumed_jumpers', 'lead_fullsize_mean'), color=GREEN, lw=1.4, ls='--', marker='s', ms=2.2)
+    bx.plot(d, g('cloudflare_full', 'lead_fullsize_mean'), color=ORANGE, lw=1.4, ls=':', marker='^', ms=2.2, label='Cloudflare, full handshake')
     bx.set_ylabel('mean per flow')
     bx.set_title('Max-size datagrams sent by the server', fontsize=FS, loc='left')
     bx.set_ylim(0, 6.5)
@@ -506,11 +529,43 @@ def google_weekly():
         a.axvline(dt.date(2025, 2, 17), color=GRAY, lw=0.8, ls=':')
         style(a, 'y')
     month_axis(bx, (11, 1, 3, 5), '%b')
+    bx.set_xlabel(XW['QUIC'])
     h = ax.get_legend_handles_labels()
     h2 = bx.get_legend_handles_labels()
-    ax.legend(h[0] + h2[0][-1:], h[1] + h2[1][-1:], loc='lower left', ncol=1, frameon=False, fontsize=FS - 1, handlelength=1.6,
-              labelspacing=0.2, borderaxespad=0.1)
-    save(fig, 'fig_google_weekly.png')
+    fig.legend(h[0] + h2[0][-1:], h[1] + h2[1][-1:], loc='lower center', ncol=1, frameon=False, fontsize=FS - 1, handlelength=1.6,
+               labelspacing=0.2, columnspacing=0.8, borderaxespad=0.1)          # below the figure: inside, it covered the drop
+    save(fig, 'fig_google_weekly.png', rect=(0, 0.15, 1, 1))
+
+
+def google_restore():
+    """Google full handshakes after the 2025-W08 step (p18 interventions, source_final): recall of the post-step flows when one
+    part of each flow's input is set back to its value in a matched flow (same app, hostname and client fingerprint where
+    possible) from the training week (filled) or from the two weeks before the step (hollow). Dashed: recall before the step."""
+    r = J(f'{R}/p18_google_input.json')['interventions']
+    tr, pre = r['gfull/POST<-TRAIN'], r['gfull/POST<-PRE']
+    rows = (('NONE', 'none'), ('FLOWSTATS', 'flow statistics'), ('COUNT', 'one full datagram'), ('AFTER', 'later packets'),
+            ('TAIL', 'last datagram size'), ('FLIGHT', 'server handshake'), ('ALL', 'all inputs'))
+    fig, ax = plt.subplots(figsize=(COL, 2.3))
+    y = np.arange(len(rows))[::-1]
+    before = r['gfull/PRE<-TRAIN']['NONE']
+    ax.axvline(before, color=GRAY, lw=0.9, ls='--', zorder=1)
+    for yy, (k, _) in zip(y, rows):
+        ax.plot([min(tr[k], pre[k]), max(tr[k], pre[k])], [yy, yy], color='#cccccc', lw=1, zorder=2)
+    ax.scatter([tr[k] for k, _ in rows], y, color=ORANGE, s=20, zorder=3, label='values from the training week')
+    ax.scatter([pre[k] for k, _ in rows], y, facecolor='white', edgecolor=BLUE, s=20, lw=1.1, zorder=4,
+               label='values from the weeks before the step')
+    ax.plot([], [], color=GRAY, lw=0.9, ls='--', label='recall before the step')
+    ax.set_yticks(y, [t for _, t in rows])
+    ax.set_xlim(0.3, 1.02)
+    ax.set_ylim(-0.6, len(rows) - 0.4)
+    ax.set_xticks([0.4, 0.6, 0.8, 1.0])
+    ax.set_xlabel('recall after the step')
+    ax.set_ylabel('input part set back')
+    h, lab = ax.get_legend_handles_labels()
+    fig.legend(h, lab, loc='upper center', ncol=1, frameon=False, fontsize=FS - 1, handletextpad=0.3, labelspacing=0.15,
+               borderaxespad=0.1)
+    style(ax, 'x')
+    save(fig, 'fig_google_restore.png', rect=(0, 0, 1, 0.78))
 
 
 def quic_pool_scores():
@@ -542,7 +597,7 @@ def maintenance():
         rows.append((name, a1['methods'][key]['dir'], cols[k], '-', 1.1))
     cp = f'{ROOT}/results/anatomy/cache/maintenance_tls_evalrows.json'
     cache = J(cp) if os.path.exists(cp) else {}
-    fig, (ax, axq) = plt.subplots(1, 2, figsize=(FULL, 3.2), sharey=True, gridspec_kw=dict(width_ratios=(36, 30)))
+    fig, (ax, axq) = plt.subplots(1, 2, figsize=(FULL, 3.4), sharey=True, gridspec_kw=dict(width_ratios=(36, 30)))
     fq = {}
     for name, d, c, ls, lw in rows:
         if name not in cache:
@@ -567,8 +622,9 @@ def maintenance():
     fq['weekly retraining, all labels'] = float(np.mean(yr))
     ax.plot([iso(w) for w in wr], yr, color=GRAY, ls='--', lw=1.6, label='weekly retraining, all labels')
     print('maintenance TLS final-quarter macro-F1:', {k: round(v, 3) for k, v in fq.items()})
-    ax.set_title(f'{TLS_DS} (trained on week 16)', fontsize=FS, loc='left')
+    ax.set_title(TLS_DS, fontsize=FS, loc='left')
     month_axis(ax, (5, 7, 9, 11), '%b')
+    ax.set_xlabel(XW['TLS'])
     # QUIC: every method on the repair-pool rows, all-50-app macro (R4), the same evaluation as fig_repair (p14_quic_uda.json;
     # Proteus covers 21 of 30 weeks, gaps left open)
     q = J(f'{R}/p14_quic_uda.json')
@@ -583,8 +639,9 @@ def maintenance():
     for n in [n for n, v in qfq.items() if v < 0.3]:
         axq.annotate(f'{n} falls below 0.3', xy=(iso('2024-W50'), 0.31), fontsize=FS, color=INK, ha='center', va='bottom')
     print('maintenance QUIC last-12 macro-F1:', {k: round(v, 3) for k, v in qfq.items()})
-    axq.set_title(f'{QUIC_DS} (trained on 2024-W41)', fontsize=FS, loc='left')
+    axq.set_title(QUIC_DS, fontsize=FS, loc='left')
     month_axis(axq, (11, 1, 3, 5), '%b')
+    axq.set_xlabel(XW['QUIC'])
     ax.set_ylabel('macro-F1')
     ax.set_ylim(0.3, 1.0)
     for a in (ax, axq):
@@ -593,7 +650,7 @@ def maintenance():
         ax.annotate(f'{n} falls below 0.3', xy=(iso(36), 0.31), fontsize=FS, color=INK, ha='center', va='bottom')
     h, lab = ax.get_legend_handles_labels()
     fig.legend(h, lab, loc='lower center', ncol=4, frameon=False, fontsize=FS)
-    save(fig, 'fig_maintenance.png', rect=(0, 0.22, 1, 1))
+    save(fig, 'fig_maintenance.png', rect=(0, 0.2, 1, 1))
 
 
 def week10():
@@ -610,12 +667,12 @@ def week10():
     sy = d['synchrony']['week10']
     ax.text(10.6, -0.02, f"week 10: exporter update\n{100 * sy['share_drop_gt0']:.0f}% of apps lose F1", fontsize=FS, color=INK, va='top')
     ax.axhline(0, color=GRAY, lw=0.6)
-    ax.set_xlabel('week of 2022 (model trained on week 1)')
+    ax.set_xlabel('week of 2022')
     ax.set_ylabel('macro-F1 change\nvs training week')
-    h, lab = ax.get_legend_handles_labels()
-    fig.legend(h, lab, loc='upper center', ncol=2, frameon=False, borderaxespad=0.2)
+    ax.legend(loc='upper right', bbox_to_anchor=(1.0, 0.77), frameon=False, borderaxespad=0.2, handlelength=1.8,
+              labelspacing=0.3)   # free space right of the drop, under the annotation
     style(ax, 'y')
-    save(fig, 'fig_week10.png', rect=(0, 0, 1, 0.85))
+    save(fig, 'fig_week10.png')
 
 
 def june22():
@@ -632,10 +689,13 @@ def june22():
     ax.plot(x, 100 * o, color=GRAY, lw=1.2, ls='--', label='other apps')
     for d, lab in (('2022-01-19', '19 Jan'), ('2022-04-11', '11 Apr'), ('2022-05-13', '13 May'), ('2022-06-22', '22 Jun')):
         ax.axvline(dt.date.fromisoformat(d), color=INK, lw=0.6, ls=':')
-        ax.text(dt.date.fromisoformat(d), 34, ' ' + lab, fontsize=FS, color=INK, va='top')
+        ax.text(dt.date.fromisoformat(d), 39.5, ' ' + lab, fontsize=FS, color=INK, va='top')   # above the highest value (34%)
     ax.axvspan(dt.date(2022, 4, 18), dt.date(2022, 4, 24), color='#e8e8e8', lw=0)
-    ax.text(dt.date(2022, 4, 25), 19, 'training\nweek', fontsize=FS, color=INK, ha='left', va='center')
-    ax.set_ylim(0, 35)
+    ax.annotate('training week', xy=(dt.date(2022, 4, 21), 17), xytext=(dt.date(2022, 3, 12), 21), fontsize=FS, color=INK,
+                ha='center', va='center', arrowprops=dict(arrowstyle='-', color=GRAY, lw=0.8))   # free space, clear of the date lines
+    ax.set_ylim(0, 40)
+    ax.set_yticks(range(0, 36, 5))
+    ax.set_xlabel('day (2022)')
     ax.set_ylabel('flows with 30 packets\nin the sequence (%)')
     ax.xaxis.set_major_locator(mdates.MonthLocator())
     ax.xaxis.set_major_formatter(mdates.DateFormatter('%b'))
@@ -651,6 +711,8 @@ def stepweeks():
     r = J(f'{R}/p1_side_by_side.json')
     day = lambda w: dt.date.fromisocalendar(int(w[:4]), int(w[-2:]), 1)  # noqa: E731
     fig, (a1, a2) = plt.subplots(2, 1, figsize=(COL, 2.9))
+    if EXCL_W50:
+        r['TLS_wo_cluster'] = J(f'{R}/p25_w50_anatomy.json')['p1']['A9_w50mech']
     allw, clean = r['TLS']['gated']['timing']['step_week_hist'], r['TLS_wo_cluster']['gated']['timing']['step_week_hist']
     ws = sorted(allw)
     x = [day(w) for w in ws]
@@ -658,7 +720,7 @@ def stepweeks():
     a = np.array([allw[w] for w in ws]) - c
     a1.bar(x, c, width=5, color=BLUE, label='step apps')
     k = a > 0
-    a1.bar(np.array(x)[k], a[k], width=5, bottom=c[k], color='white', edgecolor=GRAY, hatch='////', lw=0.6, label='22 June artifact')
+    a1.bar(np.array(x)[k], a[k], width=5, bottom=c[k], color='white', edgecolor=GRAY, hatch='////', lw=0.6, label='measurement artifacts' if EXCL_W50 else '22 June artifact')
     a1.set_xlim(dt.date(2022, 4, 18), dt.date(2023, 1, 2))
     a1.xaxis.set_major_locator(mdates.MonthLocator(bymonth=(5, 7, 9, 11)))
     a1.xaxis.set_major_formatter(mdates.DateFormatter('%b'))
@@ -675,33 +737,45 @@ def stepweeks():
     for ax in (a1, a2):
         ax.set_ylabel('step apps')
         style(ax, 'y')
-    save(fig, 'fig_stepweeks.png')
+    save(fig, f'fig_stepweeks{W50_SFX}.png')
 
 
 def medic():
-    """MEDIC's weekly loop as measured (NUMBERS R1, R3, R5, R6). Box text is a draft for the authors to edit."""
-    from matplotlib.patches import FancyBboxPatch
-    steps_ = [('Lab: record every app', 'a few flows per app, in sessions'),
-              ('Training bank', 'source rows + all recordings'),
-              ('Retrain', 'fine-tune or from scratch'),
-              ('Correct the application mix', 'training-week mix'),
-              ('Deployed classifier', 'next week\'s traffic')]
-    fig, ax = plt.subplots(figsize=(COL, 3.4))
-    ax.set_xlim(0, 1)
-    ax.set_ylim(0, len(steps_))
+    """MEDIC's weekly loop (Sec. 7): the lab pipeline of week t (record, bank, retrain, mix correction) feeds the model deployed on
+    the live traffic of week t+1. Drawn with plain boxes and arrows in the paper palette."""
+    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+    fig, ax = plt.subplots(figsize=(COL, 1.6))
+    ax.set_xlim(-0.15, 10.1)
+    ax.set_ylim(0, 5.0)
     ax.axis('off')
-    for k, (head, sub) in enumerate(steps_):
-        yc = len(steps_) - 0.5 - k
-        ax.add_patch(FancyBboxPatch((0.02, yc - 0.34), 0.80, 0.68, boxstyle='round,pad=0.01,rounding_size=0.04',
-                                    fc='#eef3fb' if k < 4 else '#f3f3f1', ec=BLUE if k < 4 else GRAY, lw=1.0))
-        ax.text(0.42, yc + 0.11, head, ha='center', va='center', fontsize=FS, color=INK, fontweight='bold')
-        ax.text(0.42, yc - 0.15, sub, ha='center', va='center', fontsize=FS, color=INK)
-        if k < len(steps_) - 1:
-            ax.annotate('', xy=(0.42, yc - 0.62), xytext=(0.42, yc - 0.36), arrowprops=dict(arrowstyle='->', color=INK, lw=1.0))
-    ax.annotate('', xy=(0.83, len(steps_) - 0.5), xytext=(0.83, 0.5), annotation_clip=False,
-                arrowprops=dict(arrowstyle='->', color=GRAY, lw=1.2, connectionstyle='bar,fraction=0.06'))
-    ax.text(0.95, len(steps_) / 2, 'every week', rotation=90, ha='center', va='center', fontsize=FS, color=INK)
-    save(fig, 'fig_medic.png')
+    W, H = 2.2, 1.45
+
+    def box(x, y, title, sub, fc, ec):
+        ax.add_patch(FancyBboxPatch((x, y), W, H, boxstyle='round,pad=0.02,rounding_size=0.12', fc=fc, ec=ec, lw=1.0))
+        ax.text(x + W / 2, y + H * 0.74, title, ha='center', va='center', fontsize=FS - 2, fontweight='bold', color=INK)
+        ax.text(x + W / 2, y + H * 0.33, sub, ha='center', va='center', fontsize=FS - 3, color=INK, linespacing=1.15)
+
+    def arrow(p, q, **kw):
+        ax.add_patch(FancyArrowPatch(p, q, arrowstyle='-|>', mutation_scale=8, lw=0.9, color=INK, shrinkA=0, shrinkB=0, **kw))
+    lab, net = ('#eef3fb', BLUE), ('#f3f3f1', GRAY)
+    xs = [0.05, 2.6, 5.15, 7.7]
+    top = 2.75
+    for x, (t, sub) in zip(xs, (('Record', 'every app,\na few flows each'), ('Bank', 'training-week\n+ recorded flows'),
+                               ('Retrain', 'the whole\nmodel'), ('Correct mix', 'to the training\nweek\'s mix'))):
+        box(x, top, t, sub, *lab)
+    for a, b in zip(xs[:-1], xs[1:]):
+        arrow((a + W, top + H / 2), (b, top + H / 2))
+    ax.text(0.05, top + H + 0.18, 'lab, week $t$', fontsize=FS - 1, color=BLUE, va='bottom')
+    bot = 0.25
+    box(xs[1], bot, 'Live traffic', 'unlabeled flows', *net)
+    box(xs[3], bot, 'Model', 'deployed,\npredicts apps', *net)
+    arrow((xs[1] + W, bot + H / 2), (xs[3], bot + H / 2))
+    arrow((xs[3] + W / 2, top), (xs[3] + W / 2, bot + H))
+    ax.text(0.05, bot + H + 0.18, 'network, week $t+1$', fontsize=FS - 1, color=GRAY, va='bottom')
+    fig.subplots_adjust(0, 0, 1, 1)
+    fig.savefig(f'{OUT}/fig_medic.png', dpi=300)
+    flatten_png(f'{OUT}/fig_medic.png')
+    plt.close(fig)
 
 def detector():
     """Label-free change detectors (NUMBERS D): per-app operating points (p16) and macro-F1 by recording schedule at equal labels
@@ -721,13 +795,14 @@ def detector():
         o = d[ds]['ops']['conf_threshold']
         ks = sorted(o, key=float)
         ax.plot([o[k]['flags_per_week'] / N for k in ks], [o[k]['recall_same_week_chance'] for k in ks], ls=':', color=col, lw=1.0)
-    for ls, mk, nm in (('-', 'o', 'confidence'), ('--', 's', 'share')):
+    for ls, mk, nm in (('-', 'o', 'confidence drop'), ('--', 's', 'share change')):
         ax.plot([], [], ls=ls, marker=mk, ms=3.5, color=GRAY, lw=1.2, label=nm)
     ax.plot([], [], ls=':', color=GRAY, label='random flags')
     ax.set_xlabel('apps flagged per week')
     ax.set_ylabel('steps flagged in their week', labelpad=1)
     pct_axis(ax, 'x'); pct_axis(ax, 'y')
     ax.set_xlim(0, 0.45); ax.set_ylim(0, 1)
+    ax.set_title('Both datasets', loc='left')
     ax.legend(frameon=False, loc='upper center', bbox_to_anchor=(0.45, -0.3), ncol=2, handlelength=1.4, labelspacing=0.2,
               columnspacing=0.6)
     style(ax, 'both')
@@ -735,25 +810,27 @@ def detector():
                                          (cx, qs, (4, 5, 8, 15), qs['weekly29']['mean_fq'], qs['weekly29']['static_fq'], 'QUIC')):
         key = (lambda nm, n: f'{nm}{n}_K5') if title == 'TLS' else (lambda nm, n: f'{nm}{n}')
         for nm, col, mk, ls, lab in (('even', INK, 'o', '-', 'fixed interval'), ('random', GRAY, 'o', '-', 'random weeks'),
-                                     ('conf', GREEN, '^', '--', 'top signal weeks*'), ('oracle', YELLOW, 'v', ':', 'top step weeks*')):
+                                     ('conf', GREEN, '^', '--', 'largest confidence drop*'), ('oracle', YELLOW, 'v', ':', 'most steps*')):
             pts = [(n, rows[key(nm, n)]['mean_fq']) for n in ns if key(nm, n) in rows]
             axx.plot(*zip(*pts), ls=ls, marker=mk, ms=3.5, color=col, lw=1.2, label=lab)
         c = [(len(r['rec_weeks']), r['mean_fq']) for k, r in rows.items() if k.startswith('causal')]
         axx.plot(*zip(*c), ls='none', marker='*', ms=9, color=ORANGE, label='trigger')
         axx.axhline(wk, color=INK, lw=0.8, ls='-.')
-        axx.axhline(st, color=GRAY, lw=0.8, ls='--')
-        axx.set_title(DSN[title])
+        axx.axhline(st, color=INK, lw=0.8, ls='--')   # no update: black dashed, as in fig_repair
+        axx.set_title(DSN[title], loc='left')
+        axx.set_ylabel('macro-F1, last 12 weeks')
         axx.set_xlabel('recording weeks')
         style(axx, 'y')
-    bx.set_ylabel('macro-F1, last 12 weeks')
     bx.text(1, ts['weekly36_K5']['mean_fq'] + 0.003, 'every week', ha='left', va='bottom', fontsize=FS, color=INK)
     bx.set_ylim(top=0.79)
-    cx.set_ylim(top=0.706)
-    bx.text(18, 0.6246 + 0.003, 'no update', ha='right', va='bottom', fontsize=FS, color=GRAY)
+    cx.set_ylim(top=0.709)
+    bx.text(18, 0.6246 + 0.003, 'no update', ha='right', va='bottom', fontsize=FS, color=INK)
+    cx.text(15, qs['weekly29']['mean_fq'] + 0.0007, 'every week', ha='right', va='bottom', fontsize=FS, color=INK)
+    cx.text(15, qs['weekly29']['static_fq'] + 0.0007, 'no update', ha='right', va='bottom', fontsize=FS, color=INK)
     h, l = cx.get_legend_handles_labels()
     fig.legend(h, l, frameon=False, loc='lower center', bbox_to_anchor=(0.72, 0.0), ncol=2, handlelength=1.4,
                labelspacing=0.2, columnspacing=0.8)
-    fig.subplots_adjust(left=0.105, right=0.99, bottom=0.36, top=0.91, wspace=0.45)
+    fig.subplots_adjust(left=0.105, right=0.99, bottom=0.36, top=0.91, wspace=0.55)
     fig.savefig(f'{OUT}/fig_detector.png', dpi=300)
     flatten_png(f'{OUT}/fig_detector.png')
     plt.close(fig)

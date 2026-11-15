@@ -482,6 +482,68 @@ TLS counterpart (a10, 10,000 permutations): step apps sharing a dominant DST_ASN
 2.64x without weeks 25-26 (p 0.0003) (`results/anatomy/a10_tls_asn_cojump.md`); robustness variants 1.56-3.28x in A0 (p6_cojump).
 ASN is a coarse proxy for shared infrastructure.
 
+## A3c. Google 2025-W08: what in the input changed (p18)
+Script: `scripts/anatomy/p18_google_input.py` (extract: jobs 1203112-1203119, cpu-killable; analyze: job 1203267, killable GPU) ->
+`results/anatomy/paper/p18_google_input.json`, `figs/anatomy/paper/fig_google_input.png`; cache `results/anatomy/p18_cache/`.
+Model source_final (QS2) everywhere; predictions on the cached rows equal infer_source_final (W07, W08: 1.000). Rows: the 18 p13
+jumper apps, AS15169, full handshakes (no PSK). TRAIN = 2024-W41 rows the model was fit on (labelled train rows minus the seeded
+validation rows; n_fit checked against split.json), 797,770 flows; PRE = 2025-W06+W07 test (488,708); POST = W08+W09 test (537,873).
+Flight = server-only packet sequence: full datagrams = leading server datagrams of the connection's first server datagram size
+(+-2 B; 1,200 B on 53% of TRAIN, 86% of POST connections); last datagram = the next, partial one (its size = flight length mod
+datagram size). Readable in 96-98% of flows.
+- What moved: per app, the flight shrank by a median 1,344.5 B (= one 1,200 B datagram + 144 B). So the count of full datagrams fell
+  by one AND the last datagram's size changed (POST main mode 725 B, 29% of 1,200-B flows; TRAIN/PRE modes 875 / 850 / 1,175 B).
+- The count is NOT new (author's point confirmed): app x datagram size x count combination seen >= 20 times for the same app in
+  TRAIN: POST 99.7% of flows. The mean count rose from 4.52 (TRAIN) to 5.63 (PRE) with no recall loss because the client mix moved to
+  1,200-B datagrams (53% -> 74%), not because an app's flight changed: per-app median flight on 1,200-B connections, TRAIN -> PRE
+  within +-111 B for 17 of 18 apps (google-play +2,089 B, a move between two modes both present in TRAIN); PRE -> POST -1,341 to
+  -1,449 B for all 18.
+- The last datagram size IS new for the app: same app x datagram size x last-datagram size (25-B bin) seen >= 20 times in TRAIN:
+  2024-W41 test 99.0%, 2025-W03 99.2%, PRE 98.9%, POST 34.5% (seen only for other apps 57.4%, never 8.0%; thresholds 1 / 100:
+  POST 54.8% / 32.6%). POST recall by group: seen for own app 0.68 (n 181,940), only other apps 0.32 (302,924), never 0.55 (42,440).
+  Misclassified "other apps only" flows go to the app that owned that size in TRAIN 62% of the time (chance 24%; n 206,461).
+  Resumed handshakes (control): 99.0% seen in POST.
+- Interventions (uniform random POST flows, each given ONE part of a matched donor's input: same app + SNI + FP_EXT for 97%, else
+  app + SNI, else app; recall, n ~29,400 each; share = (swap - none) / (all inputs - none)):
+  | input part replaced | POST<-TRAIN | share | POST<-PRE | share |
+  |---|---|---|---|---|
+  | nothing | 0.461 | - | 0.465 | - |
+  | flow statistics (44) | 0.462 | 0% | 0.463 | 0% |
+  | IPT (30) | 0.390 | -14% | 0.394 | -15% |
+  | +1 full datagram (count to donor's, last size kept) | 0.489 | 6% | 0.504 | 8% |
+  | packets after the flight | 0.530 | 14% | 0.510 | 10% |
+  | last datagram size only | 0.862 | 79% | 0.884 | 90% |
+  | count + last size | 0.864 | 80% | 0.896 | 92% |
+  | whole server flight (donor packets up to its last datagram) | 0.893 | 86% | 0.905 | 94% |
+  | size+direction, packets 1-10 | 0.833 | 74% | 0.836 | 79% |
+  | all inputs | 0.965 | 100% | 0.932 | 100% |
+  Donor-free: last size + 144 B 0.861 (79%); - 144 B 0.480 (4%). Every app gains from the last-size swap (e.g. calendar 0.04 -> 0.82,
+  n 3,588; google-ads 0.60 -> 0.90, 6,550; youtube 0.64 -> 0.92, 7,764).
+  Reverse (post values into old flows; share of the loss that all post inputs cause): TRAIN 0.969 -> last size 0.708 (64%), count
+  0.946 (6%), whole flight 0.648 (79%), after-flight 0.900 (17%); PRE 0.928 -> last size 0.626 (70%), count 0.924 (1%).
+- Controls: swap artifact, POST donors into POST flows: last size 0.461 vs 0.460 none. Non-step pair W03 <- W02: 0.931 none, last
+  size 0.901, whole flight 0.916, count 0.927 (swap cost <= 0.03). PRE <- TRAIN (count differs, no step): 0.927 none, 0.887 last size.
+  Cloudflare full (n 4,373, labelled apps): every swap within 0.968 +- 0.015. Google resumed: none 0.917; swapping the last datagram
+  costs ~0.12 in EVERY pair including same-period (0.791 POST<-POST, 0.797 POST<-PRE, 0.806 W03<-W02), so no period effect.
+- Where the errors go (POST): calendar -> gstatic 62%; ads -> youtube 45%; youtube -> ads 47% / gstatic 39%; authentication,
+  autofill, imasdk, photos, safebrowsing -> ads 77-96%; usercontent -> calendar 42%.
+- Reading: the static model separates Google apps largely by the size of the last, partial datagram of the server's certificate
+  flight. On 17 Feb that size moved by 144 B for every app (the flight lost ~1,344 B), onto sizes that in training belonged to other
+  Google apps or to none; restoring that one value returns 79-90% of the lost recall; the extra full-size datagram returns 6-8%.
+  Caveats: interventions edit sizes only (flow statistics left as recorded, they have no effect); the resumed control cannot test the
+  last-datagram swap cleanly (its own swap cost is 0.12); owners counted among the 18 jumper apps only.
+
+## A4. Per-dataset F1-over-time figure (STEP 2.4; QUIC redrawn on source_final 2026-11-15, N15)
+Script: `scripts/anatomy/p4_fig_jumps.py` -> `figs/anatomy/paper/fig_jumps.png` (TLS and QUIC panels, PNG only), values in
+`results/anatomy/paper/p4_fig_jumps.json`. Gray = all-apps macro-F1 per week; dashed = the e4 step fit. Every shown app is a
+gated step (asserted in the script). openx removed (not degraded on source_final, A7b); old figure archived
+(archive/figs/anatomy/paper/fig_jumps.2026-11-15_with_openx.png).
+| QUIC | google-pay | 2024-W51 | 0.86 -> 0.53 | 0.41 |
+| QUIC | google-hangouts | 2025-W06 | 0.88 -> 0.31 | 0.85 |
+| QUIC | google-calendar | 2025-W08 | 0.92 -> 0.04 | 0.90 |
+| QUIC | uber | 2025-W14 | 0.62 -> 0.26 | 0.55 |
+(TLS rows unchanged: adobe-notifications W22, docker-registry W27, adobe-updater W35, firefox-settings W44; all gated, none an A9 W25-26 artifact step.)
+(Previous A4 header and rows below are superseded for QUIC.)
 ## A4. Per-dataset F1-over-time figures (STEP 2.4)
 Script: `scripts/anatomy/p4_fig_jumps.py` -> `figs/anatomy/paper/fig_tls_jumps.png`, `fig_quic_jumps.png` (PNG only), values in
 `results/anatomy/paper/p4_fig_jumps.json`. Gray = all-apps macro-F1 per week; dashed = the e4 step fit.
@@ -606,6 +668,14 @@ Recipe vs TLS (otherwise TLS hyper-parameters; TLS code imported unchanged where
 - DroidEvolver++: embeddings of SRC_RUN on the repair-pool rows; reference = 2024-W41 pool rows; covers the pool rows only.
 - DANN: b6 unchanged (fine-tuned from source_2024-W41, the matched control of SRC_RUN), 18 new weeks + the 12 earlier ones.
 
+A5e (2026-11-15, night task N25; robust / source-free TTA under A5d: same start models, rows, weeks; default hyperparameters, no target
+tuning). Scripts b12_robust_tta_quic.py, b13_robust_tta_tls.py, p23_quic_robust_tta.py (job 1205977) -> results/anatomy/paper/
+p23_quic_robust_tta.json; p24_tls_robust_tta.py (job 1205711) -> p24_tls_robust_tta.json. CESNET-QUICEXT-25 last 12 weeks (static 0.655):
+LAME 0.619 (never-changed apps -0.020 [-0.034, -0.007]); SAR 0.597 +- 0.003 (3 stream orders; never-changed -0.051, jumped +0.077);
+SHOT 0.230 +- 0.003 (3 seeds; matched control 0.630, so the collapse is the adaptation); none above static in any of 30 weeks.
+CESNET-TLS-Year22 weeks 41-52 vs static: LAME -0.011, SAR -0.004; never-changed LAME -0.004 [-0.008, -0.001], SAR -0.021. AdaBN/TENT
+reproduce existing numbers exactly. ~13 GPU-h. Report: results/reports/workbench/night/N25_robust_tta.md.
+
 ## A5d. Validity of every adaptation comparison (2026-11-14; user: "make sure all is valid comparison, including unialign")
 Rule: a method's gain counts as adaptation only if it starts from the static model (or has a matched control with the same start,
 budget and selection), uses no target labels (training or checkpoint), and is scored on the same rows as static.
@@ -692,6 +762,94 @@ a11_phist_exact.npz; jobs 1159492, 1159548). Aggregates only.
   and servers "45-58%", a quarter (26-28%) collateral. Undecided (user).
 
 ## A7. Validated per-application case studies (user 2026-11-05: more manual cases, super-validated)
+A9c (2026-11-15, night tasks N22 + N27; scripts/anatomy/p23_collection_scan.py, p25_w50_collection.py, p25_w50_anatomy.py; reports
+night/N22_collection_scan.md, N27_w50_collection.md). TLS week 50 is an undocumented collection change around the documented 12-13 Dec
+outage: 9-15 Dec Twitter, GitHub and Opera traffic drop to zero and Akamai falls 90% (all back 16-19 Dec); from 14 Dec IPv6 flows and
+Meta traffic stay low and eset-edtd's histograms change. 7 step apps sit there (7 vs 1.5 expected, p 0.0006); none shows a client
+update or server move (96-100% of post-step flows on known networks, hostnames, fingerprints); 6 have a collection mechanism
+(facebook-graph, instagram, whatsapp: own flows 0.06-0.14x with false positives unchanged; seznam-search loses IPv6 flows;
+opera-autoupdate receives eset-edtd flows with changed histograms; github one-week dip then W52 gitlab collateral); accuweather
+open. Corrected TLS without those 6 steps vs A9: step share 56% -> 53% [38, 66]; lost F1 in steps 66% -> 64%; causes 45/28/18 ->
+48/23/19%; same-ASN co-jump 3.18x -> 2.97x (p 0.0004); "at least half across cutoffs" fails at threshold 0.10 (48%). The A9 column
+reproduces p1/p2/p6 exactly. ADOPTED 15 Nov (author: exclude): EXCL_W50_DEFAULT = True in anat_common; p12 table and fig_steps/causes/
+stepweeks/stepmap regenerated (pre-switch copies in archive/figs/anatomy/paper/*.2026-11-15_with_w50.*).
+Detail (N27 table): eligible/degraded 159/122 -> 153/116; step apps 62; step share cluster CI [39, 67] -> [38, 66] (app CI [48, 65] ->
+[45, 62]); lost F1 in steps CI [50, 77] -> [49, 75]; shuffled control 9% (p 0.001) in both.
+
+A2s (2026-11-15, night task N31; scripts/anatomy/p27_tls_input_swap.py, CPU 1207094 + GPU 1207141 -> results/anatomy/paper/
+p27_tls_input_swap.json; static week-16 model, predictions match stored 100%): CESNET-TLS-Year22 "same clients and servers" steps,
+input-group swaps between matched pre- and post-step flows (same app, SNI, JA3 where possible). Server packet sizes account for the
+loss in 21 of 24 testable apps (dev 12/13, confirm 9/11). Pooled: giving pre-step flows the post-step server sizes reproduces 91% of
+the loss [75, 103]; all other pre-step inputs together restore 8% [-5, 23]; server sizes alone restore 59% [44, 73] (a lower bound:
+swaps only cost recall in controls); client sizes, order, timing, flow stats, histograms ~0. 15 of 25 steps begin inside the last
+pre-step week of the A2 windows. Exception: docker-registry (order and flow statistics also change). Report night/N31_input_swap.md.
+
+A2x. Alternative cause categories (2026-11-15; EXPLORATORY, rules fixed 2026-11-14 in the docstring of scripts/anatomy/p17_alt_causes.py,
+A2 parameters). Script p17_alt_causes.py --analyze --half (TLS, job 1202535) + --only quic (job 1205519) -> results/anatomy/paper/
+p17_alt_causes.json (TLS-only backup archive/results/anatomy/paper/p17_alt_causes.tls_only_job1202535.json). TLS = 68 step apps w/o
+22 Jun (dev 34 / confirm 34, seed 0); QUIC = 26 (2 facebook skipped). Placebo P1 = same apps at random weeks >= 6 away, P2 = non-degraded
+apps at the step week.
+- Split of the A2 same-client-and-endpoint class. TLS: 25 apps, 45% of step loss.
+  - server sizes moved 11 (40% of class mass); new /24 in the same ASN 6 (26%); packet order 3 (15%); client sizes 2 (9%); other 3.
+  - QUIC: 15 apps, 53%, all Google; server sizes 12 (80%), order 2, timing 1.
+- Server-size group moves (AUC vs adjacent-week null). TLS: 18/23 testable class apps (dev 10/12, confirm 8/11), 50% of all step apps,
+  vs P1 17% / P2 16%. QUIC: 15/15, vs 6% / 9%. Prefix contribution >= 0.05: TLS 21% vs 2% / 0%.
+- Not replicated (TLS):
+  - server-only (client sizes unchanged): dev 7/12, confirm 2/11;
+  - within-app hostname control: dev 5/9, confirm 1/7;
+  - clusters: k=2, silhouette 0.34.
+- Continuous split of step loss (precision / same print+ASN / client+endpoint):
+  - TLS 40.0 / 41.5 / 14.9% (dev 46 / 41 / 12, confirm 34 / 42 / 17);
+  - TLS incl. 22 Jun 35 / 45 / 13%;
+  - QUIC 33 / 50 / 11%.
+  - Same print+ASN = within 29.3 + prefix 9.5 + mix 1.9 + hostname 0.8 (TLS).
+- QUIC fine client print (TLS-extension lengths) 1.0% and new hostname 0.9% of step loss.
+- QUIC step apps vs P1 / P2: resumed share moves >= 0.05 in 64% vs 12 / 31%; 0-RTT 64% vs 8 / 23%.
+- Absorber with its own step within +-1 wk: TLS 13%, QUIC 74%.
+
+A3d (2026-11-15, night task N26; scripts/anatomy/p22_padding_robustness.py, GPU jobs 1205485/1205511 -> results/anatomy/paper/
+p22_padding_robustness.json; source-week test rows, static models: TLS week 16, QUIC source_final): +64 B on server packets costs
+0.15-0.31 macro-F1; +144 B costs 0.29-0.65 (TLS) / 0.28-0.41 (QUIC); 70-100% of apps lose >= 0.10 recall; the same change on client
+packets costs 2-3x less. Fragility does not predict later steps (AUC 0.56 TLS, 0.47 QUIC, n.s.); low source-week recall predicts QUIC
+steps (AUC 0.74). Synthetic -144 B costs 17 of 18 Google jumper apps >= 0.10 recall (median 0.30); +144 B costs adobe-updater 0.79.
+Details and proposed text: results/reports/workbench/night/N26_padding.md.
+A1r (2026-11-15, night task N23; scripts/anatomy/p22_reversion_rampnull.py, job 1205316 -> results/anatomy/paper/p22_reversion_rampnull.json;
+reproduces A1/QS2 counts; QUIC source_final): REVERSION: no step app returns within 0.05 of its pre-step F1 by series end on either
+dataset; TLS (w/o artifact) 3 of 68 win back >= half the step (sumava-camdata, obalky-knih, unpkg), QUIC 0 of 28; docker-registry
+wins back 7%. RAMP NULL (paper BIC rule): false-step rate under realistic noise 6-10% (TLS) / 6-8% (QUIC), most conservative
+noise model <= 23% / 32%, vs observed 56% / 85%; p = 0.002 (floor, 500 runs) in every null variant (supersedes the 14.5% / 8.6%
+note). HETEROSCEDASTIC weights (binomial variance per week): step share 56 -> 53% (TLS), 85 -> 88% (QUIC); lost F1 in steps 66 -> 64%,
+85 -> 87%.
+A1p (2026-11-15, night task N18; scripts/anatomy/p21_client_panel.py, job 1203564 -> results/anatomy/paper/p21_client_panel.json;
+TLS without the 22 June artifact steps; panel = client source-IP codes with flows in both 3-week windows around each step; all-flow
+run reproduces A1: 137 degraded / 83 step): step share on panel flows 60/117 = 51% vs 55% all flows vs 54% all flows subsampled to
+panel size (10 seeds); shuffled control 8-9% (p 0.003); lost F1 in steps 62% panel vs 65% all vs 64% matched; 53 of 55 apps stepping
+on both do so within one week; per-app drop panel vs all r 0.96 (n 122), median 0.132 vs 0.135; vanished steps not concentrated in
+semester/summer weeks. Caveat: top 1% source codes (likely NAT) carry 73% of flows; without them 44% vs 48% at matched size (14-16% of flows).
+A7d (2026-11-15, night task N9; c1_case_evidence.py --dataset quic rerun on source_final, SLURM 1203511-15; old JSONs in
+archive/results/anatomy/cases/, MOVES.tsv): CESNET-QUICEXT-25 cases now on the paper's model. google-calendar 0.92 -> 0.04 (was 0.87 -> 0.32),
+same clients and servers; google-ads 0.94 -> 0.49 (was 0.84 -> 0.46), class COLLATERAL (precision share 0.64; was same clients and
+servers); google-pay 0.86 -> 0.53 (was 0.50 -> 0.01); openx not degraded (0.875 -> 0.825, drop 0.089). A4 rows and c_quic_*.md
+still carry the old values (stale until rewritten). Report: results/reports/workbench/night/N9_stale_quic.md.
+A7c (2026-11-15; scripts/anatomy/p20_case_splits.py, job 1203258 -> results/anatomy/paper/p20_case_splits.json; static week-16 model,
+10% test sample, F1 within each subset): firefox-settings on AS16509 0.84-0.97 every week W16-W43 (W43: 0.87, n 231), on other networks
+0.00-0.02 (W43: 0.00, n 341; W44-W52 n 319-429). docker-registry on flows with a large first server packet (>= 1,000 B) 0.97-1.00 W16-W27
+(W27: 0.97, n 36), on flows with a small one 0.00-0.02 from W27 (W27: 0.02, n 499), rising to ~0.15 by W52; no large-first-packet flows after W27.
+A7b (2026-11-15, independent audits, scripts/anatomy/p19_case_<ds>_<app>.py -> results/anatomy/paper/p19_case_<ds>_<app>.json):
+chrome-remotedesktop APPROVE (W33, F1 0.94 -> 0.56; n 543/485 recall 0.95 -> 0.27, precision 0.89 -> 0.89; same 24 client IPs carry 91%
+of post flows, recall 0.96 -> 0.26; AS15169 100%). adobe-updater APPROVE (W35, 0.94 -> 0.31; 99% of the loss on unchanged JA3+ASN;
+24 Aug ~19 UTC packet 4 (end of server first flight) +82 B exactly, recall 0.98 old size (n 179) vs 0.29 new (n 359); exposure 0.145).
+xiaomi-tracking APPROVE (W26, 0.99 -> 0.16 -> 0.00; AS8069 -> AS20940 on 27 Jun 07-08 UTC; same 97 clients recall 0.99 -> 0.00;
+artifact exposure before the move 0.000; A9's -0.21 is contaminated by 27-29 Jun). nvidiagfe-services APPROVE WITH CHANGE (dip W23-W27,
+F1 0.98 -> 0.65-0.78; recall 0.987 -> 0.996, precision 0.975 -> 0.579 (n 1964/1640); 1298 of 1314 wrongly assigned flows are outlook's).
+openx REJECT: the A7 / c_quic_openx.md numbers come from the old first-run QUIC model (source_2024-W41); on source_final openx is not
+degraded (source-week F1 0.876, largest drop 0.089, BIC step 0.049 at W09). STALE: every results/anatomy/cases/quic_*.json and
+c_quic_*.md (5 Nov) uses the old QUIC model; the paper's Google numbers come from QS2 A3 (source_final), not from these files.
+eset-edtd APPROVE (W26, 0.74 -> 0.12; exposure 1.00; recall falls in the 22 Jun 10-11 UTC switch hour; frozen model on server
+histograms rebuilt from the packet sequence: post-switch recall 0.086 -> 0.774 (n 3852) vs 0.783 before (n 3941)). opera-weather REJECT
+as an artifact case: its client request changes on 21 Jun under the old measurement (new-request share 0.24, n 2402 -> 0.86, n 449;
+recall 0.71 -> 0.18 -> 0.00 before the switch); rebuilt histograms do not restore it (0.02 -> 0.00, n 126); not counted because it has
+13 eligible weeks (< 15). A9's "not application changes" is wrong for opera-weather. (p19_case_tls_eset-edtd_opera-weather.json, job 1203219)
 `docs/drift_case_studies/README.md` (index) and `c_<dataset>_<app>.md`; evidence `results/anatomy/cases/*.json` from
 `scripts/anatomy/c1_case_evidence.py`; every claim re-derived from raw data by separate code (6 Nov: ~300 confirmed, 3 wrong fixed,
 3 not checkable). Paper-ready: QUIC google-calendar, google-ads (17 Feb), openx (collateral); TLS firefox-settings, xiaomi-tracking
@@ -810,6 +968,47 @@ LAB_LABELS_W16.md J):
   - strict (as first defined): frozen client without replacement 0.685 / 0.680 / 0.672; main network always excluded 0.605 / 0.590 /
     0.583 (below no update). Not a lab cost: 28% / 56% of sessions are missing (130 / 78 of 179 apps recorded, 325-589 labels/wk at
     K=5), because the emulation draws from real users who stop using an app or reach a single network; a lab can always run the app.
+
+## R7. Lab cost model (N10 b9; 2026-11-15, N24)
+Script scripts/anatomy/p23_lab_cost.py -> results/anatomy/paper/p23_lab_cost.json (CPU job 1205503). Replays the seed-0 recording
+draws of the repair runs (TLS: exact weekly match to points_dense_gpu logs, 7 budgets x 36 weeks; QUIC: matches supply.json).
+Pool = 10% of the test split = 3% of the released week (TLS 283,821 rows/wk, weeks 17-52; QUIC 80,667). Device rate: CESNET-TLS-Year22
+weeks 20/30/40, all released flows, per app flows / (5 x active 5-min bins) pooled over client-days: median app 0.36 flows/min of use
+(p10-p90 0.25-1.09); device-hours given at 1 flow/min and at the measured rate (an upper bound); QUIC uses the TLS rate (assumed).
+| budget (K flows x S sessions/app) | labels/wk | share of pool | sessions one client one day | median clients / non-empty session | device-h/wk (1/min - measured) | bank at last scored week |
+| TLS 5 x 1 | 890 | 0.3% | 74% | 1 | 15 - 39 | 58,168 |
+| TLS 25 x 1 | 4,354 | 1.9% | 30% | 1 (7 client-days) | 73 - 189 | 179,842 |
+| TLS 100 x 1 | 16,586 | 6.8% | 6% | 65 | 276 - 717 | 613,416 |
+| TLS 1000 x 1 | 94,309 | 36% | 0.8% | 205 | 1,572 - 3,855 | 3,393,007 |
+| TLS 1000 x 4 (88% headline) | 196,092 | 71% | 0.9% of non-empty | 317 | 3,268 - 7,629 | 7,053,224 |
+| TLS max x 4 | 254,342 | 90% | 0.6% | 205 | 4,239 - 9,619 | 9,150,213 |
+| QUIC 5 x 1 | 246 | 0.3% | 73% | 1 fingerprint | 4 - 11 | 14,634 |
+| QUIC 100 x 1 | 3,819 | 5.2% | 23% | 3 | 64 - 177 | 118,517 |
+| QUIC max x 1 | 77,121 | 96% | 0.4% | 43 | 1,285 - 3,582 | 2,260,669 |
+- 1000 x 4: 56% of sessions empty (an earlier session took that server network's flows), 1.7 non-empty sessions per app, median
+  729 flows each; 99% of sessions widened to any client; median app 452 labels/wk (p90 4,000). Five flows: median 14 device-minutes
+  per session. In the full data the median app has 1 flow per client-day (p90 client-day: 5 flows).
+- Paper use: five flows/app = a lab session (about half the gap); 84-88% budgets = upper bound of lab labels (sessions span hundreds
+  of clients). fig_medic "a few flows each" and S7-6 "four sessions of up to a thousand flows" do not describe the 88% budget.
+
+## R9. Destination-address weak-label baseline (N10 a9/b2; 2026-11-15, night task N19)
+Script scripts/anatomy/p21_weak_labels.py -> results/anatomy/paper/p21_weak_labels.json (report results/reports/workbench/night/
+N19_weak_labels.md; NOTE: shares the p21 number with p21_client_panel.py). Map learned on week 16 (destination -> majority app).
+TLS final quarter: exact IP coverage 0.59, precision 0.98, apps with a correct label 172 (W17) -> 147 (of 180); /24 coverage 0.35,
+precision 0.98, 133 -> 116 apps. QUIC (anonymized subnet code): coverage 0.27, precision 0.995, 24 of 50 apps. At the anatomy's steps,
+IP labels go missing (recall drop > 0.10) for 19% of step apps and 33% of server-class step apps vs 8% placebo; rarely wrong.
+Weekly retraining on weak labels (TLS, from scratch): exact IP closes 63% of the gap (macro-F1 0.808) vs MEDIC 88% (0.880) at matched
+labels/week and DANN 0.646; /24 closes 12-25%; MEDIC's lead grows from +0.05 (W41) to +0.11 (W52). Control: same flows with SNI labels.
+Not run: QUIC maintenance (half the apps unlabelable); >1 seed at the large budget.
+
+## R8. Client-disjoint MEDIC evaluation (N10 b1; 2026-11-15, night task N17)
+Script scripts/analysis/medic_client_disjoint.py -> results/critics_repro/lab_labels/client_disjoint/medic_client_disjoint.json; no
+checkpoints were stored, so every configuration was retrained (3 seeds; all-row FQ within 0.004 of the stored values; ~109 GPU-h).
+Static model and weekly-retraining anchor scored on the same rows. Fine-tune at ~900 labels/week: gap closed 49.8% on client-disjoint
+rows (n 156,407) vs 54.8% on all rows (n 314,601), -5.0 points (CI -6.4 to -4.3); placebo split attributes the drop to client overlap
+(recorded clients 56%, unseen 48-49%). From scratch, four sessions/app (the 88% headline): 86.9% client-disjoint vs 87.1% all rows
+(n 18,364 = 5.8% of rows), no measurable optimism, but 99% of its sessions widen past one client (45k of 60k clients per week).
+Report: results/reports/workbench/night/N17_client_disjoint.md.
 
 ## R4. QUIC repair (CESNET-QUICEXT-25; ANATOMY_RESULTS.md "B1 repair", results/anatomy/quic/repair/)
 QUIC numbers in this section: superseded 2026-11-13, see QS.
@@ -1003,3 +1202,23 @@ References: weekly recording (every week): TLS FQ 0.770 / whole 0.808 at 866 lab
 - Verdict: per-app flags find changed apps above chance but do not improve which apps to record (R6, R1); a weekly confidence-drop
   trigger tells WHEN on QUIC, where one shared event carries most steps, and not on TLS, where steps spread over many weeks (A1). Weekly
   recording of every app stays best on both at its higher label cost.
+
+### D4. Stronger label-free scores (N32, reviewer b8; 2026-11-15)
+Script: scripts/anatomy/p26_detector_baselines.py (extract: CPU 1207107/1207121 + TLS inputs 1207065-80 via
+lab_labels_input_cache.py; QUIC GPU 1207104-06; analysis CPU 1207150) -> results/anatomy/paper/p26_detector_baselines.json.
+Same protocol as D1-D3 (p16 functions imported; conf/shift rows reproduce D1 exactly). energy = rise of mean -logsumexp
+(exact logits); cred = Transcend credibility drop (per-class calibration on source-week labeled held-out flows); ks = mean
+per-position KS of signed packet size (30 positions), flows grouped by predicted app. Budgets matched to conf > 0.02/0.05/0.1.
+| dataset (flags/wk) | conf | energy | cred | ks | chance |   (precision / step-week recall / 3-wk lead)
+| TLS (13.4) | 23/59/33% | 20/53/31% | 17/51/30% | 13/34/13% | 5 / 12 / 21-23% |
+| QUIC (2.9) | 40/61/14% | 33/54/7% | 39/61/7% | 30/39/7% | 7 / 18-28 / 15-22% |
+Median lag 0 for all. Top-5 weeks hold TLS 38/25/32/27 (chance 11.5), QUIC 19/19/21/21 (4.7) steps.
+Causal trigger (same rule): TLS energy fires 25,26,27,28,38,44,50,51,52; cred 25,26,27,45,50,51; ks none. QUIC energy =
+conf weeks + 2025-W07; ks 2024-W52, 2025-W06,W07,W08,W12; cred 12 forward weeks.
+Recording on the trigger (K=5, 3 seeds; FQ / whole): TLS energy 9 wk 0.733/0.776 (even9 0.741/0.782, random9 0.738/0.775);
+TLS cred 7 wk 0.695/0.756 (even5 0.714/0.761) [GPU 1207198-99; points_medic/*_schp26*]. QUIC energy 6 wk 0.689/0.754
+(= causal5 0.689/0.754; even6 0.666/0.742; random6 0.671/0.747, 30 runs); ks 6 wk 0.680/0.751; cred 13 wk 0.693/0.758
+(even13 0.692/0.758; random13 0.688/0.754) [CPU 1207200-24; repair/schedules_summary.json].
+Reading: no stronger score is more precise or earlier than the confidence drop; the TLS triggers fire on the two
+collection changes and do not beat a calendar; the QUIC trigger is unchanged.
+

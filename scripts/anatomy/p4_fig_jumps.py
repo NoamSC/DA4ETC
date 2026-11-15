@@ -4,9 +4,11 @@ each jumping in a different week, over the all-apps macro-F1 (gray).
 
 TLS: week-16 source, MM backbone, weeks 16-52 (figs_repro/isolation_scores_cache.npz; class-week shown
 only if Ntrue >= 30, the panel rule). QUIC: source 2024-W41, 2024-W41..2025-W22 (excluded weeks left as
-gaps; results/anatomy/quic/panel_source_2024-W41.npz). Dashed line = the canonical e4 step fit
-(anat_common.fit_all). Apps chosen as step apps (drop > 0.15) with changepoints in different weeks;
-TLS avoids the weeks 25-26 cluster; QUIC includes one 17 Feb app (google-calendar).
+gaps; model quic_data.SRC_RUN = source_final, via b1_anatomy.panel). Dashed line = the canonical e4 step fit
+(anat_common.fit_all). Apps chosen as gated step apps (paper rule: drop > 0.15, BIC step, fitted loss >= GATE) with
+changepoints in different weeks, listed in step order; TLS avoids the weeks 25-26 cluster (22 June artifact, NUMBERS A9);
+QUIC includes one 17 Feb app (google-calendar). 15 Nov (N15): QUIC openx -> uber (openx is not degraded on source_final,
+NUMBERS A7b); main() asserts every shown app is a gated step.
 
 Output: figs/anatomy/paper/fig_jumps.png (TLS and QUIC panels; PNG only), and
 results/anatomy/paper/p4_fig_jumps.json (plotted values + fits).
@@ -24,7 +26,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from anat_common import ROOT, N_PRESENT, fit_all, flatten_png  # noqa: E402
+from anat_common import ROOT, N_PRESENT, GATE, fit_all, flatten_png  # noqa: E402
 import b1_anatomy as B  # noqa: E402
 
 sys.path.insert(0, ROOT)
@@ -33,10 +35,15 @@ from data_utils.cesnet_labels import load_label_mapping  # noqa: E402
 OUT = f'{ROOT}/figs/anatomy/paper'
 OUTJ = f'{ROOT}/results/anatomy/paper/p4_fig_jumps.json'
 TLS_APPS = ['adobe-notifications', 'docker-registry', 'adobe-updater', 'firefox-settings']
-QUIC_APPS = ['google-pay', 'google-hangouts', 'openx', 'google-calendar']
+QUIC_APPS = ['google-pay', 'google-hangouts', 'google-calendar', 'uber']
 COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100']   # validated categorical slots 1-4 (light)
 MARKERS = ['o', 's', '^', 'D']
 GRAY, INK, INK2, SURF = '#8a8985', '#0b0b0b', '#52514e', '#fcfcfb'
+
+
+def gated(f, thr=0.15):
+    """Paper step rule (p1_side_by_side 'gated'): degraded (drop > thr), BIC step, fitted loss at the step >= GATE."""
+    return bool(f['drop'] > thr and f['step_wins'] and f['step_pre'] - f['step_post'] >= GATE)
 
 
 def monday(year, week):
@@ -60,7 +67,8 @@ def tls_data():
         y = [float(ref[k])] + [float(F1[i, k]) if N[i, k] >= N_PRESENT else np.nan for i in range(len(W))]
         f = fits[k]
         series[a] = dict(y=y, step_date=monday(2022, f['step_week']), pre=f['step_pre'], post=f['step_post'],
-                         drop=f['drop'], step=f['step_wins'], step_label=f'2022-W{f["step_week"]:02d}')
+                         drop=f['drop'], step=f['step_wins'], step_label=f'2022-W{f["step_week"]:02d}',
+                         gated=gated(f))
     return dates, macro, series
 
 
@@ -84,7 +92,7 @@ def quic_data():
         f = fits[k]
         sw = weeks[int(f['step_week'])]
         series[a] = dict(y=y, step_date=monday(int(sw[:4]), int(sw[-2:])), pre=f['step_pre'], post=f['step_post'],
-                         drop=f['drop'], step=f['step_wins'], step_label=sw)
+                         drop=f['drop'], step=f['step_wins'], step_label=sw, gated=gated(f))
     return dates, macro, series
 
 
@@ -115,13 +123,18 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     td, tm, ts = tls_data()
     qd, qm, qs = quic_data()
+    bad = [a for a, v in {**ts, **qs}.items() if not v['gated']]
+    assert not bad, f'not gated step apps: {bad}'
     # IMC '27: drawn at the printed two-column width (7.0 in); no text below 9 pt
     plt.rcParams.update({'font.size': 9, 'legend.fontsize': 9, 'axes.titlesize': 9, 'font.family': 'DejaVu Sans',
                          'axes.edgecolor': INK2, 'axes.labelcolor': INK, 'xtick.color': INK2, 'ytick.color': INK2})
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.0, 3.3), sharey=True)
-    panel(a1, td, tm, ts, 'CESNET-TLS-Year22 (trained on week 16)')
-    panel(a2, qd, qm, qs, 'CESNET-QUICEXT-25 (trained on 2024-W41)', event=(dt.date(2025, 2, 17), '17 Feb'))
-    a1.set_ylabel('F1 of the frozen model')
+    # N20 (15 Nov): titles = dataset names only (training week in the text); y title as the approved caption ('weekly F1')
+    panel(a1, td, tm, ts, 'CESNET-TLS-Year22')
+    panel(a2, qd, qm, qs, 'CESNET-QUICEXT-25', event=(dt.date(2025, 2, 17), '17 Feb'))
+    a1.set_ylabel('weekly F1')
+    for a in (a1, a2):
+        a.set_xlabel('week')
     fig.tight_layout(pad=0.3, w_pad=1.5)
     fig.savefig(f'{OUT}/fig_jumps.png', dpi=300, facecolor='white')
     flatten_png(f'{OUT}/fig_jumps.png')

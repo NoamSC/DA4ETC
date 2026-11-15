@@ -614,3 +614,243 @@
 @article{mucke2025waiting, title={Waiting for QUIC: Passive Measurements to Understand QUIC Deployments}, volume={3}, ISSN={2834-5509}, url={http://dx.doi.org/10.1145/3768988}, DOI={10.1145/3768988}, number={CoNEXT4}, journal={Proceedings of the ACM on Networking}, publisher={Association for Computing Machinery (ACM)}, author={Mücke, Jonas and Nawrocki, Marcin and Hiesgen, Raphael and Sattler, Patrick and Zirngibl, Johannes and Carle, Georg and Luxemburk, Jan and Schmidt, Thomas C. and Wählisch, Matthias}, year={2025}, month=Nov, pages={1--26} }
 @article{schwarz1978estimating, title={Estimating the Dimension of a Model}, volume={6}, ISSN={2168-8966}, url={http://dx.doi.org/10.1214/aos/1176344136}, DOI={10.1214/aos/1176344136}, number={2}, journal={The Annals of Statistics}, publisher={Institute of Mathematical Statistics}, author={Schwarz, Gideon}, year={1978}, month=Mar, pages={461--464} }
 @inproceedings{luxemburk2023encrypted, title={Encrypted traffic classification: the QUIC case}, url={http://dx.doi.org/10.23919/tma58422.2023.10199052}, DOI={10.23919/tma58422.2023.10199052}, booktitle={2023 7th Network Traffic Measurement and Analysis Conference (TMA)}, publisher={IEEE}, author={Luxemburk, Jan and Hynek, Karel and Čejka, Tomáš}, year={2023}, month=June, pages={1--10} }
+
+% ---- merged 2026-11-15 from results/reports/workbench/drafts/new_refs.bib (verified, night task N8) ----
+% new_refs.bib - candidate references for \needcite placeholders in results/reports/workbench/drafts/*.tex
+% Fields from Crossref (doi.org content negotiation, application/x-bibtex), verbatim except the key. Assembled 2026-11-14.
+% Only \needcite found: 09_related.tex:17 {measurement studies of hosting moves and TLS fingerprint change over time}.
+% Proposed narrower wording (the literature measures aggregate hosting shifts toward a few cloud/CDN providers, not
+% individual services moving): "Measurement studies track how hosting concentrates on a few cloud and CDN providers
+% \cite{zembruzki2022hosting,doan2022consolidation} and how TLS client implementations and their fingerprints change
+% \cite{kotzias2018coming,frolov2019tls}."
+
+% needcite 09_related.tex:17 (hosting moves). Abstract: "While hosting concentration has been relatively high and stable
+% over the past four years, we see that American hosting companies have been continuously increasing their presence in the
+% market related to high traffic, popular domains within ccTLDs"
+@inproceedings{zembruzki2022hosting, title={Hosting Industry Centralization and Consolidation}, url={http://dx.doi.org/10.1109/noms54207.2022.9789881}, DOI={10.1109/noms54207.2022.9789881}, booktitle={NOMS 2022-2022 IEEE/IFIP Network Operations and Management Symposium}, publisher={IEEE}, author={Zembruzki, Luciano and Sommese, Raffaele and Granville, Lisandro Zambenedetti and Selle Jacobs, Arthur and Jonker, Mattijs and Moura, Giovane C. M.}, year={2022}, month=Apr, pages={1–9} }
+
+% needcite 09_related.tex:17 (hosting moves). Abstract: "longitudinal measurements of DNS records for 166.5 M Web domains
+% over five years ... We observe that CDI penetration has close to doubled since 2015"
+@article{doan2022consolidation, title={An Empirical View on Consolidation of the Web}, volume={22}, ISSN={1557-6051}, url={http://dx.doi.org/10.1145/3503158}, DOI={10.1145/3503158}, number={3}, journal={ACM Transactions on Internet Technology}, publisher={Association for Computing Machinery (ACM)}, author={Doan, Trinh Viet and van Rijswijk-Deij, Roland and Hohlfeld, Oliver and Bajpai, Vaibhav}, year={2022}, month=Feb, pages={1–30} }
+
+% needcite 09_related.tex:17 (TLS fingerprint change). Abstract: "we conduct the first large-scale longitudinal study
+% examining the evolution of the TLS ecosystem over the last six years" (body: 1,684 ClientHello-derived client fingerprints
+% over 319B passive connections since 2012).
+@inproceedings{kotzias2018coming, series={IMC ’18}, title={Coming of Age: A Longitudinal Study of TLS Deployment}, url={http://dx.doi.org/10.1145/3278532.3278568}, DOI={10.1145/3278532.3278568}, booktitle={Proceedings of the Internet Measurement Conference 2018}, publisher={ACM}, author={Kotzias, Platon and Razaghpanah, Abbas and Amann, Johanna and Paterson, Kenneth G. and Vallina-Rodriguez, Narseo and Caballero, Juan}, year={2018}, month=Oct, pages={415–428}, collection={IMC ’18} }
+
+% needcite 09_related.tex:17 (TLS fingerprint change). Abstract: "it is burdensome to keep up with the rapidly-changing
+% browser TLS implementations ... dependency changes and updates to the underlying libraries can silently impact what an
+% application's TLS fingerprint looks like" (11.8B TLS connections over 9 months).
+@inproceedings{frolov2019tls, series={NDSS 2019}, title={The use of TLS in Censorship Circumvention}, url={http://dx.doi.org/10.14722/ndss.2019.23511}, DOI={10.14722/ndss.2019.23511}, booktitle={Proceedings 2019 Network and Distributed System Security Symposium}, publisher={Internet Society}, author={Frolov, Sergey and Wustrow, Eric}, year={2019}, collection={NDSS 2019} }
+
+% ==== N7 night run (15 Nov 2026): related-work enrichment. Fields from doi.org content negotiation (Crossref/DataCite),
+% verbatim except the key; USENIX entries from the usenix.org presentation pages. Each preceded by its abstract evidence.
+
+% NDSS'20. Abstract: 'mobile environments are constantly evolving, i.e., apps are regularly installed, updated ... traffic ... shows similarities with other apps, e.g., due to common libraries or the use of content delivery networks'.
+@inproceedings{vanede2020flowprint, series={NDSS 2020}, title={FlowPrint: Semi-Supervised Mobile-App Fingerprinting on Encrypted Network Traffic}, url={http://dx.doi.org/10.14722/ndss.2020.24412}, DOI={10.14722/ndss.2020.24412}, booktitle={Proceedings 2020 Network and Distributed System Security Symposium}, publisher={Internet Society}, author={van Ede, Thijs and Bortolameotti, Riccardo and Continella, Andrea and Ren, Jingjing and Dubois, Daniel J. and Lindorfer, Martina and Choffnes, David and van Steen, Maarten and Peter, Andreas}, year={2020}, collection={NDSS 2020} }
+
+% TMA'21 (arXiv 2107.07818). Abstract: four IoT identification models on six months of test-bed traces; 'accuracy degrades after a couple of weeks by up to 40 percentage points'; 'need to be continuously updated'.
+@misc{kolcun2021revisiting,
+  doi = {10.48550/ARXIV.2107.07818},
+  url = {https://arxiv.org/abs/2107.07818},
+  author = {Kolcun, Roman and Popescu, Diana Andreea and Safronov, Vadim and Yadav, Poonam and Mandalari, Anna Maria and Mortier, Richard and Haddadi, Hamed},
+  keywords = {Cryptography and Security (cs.CR), Machine Learning (cs.LG), FOS: Computer and information sciences, FOS: Computer and information sciences},
+  title = {Revisiting IoT Device Identification},
+  publisher = {arXiv},
+  year = {2021},
+  copyright = {Creative Commons Attribution 4.0 International}
+}
+
+% arXiv 2608.15465 (Aug 2026). Two-year IoT study; 'uniformly sampled deployment traffic captures more representative behavioral changes' than detector-selected instances; drift detection better at setting how much to label.
+@misc{azizi2026maintaining,
+  doi = {10.48550/ARXIV.2608.15465},
+  url = {https://arxiv.org/abs/2608.15465},
+  author = {Azizi, Shayan and Okui, Norihiro and Nakahara, Masataka and Kubota, Ayumu and Batista, Gustavo and Gharakaheili, Hassan Habibi},
+  keywords = {Networking and Internet Architecture (cs.NI), Cryptography and Security (cs.CR), Machine Learning (cs.LG), FOS: Computer and information sciences},
+  title = {Maintaining IoT Device Identification under Concept Drift via Budget-Aware Traffic Labeling},
+  publisher = {arXiv},
+  year = {2026},
+  copyright = {arXiv.org perpetual, non-exclusive license}
+}
+
+% CCS'22 (Trustee). Abstract: ML network-security models are 'prone to the problem of underspecification' and behave poorly when deployed.
+@inproceedings{jacobs2022emperor, series={CCS ’22}, title={AI/ML for Network Security: The Emperor has no Clothes}, url={http://dx.doi.org/10.1145/3548606.3560609}, DOI={10.1145/3548606.3560609}, booktitle={Proceedings of the 2022 ACM SIGSAC Conference on Computer and Communications Security}, publisher={ACM}, author={Jacobs, Arthur S. and Beltiukov, Roman and Willinger, Walter and Ferreira, Ronaldo A. and Gupta, Arpit and Granville, Lisandro Z.}, year={2022}, month=Nov, pages={1537–1551}, collection={CCS ’22} }
+
+% CCS'23. Abstract: closed-loop pipeline that 'guide[s] the network data collection in an iterative fashion'; data 'endogenously collected' to improve generalizability.
+@inproceedings{beltiukov2023netunicorn, series={CCS ’23}, title={In Search of netUnicorn: A Data-Collection Platform to Develop Generalizable ML Models for Network Security Problems}, url={http://dx.doi.org/10.1145/3576915.3623075}, DOI={10.1145/3576915.3623075}, booktitle={Proceedings of the 2023 ACM SIGSAC Conference on Computer and Communications Security}, publisher={ACM}, author={Beltiukov, Roman and Guo, Wenbo and Gupta, Arpit and Willinger, Walter}, year={2023}, month=Nov, pages={2217–2231}, collection={CCS ’23} }
+
+% EuroS&P'23. Abstract: ML for NID 'seen with skepticism by practitioners'; papers overlook practical deployment implications.
+@inproceedings{apruzzese2023sok, title={SoK: Pragmatic Assessment of Machine Learning for Network Intrusion Detection}, url={http://dx.doi.org/10.1109/eurosp57164.2023.00042}, DOI={10.1109/eurosp57164.2023.00042}, booktitle={2023 IEEE 8th European Symposium on Security and Privacy (EuroS\&P)}, publisher={IEEE}, author={Apruzzese, Giovanni and Laskov, Pavel and Schneider, Johannes}, year={2023}, month=July, pages={592–614} }
+
+% S&P'22. Abstract: 'real deployments suffer from performance degradation as malware authors adapt'; classification with rejection (TRANSCENDENT).
+@inproceedings{barbero2022transcending, title={Transcending TRANSCEND: Revisiting Malware Classification in the Presence of Concept Drift}, url={http://dx.doi.org/10.1109/sp46214.2022.9833659}, DOI={10.1109/sp46214.2022.9833659}, booktitle={2022 IEEE Symposium on Security and Privacy (SP)}, publisher={IEEE}, author={Barbero, Federico and Pendlebury, Feargus and Pierazzi, Fabio and Cavallaro, Lorenzo}, year={2022}, month=May, pages={805–823} }
+
+% AISec'23. Abstract: framework to find 'root causes of concept drift'; 'most of the performance drop can be explained by the rise of two malware families'.
+@inproceedings{chow2023drift, series={CCS ’23}, title={Drift Forensics of Malware Classifiers}, url={http://dx.doi.org/10.1145/3605764.3623918}, DOI={10.1145/3605764.3623918}, booktitle={Proceedings of the 16th ACM Workshop on Artificial Intelligence and Security}, publisher={ACM}, author={Chow, Theo and Kan, Zeliang and Linhardt, Lorenz and Cavallaro, Lorenzo and Arp, Daniel and Pierazzi, Fabio}, year={2023}, month=Nov, pages={197–207}, collection={CCS ’23} }
+
+% arXiv 2405.04095. DREAM: explanatory drift detection and adaptation for Android malware; 'same accuracy with 76.6% fewer newly labeled samples'.
+@misc{he2024dream,
+  doi = {10.48550/ARXIV.2405.04095},
+  url = {https://arxiv.org/abs/2405.04095},
+  author = {He, Yiling and Lei, Junchi and Qin, Zhan and Ren, Kui and Chen, Chun},
+  keywords = {Cryptography and Security (cs.CR), Artificial Intelligence (cs.AI), FOS: Computer and information sciences, FOS: Computer and information sciences},
+  title = {Combating Concept Drift with Explanatory Detection and Adaptation for Android Malware Classification},
+  publisher = {arXiv},
+  year = {2024},
+  copyright = {Creative Commons Attribution Share Alike 4.0 International}
+}
+
+% CCS'14. Abstract: user settings, location, TBB version 'have a significant impact on the efficacy of the attack'; body Sec. 'staleness of our data over time' (Fig. 4) and updating cost.
+@inproceedings{juarez2014critical, series={CCS′14}, title={A Critical Evaluation of Website Fingerprinting Attacks}, url={http://dx.doi.org/10.1145/2660267.2660368}, DOI={10.1145/2660267.2660368}, booktitle={Proceedings of the 2014 ACM SIGSAC Conference on Computer and Communications Security}, publisher={ACM}, author={Juarez, Marc and Afroz, Sadia and Acar, Gunes and Diaz, Claudia and Greenstadt, Rachel}, year={2014}, month=Nov, pages={263–274}, collection={CCS′14} }
+
+% PoPETs'16. Abstract: 'in laboratory tests ... the training data set is fresh, but an attacker may not be able to maintain a fresh data set'.
+@article{wang2016realistically, title={On Realistically Attacking Tor with Website Fingerprinting}, volume={2016}, ISSN={2299-0984}, url={http://dx.doi.org/10.1515/popets-2016-0027}, DOI={10.1515/popets-2016-0027}, number={4}, journal={Proceedings on Privacy Enhancing Technologies}, publisher={Privacy Enhancing Technologies Symposium Advisory Board}, author={Wang, Tao and Goldberg, Ian}, year={2016}, month=July, pages={21–36} }
+
+% CCS'19. Abstract: DF 'requires large amounts of training data that needs to be updated regularly'; N-shot learning when training and testing distributions differ.
+@inproceedings{sirinam2019triplet, series={CCS ’19}, title={Triplet Fingerprinting: More Practical and Portable Website Fingerprinting with N-shot Learning}, url={http://dx.doi.org/10.1145/3319535.3354217}, DOI={10.1145/3319535.3354217}, booktitle={Proceedings of the 2019 ACM SIGSAC Conference on Computer and Communications Security}, publisher={ACM}, author={Sirinam, Payap and Mathews, Nate and Rahman, Mohammad Saidur and Wright, Matthew}, year={2019}, month=Nov, pages={1131–1148}, collection={CCS ’19} }
+
+% CCS'23 (NetAugment). Abstract: WF impracticality is due to 'the attacker's inability in collecting training data in comprehensive network conditions'; augmentation as remedy.
+@inproceedings{bahramali2023realistic, series={CCS ’23}, title={Realistic Website Fingerprinting By Augmenting Network Traces}, url={http://dx.doi.org/10.1145/3576915.3616639}, DOI={10.1145/3576915.3616639}, booktitle={Proceedings of the 2023 ACM SIGSAC Conference on Computer and Communications Security}, publisher={ACM}, author={Bahramali, Alireza and Bozorgi, Ardavan and Houmansadr, Amir}, year={2023}, month=Nov, pages={1035–1049}, collection={CCS ’23} }
+
+% arXiv 2608.22683 (Aug 2026). Abstract: hybrid PQC key establishment 'can reshape observable traffic without changing application labels' (PQC-induced protocol drift); in-domain classifiers lose reliability.
+@misc{li2026colossus,
+  doi = {10.48550/ARXIV.2608.22683},
+  url = {https://arxiv.org/abs/2608.22683},
+  author = {Li, Bingzhen and Meng, Lingjia and Song, Runhan and Pan, Chuanzhou and Pu, Tongjun and Ma, Ziqiang and Jiang, Yupeng and Cui, Lei and Hao, Zhiyu},
+  keywords = {Cryptography and Security (cs.CR), FOS: Computer and information sciences},
+  title = {The Colossus with Feet of Clay: Debunking Encrypted Traffic Classifiers under PQC Evolution},
+  publisher = {arXiv},
+  year = {2026},
+  copyright = {arXiv.org perpetual, non-exclusive license}
+}
+
+% arXiv 2507.06430. Abstract: framework on two real TLS datasets simulating SNIs hidden in some networks; under distribution shift best solutions reach 30-40%.
+@misc{akbari2025onetask,
+  doi = {10.48550/ARXIV.2507.06430},
+  url = {https://arxiv.org/abs/2507.06430},
+  author = {Akbari, Elham and Zhou, Zihao and Salahuddin, Mohammad Ali and Limam, Noura and Boutaba, Raouf and Mathieu, Bertrand and Moteau, Stephanie and Tuffin, Stephane},
+  keywords = {Networking and Internet Architecture (cs.NI), FOS: Computer and information sciences, FOS: Computer and information sciences},
+  title = {One task to rule them all: A closer look at traffic classification generalizability},
+  publisher = {arXiv},
+  year = {2025},
+  copyright = {arXiv.org perpetual, non-exclusive license}
+}
+
+% RFC 9849 (Mar 2026), TLS Encrypted Client Hello, the standard itself.
+@techreport{rescorla2026ech, title={{TLS} Encrypted Client Hello}, type={RFC}, number={9849}, url={https://doi.org/10.17487/rfc9849}, DOI={10.17487/rfc9849}, institution={RFC Editor}, author={Rescorla, Eric and Oku, Kazuho and Sullivan, Nick and Wood, Christopher A.}, year={2026}, month=Mar }
+
+% IMC'26. Abstract: active probing finds ECH deployments beyond Cloudflare, 'including a large deployment at Meta' not exposed via DNS.
+@inproceedings{mucke2026discovering, series={IMC ’26}, title={Discovering Encrypted Client Hello Deployments by Active ECH Probing}, url={http://dx.doi.org/10.1145/3777912.3839832}, DOI={10.1145/3777912.3839832}, booktitle={Proceedings of the 2026 ACM Internet Measurement Conference}, publisher={ACM}, author={Mücke, Jonas and Gasser, Konstantin and Schmidt, Thomas C. and Wählisch, Matthias}, year={2026}, month=Oct, pages={276–286}, collection={IMC ’26} }
+
+% MDPI Network 2025. Abstract: first passive analysis of ECH and HTTPS DNS adoption, month-long operational dataset.
+@article{merlach2025encrypted, title={Encrypted Client Hello Is Coming: A View from Passive Measurements}, volume={5}, ISSN={2673-8732}, url={http://dx.doi.org/10.3390/network5030029}, DOI={10.3390/network5030029}, number={3}, journal={Network}, publisher={MDPI AG}, author={Merlach, Gabriele and Trevisan, Martino and Giordano, Danilo}, year={2025}, month=Aug, pages={29} }
+
+% CCR 2009. Abstract: gt toolset associates ground truth with traffic traces by probing the host kernel for active sessions.
+@article{gringoli2009gt, title={GT: picking up the truth from the ground for internet traffic}, volume={39}, ISSN={0146-4833}, url={http://dx.doi.org/10.1145/1629607.1629610}, DOI={10.1145/1629607.1629610}, number={5}, journal={ACM SIGCOMM Computer Communication Review}, publisher={Association for Computing Machinery (ACM)}, author={Gringoli, F. and Salgarelli, Luca and Dusi, M. and Cascarano, N. and Risso, F. and claffy, k. c.}, year={2009}, month=Oct, pages={12–18} }
+
+% IEEE Network 2012. Abstract: 'continued proliferation of different Internet application behaviors' keeps traffic classification an open problem; reviews reliability/ground-truth challenges.
+@article{dainotti2012issues, title={Issues and future directions in traffic classification}, volume={26}, ISSN={0890-8044}, url={http://dx.doi.org/10.1109/mnet.2012.6135854}, DOI={10.1109/mnet.2012.6135854}, number={1}, journal={IEEE Network}, publisher={Institute of Electrical and Electronics Engineers (IEEE)}, author={Dainotti, Alberto and Pescape, Antonio and Claffy, Kimberly}, year={2012}, month=Jan, pages={35–40} }
+
+% CoNEXT'17. Abstract: Lumen on-device data from 7,258 Android apps; fingerprints handshakes to identify TLS APIs/libraries; OS-default TLS depends on OS version.
+@inproceedings{razaghpanah2017studying, series={CoNEXT ’17}, title={Studying TLS Usage in Android Apps}, url={http://dx.doi.org/10.1145/3143361.3143400}, DOI={10.1145/3143361.3143400}, booktitle={Proceedings of the 13th International Conference on emerging Networking EXperiments and Technologies}, publisher={ACM}, author={Razaghpanah, Abbas and Niaki, Arian Akhavan and Vallina-Rodriguez, Narseo and Sundaresan, Srikanth and Amann, Johanna and Gill, Phillipa}, year={2017}, month=Nov, pages={350–362}, collection={CoNEXT ’17} }
+
+% SIGCOMM'22. Abstract: GAN-based synthetic packet and flow header traces (NetShare); fidelity/scalability/privacy trade-offs.
+@inproceedings{yin2022netshare, series={SIGCOMM ’22}, title={Practical GAN-based synthetic IP header trace generation using NetShare}, url={http://dx.doi.org/10.1145/3544216.3544251}, DOI={10.1145/3544216.3544251}, booktitle={Proceedings of the ACM SIGCOMM 2022 Conference}, publisher={ACM}, author={Yin, Yucheng and Lin, Zinan and Jin, Minhao and Fanti, Giulia and Sekar, Vyas}, year={2022}, month=Aug, pages={458–472}, collection={SIGCOMM ’22} }
+
+% POMACS/SIGMETRICS'24. Abstract: labeled traces hindered by 'maintenance concerns, such as data staleness'; protocol-constrained diffusion generation to augment datasets.
+@article{jiang2024netdiffusion, title={NetDiffusion: Network Data Augmentation Through Protocol-Constrained Traffic Generation}, volume={8}, ISSN={2476-1249}, url={http://dx.doi.org/10.1145/3639037}, DOI={10.1145/3639037}, number={1}, journal={Proceedings of the ACM on Measurement and Analysis of Computing Systems}, publisher={Association for Computing Machinery (ACM)}, author={Jiang, Xi and Liu, Shinan and Gember-Jacobson, Aaron and Bhagoji, Arjun Nitin and Schmitt, Paul and Bronzino, Francesco and Feamster, Nick}, year={2024}, month=Feb, pages={1–32} }
+
+% arXiv 2603.25507. Abstract: lightweight GenAI traffic generation to mitigate scarcity of labeled data for NTC.
+@misc{bovenzi2026lightweight,
+  doi = {10.48550/ARXIV.2603.25507},
+  url = {https://arxiv.org/abs/2603.25507},
+  author = {Bovenzi, Giampaolo and Ciuonzo, Domenico and Krolikowski, Jonatan and Montieri, Antonio and Nascita, Alfredo and Pescapè, Antonio and Rossi, Dario},
+  keywords = {Networking and Internet Architecture (cs.NI), Artificial Intelligence (cs.AI), Machine Learning (cs.LG), FOS: Computer and information sciences, C.2.3; C.2.4; C.2.5; I.2.1; I.2.m},
+  title = {Lightweight GenAI for Network Traffic Generation: Fidelity, Augmentation, and Classification},
+  publisher = {arXiv},
+  year = {2026},
+  copyright = {Creative Commons Attribution Non Commercial No Derivatives 4.0 International}
+}
+
+% IMC'19. Abstract: fuses end-host process information with network data into a TLS fingerprint knowledge base; non-browser apps rely on obsolete options.
+@inproceedings{anderson2019tls, series={IMC ’19}, title={TLS Beyond the Browser: Combining End Host and Network Data to Understand Application Behavior}, url={http://dx.doi.org/10.1145/3355369.3355601}, DOI={10.1145/3355369.3355601}, booktitle={Proceedings of the Internet Measurement Conference}, publisher={ACM}, author={Anderson, Blake and McGrew, David}, year={2019}, month=Oct, pages={379–392}, collection={IMC ’19} }
+
+% CCR 2020. Abstract: tracks TLS 1.3 deployment from design to a year after standardization via scans, passive monitoring and crowd-sourced Android data.
+@article{holz2020tracking, title={Tracking the deployment of TLS 1.3 on the web: a story of experimentation and centralization}, volume={50}, ISSN={0146-4833}, url={http://dx.doi.org/10.1145/3411740.3411742}, DOI={10.1145/3411740.3411742}, number={3}, journal={ACM SIGCOMM Computer Communication Review}, publisher={Association for Computing Machinery (ACM)}, author={Holz, Ralph and Hiller, Jens and Amann, Johanna and Razaghpanah, Abbas and Jost, Thomas and Vallina-Rodriguez, Narseo and Hohlfeld, Oliver}, year={2020}, month=July, pages={3–15} }
+
+% IMC'20. Abstract: prevalence of third-party DNS/CDN/CA dependencies, snapshots in 2016 and 2020 showing how dependencies evolved.
+@inproceedings{kashaf2020analyzing, series={IMC ’20}, title={Analyzing Third Party Service Dependencies in Modern Web Services: Have We Learned from the Mirai-Dyn Incident?}, url={http://dx.doi.org/10.1145/3419394.3423664}, DOI={10.1145/3419394.3423664}, booktitle={Proceedings of the ACM Internet Measurement Conference}, publisher={ACM}, author={Kashaf, Aqsa and Sekar, Vyas and Agarwal, Yuvraj}, year={2020}, month=Oct, pages={634–647}, collection={IMC ’20} }
+
+% IMC'21. Abstract: >2.3M IPv4 and 300k IPv6 addresses support QUIC, >30M domains; QScanner.
+@inproceedings{zirngibl2021over, series={IMC ’21}, title={It’s over 9000: analyzing early QUIC deployments with the standardization on the horizon}, url={http://dx.doi.org/10.1145/3487552.3487826}, DOI={10.1145/3487552.3487826}, booktitle={Proceedings of the 21st ACM Internet Measurement Conference}, publisher={ACM}, author={Zirngibl, Johannes and Buschmann, Philippe and Sattler, Patrick and Jaeger, Benedikt and Aulbach, Juliane and Carle, Georg}, year={2021}, month=Nov, pages={261–275}, collection={IMC ’21} }
+
+% PAM'18. Abstract: first broad assessment of QUIC in the wild; QUIC-capable IPs more than tripled since Aug 2016.
+@inbook{rueth2018first, title={A First Look at QUIC in the Wild}, ISBN={9783319764818}, ISSN={1611-3349}, url={http://dx.doi.org/10.1007/978-3-319-76481-8_19}, DOI={10.1007/978-3-319-76481-8_19}, booktitle={Passive and Active Measurement}, publisher={Springer International Publishing}, author={Rüth, Jan and Poese, Ingmar and Dietzel, Christoph and Hohlfeld, Oliver}, year={2018}, pages={255–268} }
+
+% IMC'26. Abstract: three measurement rounds July 2025-March 2026 quantifying public-facing post-quantum TLS adoption.
+@inproceedings{wickramasinghe2026mind, series={IMC ’26}, title={Mind the Gap: Policy vs Reality in Post-Quantum TLS Deployment}, url={http://dx.doi.org/10.1145/3777912.3839797}, DOI={10.1145/3777912.3839797}, booktitle={Proceedings of the 2026 ACM Internet Measurement Conference}, publisher={ACM}, author={Wickramasinghe, Nimesha and Li, Frank and Jha, Sanjay and Shaghaghi, Arash}, year={2026}, month=Oct, pages={256–275}, collection={IMC ’26} }
+
+% WiSec'16. Abstract (via search snippet; ACM abstract elided): 88% same device, 67% on an unseen device; training data a few days old did not drop accuracy significantly.
+@inproceedings{alan2016android, series={WiSec′16}, title={Can Android Applications Be Identified Using Only TCP/IP Headers of Their Launch Time Traffic?}, url={http://dx.doi.org/10.1145/2939918.2939929}, DOI={10.1145/2939918.2939929}, booktitle={Proceedings of the 9th ACM Conference on Security \& Privacy in Wireless and Mobile Networks}, publisher={ACM}, author={Alan, Hasan Faik and Kaur, Jasleen}, year={2016}, month=July, pages={61–66}, collection={WiSec′16} }
+
+% arXiv 2502.12930. Abstract: QUIC SNI-domain pretraining, motivated by 'growing adoption of TLS Encrypted Client Hello'; body notes drift between CESNET-QUIC22 weeks.
+@misc{luxemburk2025universal,
+  doi = {10.48550/ARXIV.2502.12930},
+  url = {https://arxiv.org/abs/2502.12930},
+  author = {Luxemburk, Jan and Hynek, Karel and Plný, Richard and Čejka, Tomáš},
+  keywords = {Machine Learning (cs.LG), Networking and Internet Architecture (cs.NI), FOS: Computer and information sciences, FOS: Computer and information sciences},
+  title = {Universal Embedding Function for Traffic Classification via QUIC Domain Recognition Pretraining: A Transfer Learning Success},
+  publisher = {arXiv},
+  year = {2025},
+  copyright = {arXiv.org perpetual, non-exclusive license}
+}
+
+% LCN'23. Abstract: Deep Adaptation Network with Mean Embedding Test for encrypted traffic classification transfer.
+@inproceedings{dao2023enhancing, title={Enhancing Encrypted Traffic Classification with Deep Adaptation Networks}, url={http://dx.doi.org/10.1109/lcn58197.2023.10223333}, DOI={10.1109/lcn58197.2023.10223333}, booktitle={2023 IEEE 48th Conference on Local Computer Networks (LCN)}, publisher={IEEE}, author={Dao, Cuong and Tong, Van and Hoang, Nam-Thang and Tran, Hai-Anh and Tran, Truong X.}, year={2023}, month=Oct, pages={1–4} }
+
+% USENIX Sec'22 (arXiv 2010.09470). Pitfalls incl. temporal snooping / sampling bias in ML for security.
+@inproceedings{arp2022dos,
+author = {Daniel Arp and Erwin Quiring and Feargus Pendlebury and Alexander Warnecke and Fabio Pierazzi and Christian Wressnegger and Lorenzo Cavallaro and Konrad Rieck},
+title = {Dos and Don{\textquoteright}ts of Machine Learning in Computer Security},
+booktitle = {31st USENIX Security Symposium (USENIX Security 22)},
+year = {2022},
+isbn = {978-1-939133-31-1},
+address = {Boston, MA},
+pages = {3971--3988},
+url = {https://www.usenix.org/conference/usenixsecurity22/presentation/arp},
+publisher = {USENIX Association},
+month = aug
+}
+
+% USENIX Sec'23. Abstract: DL ETC accuracy 'drops significantly' in diverse real networks because TCP mechanisms change packet-length sequences; TCP-aware augmentation.
+@inproceedings{xie2023rosetta,
+author = {Renjie Xie and Jiahao Cao and Enhuan Dong and Mingwei Xu and Kun Sun and Qi Li and Licheng Shen and Menghao Zhang},
+title = {Rosetta: Enabling Robust {TLS} Encrypted Traffic Classification in Diverse Network Environments with {TCP-Aware} Traffic Augmentation},
+booktitle = {32nd USENIX Security Symposium (USENIX Security 23)},
+year = {2023},
+isbn = {978-1-939133-37-3},
+address = {Anaheim, CA},
+pages = {625--642},
+url = {https://www.usenix.org/conference/usenixsecurity23/presentation/xie},
+publisher = {USENIX Association},
+month = aug
+}
+
+@inproceedings{allix2016androzoo, title={{AndroZoo}: Collecting Millions of {Android} Apps for the Research Community},
+  author={Allix, Kevin and Bissyand{\'e}, Tegawend{\'e} F. and Klein, Jacques and Le Traon, Yves},
+  booktitle={Proceedings of the 13th International Conference on Mining Software Repositories (MSR)}, publisher={ACM},
+  year={2016}, pages={468--471}, doi={10.1145/2901739.2903508} }
+
+% TTA baselines in Sec. 6 (LAME, SAR, SHOT); verified 2026-11-15 via Crossref DOI, OpenReview/ICLR virtual page, PMLR v119.
+@inproceedings{boudiaf2022lame, title={Parameter-free Online Test-time Adaptation},
+  author={Boudiaf, Malik and Mueller, Romain and Ben Ayed, Ismail and Bertinetto, Luca},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)}, publisher={IEEE},
+  year={2022}, pages={8334--8343}, doi={10.1109/CVPR52688.2022.00816} }
+@inproceedings{niu2023sar, title={Towards Stable Test-time Adaptation in Dynamic Wild World},
+  author={Niu, Shuaicheng and Wu, Jiaxiang and Zhang, Yifan and Wen, Zhiquan and Chen, Yaofo and Zhao, Peilin and Tan, Mingkui},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2023}, url={https://openreview.net/forum?id=g2YraF75Tj} }
+@inproceedings{liang2020shot, title={Do We Really Need to Access the Source Data? {Source} Hypothesis Transfer for Unsupervised Domain Adaptation},
+  author={Liang, Jian and Hu, Dapeng and Feng, Jiashi},
+  booktitle={Proceedings of the 37th International Conference on Machine Learning (ICML)}, series={Proceedings of Machine Learning Research},
+  volume={119}, publisher={PMLR}, year={2020}, pages={6028--6039}, url={https://proceedings.mlr.press/v119/liang20a.html} }

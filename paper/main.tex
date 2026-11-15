@@ -92,8 +92,8 @@
 
 \begin{abstract}
 Encrypted Traffic Classification (ETC) models degrade severely over time. Prior work measures this degradation but rarely its causes, and the unsupervised Domain Adaptation (DA) methods that succeed in vision and NLP fall short in ETC.
-To uncover why models decay, we analyze a full year of TLS and QUIC backbone traffic from two public national-backbone datasets. We find that overall performance decay is not driven by a smooth, gradual drift across the entire traffic distribution. Instead, individual applications experience sudden, localized performance drops (56--85\% of degraded applications) that accumulate over time, masquerading as continuous global drift. Unexpectedly, conventional explanations such as client updates or server migrations account for only a small fraction of these drops.
-Maintaining model performance is hard, as Encrypted Client Hello (ECH) removes the server names (SNI) that supplied ground truth, leaving operators without labels or a signal for when to retrain. Without labels or an effective label-free method, operators must record known applications in a lab. We present MEDIC (Maintenance of Encrypted-traffic classifiers by Direct In-lab Capture), which records every application weekly and retrains the model, closing up to 88\% of the gap to weekly retraining on ground-truth labels in simulation.
+To uncover why models decay, we analyze a year of TLS and eight months of QUIC traffic from two public national-backbone datasets. We find that overall performance decay is not driven by a smooth, gradual drift across all traffic. Instead, individual applications experience sudden, localized performance drops (53--85\% of degraded applications) that accumulate over time, and could be masquerading as continuous global drift. Conventional explanations such as client updates or server migrations account for only a small fraction of these drops.
+Maintaining model performance is hard, as Encrypted Client Hello (ECH) removes the server names (SNI) that supplied ground truth, leaving operators without labels or a signal for when to retrain. Without SNI labels or an effective label-free method, operators can record known applications in a lab. We present MEDIC (Maintenance of Encrypted-traffic classifiers by Direct In-lab Capture), which records every application weekly and retrains the model, closing 54--88\% of the gap to weekly retraining in emulation, depending on the recording budget.
 \end{abstract}
 
 \maketitle
@@ -103,7 +103,7 @@ Maintaining model performance is hard, as Encrypted Client Hello (ECH) removes t
 \input{sections/C - background}
 \input{sections/03 - data}
 \input{sections/04 - anatomy}
-\input{sections/E - anatomy}
+\input{sections/05 - why}
 \input{sections/D - MEDIC}
 \input{sections/F - experimental_results}
 \input{sections/G - related_work}

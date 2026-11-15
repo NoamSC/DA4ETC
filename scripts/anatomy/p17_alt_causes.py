@@ -723,6 +723,7 @@ def main():
             for msg in pl.imap_unordered(fn, ws):
                 print(msg, flush=True)
     if a.analyze:
+        os.environ['OMP_NUM_THREADS'] = '1'   # one thread per Pool worker (the 6 h QUIC run oversubscribed nproc x nproc)
         res = json.load(open(OUT)) if os.path.exists(OUT) else {}
         res['rules_fixed'] = '2026-11-14 (docstring of scripts/anatomy/p17_alt_causes.py; A2 parameters)'
         res['params'] = P

@@ -26,7 +26,8 @@ from week 17 (= the --interval points: n 18/9/5 = every 2/4/8 weeks); tv / conf 
 change of the predicted app mix (total variation vs the previous two weeks) / drop of the mean max-softmax (p16_detector.json;
 picked with the whole year's scores in view, so an upper bound for any trigger on that score); oracle = week 17 + the n-1 weeks holding the most gated steps
 (hindsight; ties by the score); weekly = every week (n 36); causal = week 17 + the weeks the p16 trigger fires (mean max-softmax
-drop above the largest pre-deployment drop; no look-ahead); random --draw d = week 17 + n-1 random weeks (chance baseline for
+drop above the largest pre-deployment drop; no look-ahead); p26energy / p26cred = the same causal rule on the
+weekly energy / conformal-credibility score of scripts/anatomy/p26_detector_baselines.py; random --draw d = week 17 + n-1 random weeks (chance baseline for
 any WHEN rule; the summary pools the draws, rec_weeks shown = the first draw's). Same recordings per recording week (K flows x 1 session per app).
 RUN:  python scripts/analysis/medic_target.py --rules equal,oracle --K 5 --seeds 0,1,2 [--beta 0.5 --M 18] [--net ft|block]
       python scripts/analysis/medic_target.py --schedule score --n_rec 9 --K 5 --seeds 0,1,2
@@ -154,6 +155,9 @@ def schedule(name, n):
         return [u for u in G.ALL_WEEKS if (u - 17) % EVEN_I[n] == 0 and u <= 51]
     if name == 'causal':                         # p16 trigger: conf drop above the largest pre-deployment drop
         return [17] + [int(w) for w in json.load(open(P16))['tls']['trigger']['fired'] if 17 < int(w) <= 51]
+    if name.startswith('p26'):                   # same causal rule on a stronger weekly score (p26energy / p26cred; N32)
+        P26 = ROOT / 'results/anatomy/paper/p26_detector_baselines.json'
+        return [17] + [int(w) for w in json.load(open(P26))['tls']['weekly'][name[3:]]['trigger']['fired'] if 17 < int(w) <= 51]
     if name.startswith('random'):                # chance baseline for any WHEN rule: week 17 + n-1 random weeks (draw d)
         rng = np.random.default_rng([4242, n, int(name[len('random'):] or 0)])
         return sorted([17] + rng.choice(cand, n - 1, replace=False).tolist())
@@ -293,7 +297,7 @@ if __name__ == '__main__':
     ap.add_argument('--stress', default='none', choices=['none', 'frozen_client', 'other_asn'])
     ap.add_argument('--fallback', action='store_true')
     ap.add_argument('--summary', action='store_true')
-    ap.add_argument('--schedule', choices=['even', 'tv', 'conf', 'oracle', 'weekly', 'causal', 'random'])
+    ap.add_argument('--schedule', choices=['even', 'tv', 'conf', 'oracle', 'weekly', 'causal', 'random', 'p26energy', 'p26cred'])
     ap.add_argument('--draw', type=int, default=0, help='--schedule random: draw index')
     ap.add_argument('--n_rec', type=int, default=9)
     a = ap.parse_args()

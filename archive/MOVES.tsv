@@ -1996,3 +1996,57 @@ notebooks/explore_inference.ipynb	archive/notebooks/explore_inference.ipynb	2026
 notebooks/temporal_generalization_analysis.ipynb	archive/notebooks/temporal_generalization_analysis.ipynb	2026-11-14 deleted in worktree; restored and archived on commit
 notebooks/visualize_source_target_domains.ipynb	archive/notebooks/visualize_source_target_domains.ipynb	2026-11-14 deleted in worktree; restored and archived on commit
 paper/figs/fig_docker_packets.pdf	archive/paper/figs/fig_docker_packets.pdf	2026-11-14 deleted in worktree; restored and archived on commit
+paper/sections/E - anatomy.tex	archive/paper/sections/E - anatomy.2026-11-15_replaced_by_sec5.tex	2026-11-15 case studies replaced by Sec. 5 (05 - why.tex)
+results/anatomy/cases/quic_google-ads.json	archive/results/anatomy/cases/quic_google-ads.2026-11-15_old_model_source_2024-W41.json	cp	2026-11-15 N9: built on source_2024-W41; rerun on source_final
+figs/anatomy/cases/quic_google-ads.png	archive/figs/anatomy/cases/quic_google-ads.2026-11-15_old_model_source_2024-W41.png	cp	2026-11-15 N9: built on source_2024-W41; rerun on source_final
+results/anatomy/cases/quic_google-calendar.json	archive/results/anatomy/cases/quic_google-calendar.2026-11-15_old_model_source_2024-W41.json	cp	2026-11-15 N9: built on source_2024-W41; rerun on source_final
+figs/anatomy/cases/quic_google-calendar.png	archive/figs/anatomy/cases/quic_google-calendar.2026-11-15_old_model_source_2024-W41.png	cp	2026-11-15 N9: built on source_2024-W41; rerun on source_final
+results/anatomy/cases/quic_google-pay.json	archive/results/anatomy/cases/quic_google-pay.2026-11-15_old_model_source_2024-W41.json	cp	2026-11-15 N9: built on source_2024-W41; rerun on source_final
+figs/anatomy/cases/quic_google-pay.png	archive/figs/anatomy/cases/quic_google-pay.2026-11-15_old_model_source_2024-W41.png	cp	2026-11-15 N9: built on source_2024-W41; rerun on source_final
+results/anatomy/cases/quic_openx.json	archive/results/anatomy/cases/quic_openx.2026-11-15_old_model_source_2024-W41.json	cp	2026-11-15 N9: built on source_2024-W41; rerun on source_final
+figs/anatomy/cases/quic_openx.png	archive/figs/anatomy/cases/quic_openx.2026-11-15_old_model_source_2024-W41.png	cp	2026-11-15 N9: built on source_2024-W41; rerun on source_final
+figs/anatomy/paper/fig_jumps.png	archive/figs/anatomy/paper/fig_jumps.2026-11-15_with_openx.png	cp	2026-11-15 N15: QUIC panel showed openx (not degraded on source_final); redrawn with uber
+results/anatomy/paper/p4_fig_jumps.json	archive/results/anatomy/paper/p4_fig_jumps.2026-11-15_with_openx.json	cp	2026-11-15 N15: values of the openx version of fig_jumps
+normalization_stats.npz	archive/normalization_stats.npz	2026-11-15	git-mv; byte-identical copy of /home/anatbr/dataset/CESNET-TLS-Year22_v2/normalization_stats.npz; scripts load the dataset copy, nothing loads the repo-root file
+__pycache__/compute_normalization_stats.cpython-38.pyc	archive/__pycache__/compute_normalization_stats.cpython-38.pyc	2026-11-15	mv; stale bytecode of a module no longer at repo root
+__pycache__/dataloader.cpython-38.pyc	archive/__pycache__/dataloader.cpython-38.pyc	2026-11-15	mv; stale bytecode of a module no longer at repo root
+__pycache__/mirage_eda_complete.cpython-310.pyc	archive/__pycache__/mirage_eda_complete.cpython-310.pyc	2026-11-15	mv; stale bytecode of a module no longer at repo root
+__pycache__/plot_density_drift.cpython-38.pyc	archive/__pycache__/plot_density_drift.cpython-38.pyc	2026-11-15	mv; stale bytecode of a module no longer at repo root
+__pycache__/plot_feature_drift_original_space.cpython-38.pyc	archive/__pycache__/plot_feature_drift_original_space.cpython-38.pyc	2026-11-15	mv; stale bytecode of a module no longer at repo root
+__pycache__/plot_paper_figures.cpython-38.pyc	archive/__pycache__/plot_paper_figures.cpython-38.root_2026-11-15.pyc	2026-11-15	mv; stale bytecode of a module no longer at repo root
+__pycache__/run_inference.cpython-38.pyc	archive/__pycache__/run_inference.cpython-38.pyc	2026-11-15	mv; stale bytecode of a module no longer at repo root
+__pycache__/run_temporal_generalization.cpython-38.pyc	archive/__pycache__/run_temporal_generalization.cpython-38.pyc	2026-11-15	mv; stale bytecode of a module no longer at repo root
+__pycache__/simple_dataloader.cpython-38.pyc	archive/__pycache__/simple_dataloader.cpython-38.pyc	2026-11-15	mv; stale bytecode of a module no longer at repo root
+__pycache__/simple_model_train.cpython-38.pyc	archive/__pycache__/simple_model_train.cpython-38.pyc	2026-11-15	mv; stale bytecode of a module no longer at repo root
+__pycache__/temporal_generalization.cpython-38.pyc	archive/__pycache__/temporal_generalization.cpython-38.pyc	2026-11-15	mv; stale bytecode of a module no longer at repo root
+__pycache__/test_configurable_mmcnn.cpython-38-pytest-8.3.5.pyc	archive/__pycache__/test_configurable_mmcnn.cpython-38-pytest-8.3.5.pyc	2026-11-15	mv; stale bytecode of a module no longer at repo root
+__pycache__/train_model.cpython-38.pyc	archive/__pycache__/train_model.cpython-38.pyc	2026-11-15	mv; stale bytecode of a module no longer at repo root
+__pycache__/train_model_on_different_locations.cpython-38.pyc	archive/__pycache__/train_model_on_different_locations.cpython-38.pyc	2026-11-15	mv; stale bytecode of a module no longer at repo root
+__pycache__/train_per_week_cesnet.cpython-38.pyc	archive/__pycache__/train_per_week_cesnet.cpython-38.pyc	2026-11-15	mv; stale bytecode of a module no longer at repo root
+.ipynb_checkpoints	archive/.ipynb_checkpoints	2026-11-15	mv; Jupyter checkpoints of notebooks not in the repo (EDA, mirage_eda_complete)
+figs/.ipynb_checkpoints	archive/figs/.ipynb_checkpoints	2026-11-15	mv; empty Jupyter checkpoint dir
+source	archive/source	2026-11-15	mv; empty dir (Jan 2026), unreferenced
+results/reports/paper_digest	archive/results/reports/paper_digest	2026-11-15	mv; 10 Nov report superseded by the Overleaf paper + workbench; referenced only in STATUS.md history
+results/reports/quic25	archive/results/reports/quic25	2026-11-15	mv; 10 Nov report superseded by the Overleaf paper + workbench; referenced only in STATUS.md history
+results/reports/quic25.zip	archive/results/reports/quic25.zip	2026-11-15	mv; 10 Nov report superseded by the Overleaf paper + workbench; referenced only in STATUS.md history
+figs/anatomy/paper/fig_examples.png	archive/figs/anatomy/paper/fig_examples.2026-11-15_before_N20_polish.png	2026-11-15	cp; N20 figure polish (axis titles, titles, legends, colors); original redrawn in place
+figs/anatomy/paper/fig_stepmap.png	archive/figs/anatomy/paper/fig_stepmap.2026-11-15_before_N20_polish.png	2026-11-15	cp; N20 figure polish (axis titles, titles, legends, colors); original redrawn in place
+figs/anatomy/paper/fig_decomp.png	archive/figs/anatomy/paper/fig_decomp.2026-11-15_before_N20_polish.png	2026-11-15	cp; N20 figure polish (axis titles, titles, legends, colors); original redrawn in place
+figs/anatomy/paper/fig_causes.png	archive/figs/anatomy/paper/fig_causes.2026-11-15_before_N20_polish.png	2026-11-15	cp; N20 figure polish (axis titles, titles, legends, colors); original redrawn in place
+figs/anatomy/paper/fig_maintenance.png	archive/figs/anatomy/paper/fig_maintenance.2026-11-15_before_N20_polish.png	2026-11-15	cp; N20 figure polish (axis titles, titles, legends, colors); original redrawn in place
+figs/anatomy/paper/fig_detector.png	archive/figs/anatomy/paper/fig_detector.2026-11-15_before_N20_polish.png	2026-11-15	cp; N20 figure polish (axis titles, titles, legends, colors); original redrawn in place
+figs/anatomy/paper/fig_week10.png	archive/figs/anatomy/paper/fig_week10.2026-11-15_before_N20_polish.png	2026-11-15	cp; N20 figure polish (axis titles, titles, legends, colors); original redrawn in place
+figs/anatomy/paper/fig_june22.png	archive/figs/anatomy/paper/fig_june22.2026-11-15_before_N20_polish.png	2026-11-15	cp; N20 figure polish (axis titles, titles, legends, colors); original redrawn in place
+figs/anatomy/paper/fig_adaptation.png	archive/figs/anatomy/paper/fig_adaptation.2026-11-15_before_N20_polish.png	2026-11-15	cp; N20 figure polish (axis titles, titles, legends, colors); original redrawn in place
+figs/anatomy/paper/fig_prior.png	archive/figs/anatomy/paper/fig_prior.2026-11-15_before_N20_polish.png	2026-11-15	cp; N20 figure polish (axis titles, titles, legends, colors); original redrawn in place
+figs/anatomy/paper/fig_jumps.png	archive/figs/anatomy/paper/fig_jumps.2026-11-15_before_N20_polish.png	2026-11-15	cp; N20 figure polish (axis titles, titles, legends, colors); original redrawn in place
+figs/anatomy/paper/fig_google_weekly.png	archive/figs/anatomy/paper/fig_google_weekly.2026-11-15_before_N20_polish.png	2026-11-15	cp; N20 figure polish (axis titles, titles, legends, colors); original redrawn in place
+figs/anatomy/paper/fig_repair.png	archive/figs/anatomy/paper/fig_repair.2026-11-15_before_N20_polish.png	2026-11-15	cp; N20 figure polish (axis titles, titles, legends, colors); original redrawn in place
+figs/anatomy/paper/tabp_paper_tables.tex	archive/figs/anatomy/paper/tabp_paper_tables.2026-11-15_with_w50.tex	2026-11-15 copy before week-50 exclusion became default
+figs/anatomy/paper/fig_causes.png	archive/figs/anatomy/paper/fig_causes.2026-11-15_with_w50.png	2026-11-15 copy before week-50 exclusion became default
+figs/anatomy/paper/fig_stepmap.png	archive/figs/anatomy/paper/fig_stepmap.2026-11-15_with_w50.png	2026-11-15 copy before week-50 exclusion became default
+figs/anatomy/paper/fig_steps.png	archive/figs/anatomy/paper/fig_steps.2026-11-15_with_w50.png	2026-11-15 copy before week-50 exclusion became default
+figs/anatomy/paper/fig_stepweeks.png	archive/figs/anatomy/paper/fig_stepweeks.2026-11-15_with_w50.png	2026-11-15 copy before week-50 exclusion became default
+results/anatomy/paper/p21_client_panel.json	archive/results/anatomy/paper/p21_client_panel.2026-11-15_with_w50.json	2026-11-15 copy before rerun with week-50 exclusion (V2)
+results/anatomy/paper/p22_reversion_rampnull.json	archive/results/anatomy/paper/p22_reversion_rampnull.2026-11-15_with_w50.json	2026-11-15 copy before rerun with week-50 exclusion (V2)
+paper/sections/F - experimental_results.tex	archive/paper/sections/F - experimental_results.2026-11-15_before_S6E.tex	2026-11-15 copy before applying approved Sec. 6 edits (S6E, V3)

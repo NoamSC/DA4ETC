@@ -187,7 +187,7 @@ sens_short = [dict(W=s['W'], rho=s['rho'], cls=s['class_rule'], unchanged=s['sha
 
 
 # ---------- 3. full test split (10x the sample): identities, packet-feature AUC, measurement-change control ----------
-COLS = ['APP', 'DST_ASN', 'TLS_JA3', 'TLS_SNI', 'TIME_FIRST', 'DURATION', 'BYTES', 'BYTES_REV', 'PACKETS', 'PACKETS_REV',
+COLS = ['ID', 'APP', 'DST_ASN', 'TLS_JA3', 'TLS_SNI', 'TIME_FIRST', 'DURATION', 'BYTES', 'BYTES_REV', 'PACKETS', 'PACKETS_REV',
         'PPI_ROUNDTRIPS', 'FLOW_ENDREASON_END', 'FLOW_ENDREASON_IDLE', 'FLAG_FIN', 'FLAG_FIN_REV', 'FLAG_RST_REV']
 app_rows, ctrl_daily, feats = [], [], {}
 for w in range(31, 39):
@@ -207,6 +207,9 @@ for w in range(31, 39):
         X[i, :k] = np.array(s[:k]) * np.array(d[:k]); X[i, 30:30 + k] = np.log1p(np.array(q[:k]))
     fs = sub[['DURATION', 'BYTES', 'BYTES_REV', 'PACKETS', 'PACKETS_REV', 'PPI_ROUNDTRIPS']].to_numpy(float)
     feats[w] = np.c_[X, np.log1p(fs)]
+    for i in range(4):
+        sub[f'p{i}'] = X[:, i].astype(int)      # signed sizes of packets 1-4 (packet 4 = tail of the server's first flight)
+    app_rows[-1] = sub
     # control: other flows, by group, per day
     df['grp'] = np.where(isapp, 'adobe-updater', np.where(df.DST_ASN == 16625, 'other_AS16625',
                                                            np.where(df.DST_ASN == 20940, 'other_AS20940', 'other_ASN')))
@@ -298,17 +301,49 @@ for w in (34, 35):
     for v in sorted(set(dy)):
         dr.append(dict(day=int(v), n=int((dy == v).sum()), recall=float(hit[dy == v].mean())))
 
+# server first flight: packet-4 size within each (client hello, server segment) prefix, before vs after 24 Aug 19 UTC
+ad['hr'] = ad.TIME_FIRST.str[:13]
+ad['prefix'] = list(zip(ad.p0, ad.p1, ad.p2))
+b0 = ad[(ad.hr >= '2022-08-15') & (ad.hr < '2022-08-24T18')]; b1 = ad[(ad.hr >= '2022-08-25') & (ad.hr < '2022-09-05')]
+flight = []
+for pre_ in b0.prefix.value_counts().head(5).index:
+    for asn in (16625, 20940):
+        u, v = b0[(b0.prefix == pre_) & (b0.DST_ASN == asn)].p3, b1[(b1.prefix == pre_) & (b1.DST_ASN == asn)].p3
+        if len(u) >= 50 and len(v) >= 50:
+            flight.append(dict(prefix=[int(x) for x in pre_], asn=asn, n=[len(u), len(v)], p4_mode_pre=int(u.mode()[0]),
+                               p4_mode_post=int(v.mode()[0]), mode_delta=int(v.mode()[0] - u.mode()[0]),
+                               share_at_mode=[float((u == u.mode()[0]).mean()), float((v == v.mode()[0]).mean())]))
+old_modes = set(int(b0[b0.prefix == k].p3.mode()[0]) for k in b0.prefix.value_counts().head(5).index)
+new_modes = set(m - 82 for m in old_modes)
+hourly = []
+for h in sorted(ad[(ad.hr >= '2022-08-24T12') & (ad.hr <= '2022-08-25T06')].hr.unique()):
+    x = ad[ad.hr == h].p3
+    hourly.append(dict(hour_utc=h, n=int(len(x)), share_old_flight=float(x.isin(old_modes).mean()), share_new_flight=float(x.isin(new_modes).mean())))
+# recall in the 10% sample, old vs new flight size, W34-W35
+smp = []
+for w in (34, 35):
+    d = wk[w]
+    m = np.load(f'{META}/WEEK-2022-{w:02d}.npz')
+    smp.append(pd.DataFrame(dict(ID=m['id'][d['a']], hit=(d['pred'][d['a']] == C))))
+smp = pd.concat(smp).merge(ad[['ID', 'p3', 'hr']], on='ID', how='inner')
+grp = np.where(smp.p3.isin(old_modes), 'old', np.where(smp.p3.isin(new_modes), 'new', 'other'))
+smp['flight'] = grp
+server_flight = dict(rule='packet 4 (server, end of first flight) modal size per (pkt1, pkt2, pkt3) prefix and ASN; pre = 15 Aug - 24 Aug 18 UTC, post = 25 Aug - 4 Sep',
+                     per_prefix=flight, old_modes=sorted(old_modes), new_modes=sorted(new_modes), hourly=hourly,
+                     sample_recall_by_flight={f'{per}_{k}': dict(n=int(sel.sum()), recall=float(smp.hit[sel].mean()) if sel.any() else None)
+                                              for per, pm in (('before', smp.hr < '2022-08-24T18'), ('after', smp.hr >= '2022-08-25'))
+                                              for k in ('old', 'new', 'other') for sel in [pm & (smp.flight == k)]})
 expo = json.load(open(f'{ROOT}/results/anatomy/a11_link_artifact.json'))['exposure'].get(APP)
 
 res = dict(app=APP, dataset='CESNET-TLS-Year22', script='scripts/anatomy/p19_case_tls_adobe-updater.py',
            note='sample = 10% inference sample (meta_full); full = whole test split (no predictions); JA3 as 8-hex prefix',
            weekly=panel, step=step, class_main=cls_main, sensitivity=sens_short, full_split=full,
            measurement_control=dict(windows='18-24 Aug vs 25-31 Aug 2022 (onset 25 Aug)', groups=meas, daily=daily),
-           daily_recall_sample=dr, artifact=dict(exposure_a11=expo, step_week=tstar, in_weeks_25_26=tstar in (25, 26)))
+           daily_recall_sample=dr, server_flight=server_flight, artifact=dict(exposure_a11=expo, step_week=tstar, in_weeks_25_26=tstar in (25, 26)))
 json.dump(res, open(OUT, 'w'), indent=1, default=lambda o: o.item() if hasattr(o, 'item') else str(o))
 print(json.dumps(dict(step=step, cls=cls_main['class_rule'], shares=cls_main['shares'], prec_share=cls_main['prec_share'],
                       md=cls_main['matched_drop'], same_src=cls_main['same_src_R'], sens=[(s['W'], s['rho'], s['cls']) for s in sens_short],
                       full={k: full[k] for k in ['n_pre', 'n_post', 'ja3_pre', 'ja3_post', 'asn_pre', 'asn_post', 'sni_post', 'ja3_unseen_post_share',
                                                   'asn_unseen_post_share', 'end_eof', 'fin_rev', 'dur_median', 'auc_pre_vs_post',
                                                   'auc_null_prereg_W33_vs_W34', 'auc_null_clean_W32_vs_W33', 'auc_null_clean_W31_vs_W32', 'top_pair']},
-                      meas=meas), indent=0, default=str))
+                      meas=meas, flight=server_flight), indent=0, default=str))
