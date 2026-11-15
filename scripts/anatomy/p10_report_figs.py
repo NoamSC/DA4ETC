@@ -10,7 +10,7 @@ predictions); gap closed is stated against weekly retraining with every flow lab
                       seeds 0-2 (R1 sources)
   fig_prior.png       no correction vs corrected held-out BBSE vs frozen source prior vs oracle, refit heads (p7)
   fig_stepweeks.png   when steps happen: step apps per changepoint week, TLS (artifact steps hatched) and QUIC (p1)
-  fig_medic.png       MEDIC's weekly loop (draft box text)
+  fig_medic.png       MEDIC's weekly loop as a cycle: lab band (week t) -> network band (week t+1) -> every week
   fig_week10.png      appendix: week-10 exporter change, week-1 model (p11 w1)
   fig_june22.png      appendix: 22 June 2022 export/curation artifact timeline (a11)
   fig_decomp.png      TLS and QUIC: observed vs traffic-change-only vs app-mix-only (and x1e4) macro-F1 change (p11)
@@ -741,41 +741,91 @@ def stepweeks():
 
 
 def medic():
-    """MEDIC's weekly loop (Sec. 7): the lab pipeline of week t (record, bank, retrain, mix correction) feeds the model deployed on
-    the live traffic of week t+1. Drawn with plain boxes and arrows in the paper palette."""
-    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
-    fig, ax = plt.subplots(figsize=(COL, 1.6))
-    ax.set_xlim(-0.15, 10.1)
-    ax.set_ylim(0, 5.0)
+    """MEDIC's weekly loop (Sec. 7) as a cycle: the lab pipeline of week t (record, bank, retrain, correct mix) feeds the model that
+    classifies the live traffic of week t+1, and the loop repeats every week. Drawn in inches at print size with matplotlib patches."""
+    from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle
+    Wf, Hf, T = COL, 1.75, FS - 2                                  # figure size (in) and the single text size (7 pt)
+    fig = plt.figure(figsize=(Wf, Hf))
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, Wf)
+    ax.set_ylim(0, Hf)
     ax.axis('off')
-    W, H = 2.2, 1.45
+    LBLUE, LGRAY, DGRAY, LW = '#edf3fc', '#f2f2f2', '#666666', 0.8
+    mx, bw, bh, s = 0.10, 0.64, 0.40, 0.19                         # side margin for the loop, box size, icon size
+    cw = (Wf - 2 * mx) / 4
+    cx = [mx + cw * (i + 0.5) for i in range(4)]
 
-    def box(x, y, title, sub, fc, ec):
-        ax.add_patch(FancyBboxPatch((x, y), W, H, boxstyle='round,pad=0.02,rounding_size=0.12', fc=fc, ec=ec, lw=1.0))
-        ax.text(x + W / 2, y + H * 0.74, title, ha='center', va='center', fontsize=FS - 2, fontweight='bold', color=INK)
-        ax.text(x + W / 2, y + H * 0.33, sub, ha='center', va='center', fontsize=FS - 3, color=INK, linespacing=1.15)
+    def line(xy, c, lw=LW, **kw):
+        ax.plot(*zip(*xy), color=c, lw=lw, solid_capstyle='round', **kw)
 
-    def arrow(p, q, **kw):
-        ax.add_patch(FancyArrowPatch(p, q, arrowstyle='-|>', mutation_scale=8, lw=0.9, color=INK, shrinkA=0, shrinkB=0, **kw))
-    lab, net = ('#eef3fb', BLUE), ('#f3f3f1', GRAY)
-    xs = [0.05, 2.6, 5.15, 7.7]
-    top = 2.75
-    for x, (t, sub) in zip(xs, (('Record', 'every app,\na few flows each'), ('Bank', 'training-week\n+ recorded flows'),
-                               ('Retrain', 'the whole\nmodel'), ('Correct mix', 'to the training\nweek\'s mix'))):
-        box(x, top, t, sub, *lab)
-    for a, b in zip(xs[:-1], xs[1:]):
-        arrow((a + W, top + H / 2), (b, top + H / 2))
-    ax.text(0.05, top + H + 0.18, 'lab, week $t$', fontsize=FS - 1, color=BLUE, va='bottom')
-    bot = 0.25
-    box(xs[1], bot, 'Live traffic', 'unlabeled flows', *net)
-    box(xs[3], bot, 'Model', 'deployed,\npredicts apps', *net)
-    arrow((xs[1] + W, bot + H / 2), (xs[3], bot + H / 2))
-    arrow((xs[3] + W / 2, top), (xs[3] + W / 2, bot + H))
-    ax.text(0.05, bot + H + 0.18, 'network, week $t+1$', fontsize=FS - 1, color=GRAY, va='bottom')
-    fig.subplots_adjust(0, 0, 1, 1)
+    def laptop(x, y, c):
+        ax.add_patch(Rectangle((x - 0.42 * s, y - 0.22 * s), 0.84 * s, 0.6 * s, fc='white', ec=c, lw=LW))
+        ax.add_patch(Polygon([(x - 0.55 * s, y - 0.4 * s), (x + 0.55 * s, y - 0.4 * s), (x + 0.45 * s, y - 0.26 * s),
+                              (x - 0.45 * s, y - 0.26 * s)], closed=True, fc=c, ec=c, lw=LW))
+
+    def cylinder(x, y, c):
+        w, h, e = 0.8 * s, 0.75 * s, 0.22 * s
+        ax.add_patch(Rectangle((x - w / 2, y - h / 2), w, h, fc='white', ec='none'))
+        line([(x - w / 2, y - h / 2), (x - w / 2, y + h / 2)], c)
+        line([(x + w / 2, y - h / 2), (x + w / 2, y + h / 2)], c)
+        for yy in (y - h / 2, y):
+            ax.add_patch(matplotlib.patches.Arc((x, yy), w, e, theta1=180, theta2=360, ec=c, lw=LW))
+        ax.add_patch(Ellipse((x, y + h / 2), w, e, fc='white', ec=c, lw=LW))
+
+    def net(x, y, c):
+        L = [(-0.45, 0.32), (-0.45, -0.32)], [(0, 0.38), (0, 0), (0, -0.38)], [(0.45, 0.2), (0.45, -0.2)]
+        for A, B in zip(L[:-1], L[1:]):
+            for p in A:
+                for q in B:
+                    line([(x + p[0] * s, y + p[1] * s), (x + q[0] * s, y + q[1] * s)], c, lw=0.45)
+        for col in L:
+            for p in col:
+                ax.add_patch(Circle((x + p[0] * s, y + p[1] * s), 0.1 * s, fc=c, ec=c, lw=0))
+
+    def bars(x, y, c):
+        for i, h in enumerate((0.45, 0.8, 0.3, 0.6)):
+            ax.add_patch(Rectangle((x + (i - 2) * 0.26 * s + 0.03 * s, y - 0.4 * s), 0.2 * s, h * s, fc=c, ec='none'))
+        line([(x - 0.6 * s, y - 0.4 * s), (x + 0.6 * s, y - 0.4 * s)], c)
+
+    def globe(x, y, c):
+        r = 0.4 * s
+        ax.add_patch(Circle((x, y), r, fc='white', ec=c, lw=LW))
+        ax.add_patch(Ellipse((x, y), 0.9 * r, 2 * r, fc='none', ec=c, lw=0.5))
+        line([(x - r, y), (x + r, y)], c, lw=0.5)
+
+    def node(x, yb, title, sub, icon, ec):
+        ax.add_patch(FancyBboxPatch((x - bw / 2, yb), bw, bh, boxstyle='round,pad=0,rounding_size=0.05', fc='white', ec=ec, lw=LW))
+        icon(x, yb + bh * 0.66, ec)
+        ax.text(x, yb + bh * 0.2, title, ha='center', va='center', fontsize=T, color=INK)
+        ax.text(x, yb - 0.035, sub, ha='center', va='top', fontsize=T, color='#555555', linespacing=1.1)
+
+    def arrow(path, c=INK, label=None):
+        for p, q in zip(path[:-2], path[1:-1]):
+            line([p, q], c)
+        ax.add_patch(FancyArrowPatch(path[-2], path[-1], arrowstyle='-|>', mutation_scale=6, lw=LW, color=c, shrinkA=0, shrinkB=0))
+
+    # bands: lab (week t) on top, network (week t+1) below
+    xn = cx[2] - cw / 2                                            # the network band covers the two right columns
+    for (x0, y0, y1, fc, lab, c) in ((mx, 0.87, 1.72, LBLUE, 'Lab, week $t$', BLUE), (xn, 0.04, 0.82, LGRAY, 'Network, week $t{+}1$', DGRAY)):
+        ax.add_patch(Rectangle((x0, y0), Wf - mx - x0, y1 - y0, fc=fc, ec='none'))
+        ax.text(x0 + 0.05, y1 - 0.04, lab, ha='left', va='top', fontsize=T, fontweight='bold', color=c)
+    yt, yb = 1.13, 0.26
+    for x, (t, sub, ic) in zip(cx, (('Record', 'every app,\nfew sessions', laptop), ('Bank', 'recordings +\ntraining week', cylinder),
+                                    ('Retrain', 'fine-tune or\nfrom scratch', net), ('Correct mix', "to training\nweek's mix", bars))):
+        node(x, yt, t, sub, ic, BLUE)
+    for a, b in zip(cx[:-1], cx[1:]):
+        arrow([(a + bw / 2, yt + bh / 2), (b - bw / 2, yt + bh / 2)])
+    node(cx[3], yb, 'Deploy', 'new model', net, DGRAY)
+    node(cx[2], yb, 'Classify', 'live traffic', globe, DGRAY)
+    arrow([(cx[3] - bw / 2, yb + bh / 2), (cx[2] + bw / 2, yb + bh / 2)])
+    xr, xl = Wf - mx / 2, mx / 2
+    arrow([(cx[3] + bw / 2, yt + bh / 2), (xr, yt + bh / 2), (xr, yb + bh / 2), (cx[3] + bw / 2, yb + bh / 2)], BLUE)
+    arrow([(cx[2] - bw / 2, yb + bh / 2), (xl, yb + bh / 2), (xl, yt + bh / 2), (cx[0] - bw / 2, yt + bh / 2)], BLUE)
+    ax.text((xl + xn) / 2, yb + bh / 2 + 0.04, 'every week', ha='center', va='bottom', fontsize=T, color=BLUE)
     fig.savefig(f'{OUT}/fig_medic.png', dpi=300)
     flatten_png(f'{OUT}/fig_medic.png')
     plt.close(fig)
+
 
 def detector():
     """Label-free change detectors (NUMBERS D): per-app operating points (p16) and macro-F1 by recording schedule at equal labels

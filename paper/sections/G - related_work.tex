@@ -3,61 +3,36 @@
 
 Several lines of work sit next to ours but address a different problem.
 
-\textbf{Class-incremental learning.} In traffic classification,
-class-incremental learning adds newly arriving applications to a running
-classifier without full retraining
-\cite{bovenzi2024cilbench,cerasuolo2024memento}, building on techniques from
-vision \cite{rebuffi2017icarl}. MEMENTO addresses the case where the application
-set itself grows, integrating classes the model has not seen before; MEDIC
-instead targets drift within the applications the classifier already knows.
+\textbf{Measuring decay over time.} Evaluations that mix past and future data, or that test a model on the network it
+was trained on, overstate how well learned security and traffic models work
+\cite{arp2022dos,jacobs2022emperor,apruzzese2023sok,akbari2025onetask}. Beyond the encrypted-traffic studies of
+Sec.~\ref{sec:related}, models that recognize IoT devices or websites lose accuracy within days to months of their
+training data \cite{kolcun2021revisiting,juarez2014critical,wang2016realistically}. So do malware detectors and models of
+cellular networks \cite{pendlebury2019tesseract,liu2023leaf}. Studies that explain this loss point to input features
+that moved, to new malware families, or to changes that affect all traffic at once, such as network conditions and
+protocol versions \cite{liu2023leaf,chow2023drift,xie2023rosetta,li2026colossus}. They do not trace the loss to steps in
+the traffic of applications the model already knows.
 
-\textbf{Website-fingerprinting attacks.} In website fingerprinting, ARES
-trains one classifier per website, so one classifier can be refreshed without touching
-the others \cite{deng2023ares}; this isolates repairs but multiplies inference
-cost and still requires a signal for which classifier to refresh. HOLMES suits the fingerprinting attacker's setting, detecting per-website
-feature drift against a per-website decision region and refreshing each website's
-own model from supervised labels \cite{deng2024holmes}. It is well matched to
-deployments that already keep one model per website, while MEDIC keeps a single
-shared classifier current.
+\textbf{Measuring what changes in the traffic.} Internet measurement tracks the changes that can move an application's
+traffic. Hosting concentrates on a few cloud and CDN providers on which many services depend
+\cite{zembruzki2022hosting,doan2022consolidation,kashaf2020analyzing}, and TLS and QUIC deployments, now including
+post-quantum key exchange, change together with the fingerprints of their implementations
+\cite{kotzias2018coming,frolov2019tls,holz2020tracking,zirngibl2021over,mucke2025waiting,wickramasinghe2026mind}.
+Sec.~\ref{sec:why} measures how much of a model's loss such changes explain, one application at a time.
 
-% \textbf{General-ML shift detection.} Two general-machine-learning
-% shift-detection tools remain largely untried on ETC. Two-sample tests on a model's outputs detect
-% that the input distribution has shifted \cite{rabanser2019failing}, and embedding-based
-% detectors localize drift per predicted label but, by design, respond to any
-% change in the traffic, including harmless shifts in the application
-% distribution \cite{greco2025driftlens}. Neither separates the feature shift
-% that breaks the classifier from harmless application-distribution shift, which is what
-% MEDIC does.
+\textbf{Class-incremental learning.} In traffic classification, class-incremental learning adds newly arriving applications to a running model without full retraining \cite{bovenzi2024cilbench,cerasuolo2024memento}, building on techniques from vision \cite{rebuffi2017icarl}. We keep the set of applications fixed and study how the known applications change.
 
-\textbf{Active learning.} Active learning spends a small labeling budget by
-choosing individual flows and querying an oracle for their labels
-\cite{chen2023continuous,li2025revisiting,pesek2022alntc}. No such oracle exists
-for encrypted traffic, since a flow's application cannot be read off its payload,
-and labels are obtained only by generating traffic from a known application.
-MEDIC works within this constraint, using its detector to flag the drifted
-applications (Sec.~\ref{sec:detection}) and requesting a batch of labeled flows
-for each rather than labeling flows one by one.
+\textbf{Deciding when to retrain.} Concept-drift research distinguishes sudden, gradual, incremental and recurring drift,
+and pairs drift detection with retraining \cite{gama2014conceptdrift}. Detectors built on this idea, in traffic analysis
+and security as in general machine learning, flag inputs that drift or a change in the distribution of inputs or
+outputs, and then trigger relabeling or retraining
+\cite{mfwdd2024,cesnetdrift2025,rabanser2019failing,greco2025driftlens,jordaney2017transcend,barbero2022transcending,yang2021cade,he2024dream}.
+They decide when to retrain. They do not test whether a model loses accuracy on each application in steps or gradually.
+The retraining they trigger also still needs labels, which encrypted traffic no longer carries once ECH hides the SNI.
 
-\textbf{Encrypted-traffic test-time adaptation.} NetTTT adapts a classifier at
-test time from unlabeled flows \cite{liu2026netttt}. It operates on the raw
-traffic session rather than the flow metadata we use, and that raw content is not
-retained in the traffic we study, so it cannot run on our metadata-only data. It also shares the whole-model realignment design we evaluate
-(Sec.~\ref{sec:adaptation}) and does not localize drift to the applications that
-moved.
+\textbf{Adapting without labels.} Label-free maintenance updates a deployed model with its own predictions on unlabeled traffic, or aligns the model to that traffic \cite{xu2019droidevolver,chen2025drift,deng2026proteus,dao2023enhancing}. Other methods make training robust to drift \cite{wang2026unialign}. Some adapt the model at test time from the raw traffic session \cite{liu2026netttt}, which the datasets we study do not keep. Others add to the training traffic the network conditions it may meet in deployment \cite{xie2023rosetta,bahramali2023realistic}. Updates from a model's own predictions can reinforce its errors \cite{kan2021investigating}. Augmentation models network conditions, not changes in an application's own traffic. Sec.~\ref{sec:adaptation} measures label-free methods on both datasets.
 
-\textbf{A detect-and-repair loop from another field.} OWAD \cite{han2023owad}
-comes from security anomaly detection. It monitors a zero-positive detector's
-single normal-versus-abnormal score, detects when that global distribution
-shifts, and repairs it with reduced labeling. It does not apply to our
-setting out of the box, since it carries one global score and no per-application
-notion, so it neither identifies which application drifted nor concentrates
-labels there. 
+\textbf{Active learning.} Active learning spends a small labeling budget by choosing individual samples and asking an oracle, a source that can label any sample, for their labels \cite{chen2023continuous,li2025revisiting,pesek2022alntc,andresini2021insomnia,hwang2022lamda,han2023owad}. Once ECH hides the SNI \cite{rescorla2026ech,mucke2026discovering}, no such oracle exists for encrypted traffic, because a flow's application cannot be read from its payload. Labels then come only from generating traffic with a known application. MEDIC works within this limit: it records every application each week instead of labeling chosen flows one by one.
 
-\textbf{Pretrained traffic representations.} A parallel line pretrains general
-traffic encoders, ET-BERT \cite{lin2022etbert} and later foundation-model
-variants. Such an encoder could give a more informative feature space that
-separates applications better, so that when an application jumps its flows would
-be less likely to land in the region of another application, the collision that
-makes drift hard to repair today. MEDIC reads only a fixed extractor's outputs,
-so it and other temporal DA methods could sit on top of such an embedder and
-benefit. We leave that combination to future work.
+\textbf{Recording known applications.} Website-fingerprinting attacks train on traffic that the attacker records by visiting the sites, and the attacker must record again as the sites change \cite{rimmer2018awf,sirinam2019triplet,deng2023ares,deng2024holmes}. Host-side tools, run on lab or volunteer devices, tag each flow with the process that produced it \cite{gringoli2009gt,anderson2019tls,razaghpanah2017studying,aceto2019mirage}. Collection platforms script such recordings across networks \cite{heng2021utmobile,beltiukov2023netunicorn}. The work closest to MEDIC is a two-year study of IoT device identification \cite{azizi2026maintaining}. It maintains its model with newly labeled traffic, and finds that a uniform sample of that traffic captures its changes better than the samples a drift detector selects. This agrees with MEDIC's equal split (Sec.~\ref{sec:ablations}). In that study, the labeled traffic comes from the deployment itself. MEDIC instead records applications in a lab to maintain a model of backbone traffic, and we measure what such recordings recover over a year of that traffic.
+

@@ -7,7 +7,7 @@ it loses falls on flows with a fingerprint or an ASN new to the application, and
 from precision, that is, from other applications' flows now predicted as this one. We first divide the loss among these
 causes, then ask what times the steps, and close with case studies and with how a change in the measurement differs.
 
-\subsection{Most Lost F1 Keeps the Same Client Fingerprints and Server Networks}
+\subsection{The Largest Share of Lost F1 Keeps the Same Client Fingerprints and Server Networks}
 
 The largest share of the loss, on both datasets, falls on flows whose client fingerprint and server network did not change
 (Fig.~\ref{fig:causes}). The same client fingerprints reach the same server networks, yet the model no longer recognizes their flows. In most of these applications the server's packets change size at the step, and this change accounts for the loss.\footnote{Setting only the server's packet sizes of flows before the step to their values after it reproduces most of the loss in 21 of 24 testable applications on CESNET-TLS-Year22; on CESNET-QUICEXT-25 the server's packet sizes move in all 15 such applications.} Client updates and server moves, the obvious explanations, carry a much smaller share.\footnote{CESNET-QUICEXT-25

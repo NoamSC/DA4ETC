@@ -128,15 +128,17 @@ def record(weeks, N, K, S, seed):
     return rec, log
 
 
-def src_val_rows(lab_src, N):
+def src_val_rows(lab_src, N, src_cap=150):
     def draw(cap, seed):
+        if cap == 'all':                         # N40 bank-size ablation: every source-pool row
+            return np.arange(len(lab_src))
         rng = np.random.default_rng(seed)
         out = []
         for c in np.unique(lab_src):
             ii = np.where(lab_src == c)[0]
             out.append(ii[rng.choice(len(ii), min(cap, len(ii)), replace=False)])
         return np.concatenate(out)
-    return draw(150, 1), draw(80, 7)
+    return draw(src_cap if src_cap == 'all' else int(src_cap), 1), draw(80, 7)
 
 
 # ----------------------------------------------------------------------------- metrics / priors
@@ -223,19 +225,19 @@ def schedule(name, n, fwd):
     return sorted([fwd[0]] + sorted(fwd[1:-1], key=key)[:n - 1])
 
 
-def run_refit(K, S, seeds, n_jobs, sched=None, n_rec=None, draw=0):
+def run_refit(K, S, seeds, n_jobs, sched=None, n_rec=None, draw=0, src_cap='150'):
     from joblib import Parallel, delayed
     classes, fwd, fq = meta_info()
     N = len(classes)
     src = load_pool(SRC)
-    src_rows, val_rows = src_val_rows(src['lab'], N)
+    src_rows, val_rows = src_val_rows(src['lab'], N, src_cap)
     p_src = np.bincount(src['lab'], minlength=N)[:N] / len(src['lab'])
     val = dict(X=src['emb'][val_rows].astype(np.float64), y=src['lab'][val_rows])
     pools = {w: load_pool(w) for w in fwd}
     os.makedirs(OUT, exist_ok=True)
     rw, scored = (schedule(sched + (str(draw) if sched == 'random' else ''), n_rec, fwd), fwd[1:]) if sched else (fwd, fq)
     for seed in seeds:
-        op = f'{OUT}/refit_K{K}_S{S}_seed{seed}_v2.json'   # v2 adds uniform-pi_s variants
+        op = f'{OUT}/refit_K{K}_S{S}_seed{seed}_v2' + ('' if str(src_cap) == '150' else f'_cap{src_cap}') + '.json'   # v2 adds uniform-pi_s variants
         if sched:
             op = f'{OUT}/refit_K{K}_S{S}_seed{seed}_sch{sched}{n_rec}' + (f'd{draw}' if sched == 'random' else '') + '.json'
         if os.path.exists(op):
@@ -505,6 +507,7 @@ if __name__ == '__main__':
     ap.add_argument('--draw', type=int, default=0, help='--schedule random: draw index')
     ap.add_argument('--n_rec', type=int, default=8)
     ap.add_argument('--sched_summary', action='store_true', help='collect the --schedule runs -> repair/schedules_summary.json')
+    ap.add_argument('--src_cap', default='150', help="--refit: source rows per app in the bank (int or 'all'; N40 ablation)")
     ap.add_argument('--gem_pmax', type=float, default=None, help='project the GeM exponent into [1, gem_pmax] after each step')
     a = ap.parse_args()
     classes, fwd, fq = meta_info()
@@ -515,7 +518,7 @@ if __name__ == '__main__':
     if a.sched_summary:
         sched_summary(a.K, a.S)
     if a.refit:
-        run_refit(a.K, a.S, [int(s) for s in a.seeds.split(',')], a.n_jobs, a.schedule, a.n_rec, a.draw)
+        run_refit(a.K, a.S, [int(s) for s in a.seeds.split(',')], a.n_jobs, a.schedule, a.n_rec, a.draw, a.src_cap)
     if a.net:
         run_net(a.net, a.K, a.S, a.seed, a.weeks.split(',') if a.weeks else None, stop=a.stop,
                 guard=a.guard, diag=a.diag, epochs=a.epochs, tag=a.tag, lr=a.lr, stop_after=a.stop_after,

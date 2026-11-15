@@ -242,6 +242,13 @@ def build_grid():
             add(dict(b, src_cap=cap), 'recipe')
         for I in (2, 4, 8):
             add(dict(b, interval=I), 'interval_mp')
+    # N40 bank-size ablation (2026-11-15): source rows per app in the bank at the two R1 budgets (K=5 S=1 -> ft_ep16;
+    # K=1000 S=4 -> scratch); 150 = the existing phase3 points. 0/50/'all' = standard week-16 rows (as 'recipe');
+    # 'd500'/'dall' = drawn from the DENSE week-16 rows (the standard rows hold <= 150 for 125 of 179 apps).
+    for K, S in ((5, 1), (1000, 4)):
+        b = dict(DEFAULT, tau=None, split='equal', K=K, S=S, multiprior=True)
+        for cap in (0, 50, 'all', 'd500', 'dall'):
+            add(dict(b, src_cap=cap), 'bank_size')
     for fl in ('bbse_thr', 'osr'):                                    # prototype (bbse_thr) / open-set (osr)
         t = dict(DEFAULT, scope='degraded', K=2, head='ncm', flags=fl)
         add(dict(t, limits='none'), 'item4')                          # (a) uniform true-app within flagged apps
@@ -447,6 +454,23 @@ class Ctx:
             self._src_cap[key] = r
         return self._src_cap[key]
 
+    def source_rows_dense(self, cap):
+        """N40: week-16 source rows drawn from the DENSE week-16 rows (all rows of the 10% week sample) capped at `cap`
+        per app ('all' -> every row). Returns (dense ids, labels); seeded like the default cap (SRC_SEED['all'])."""
+        assert self.pool == 'dense', 'dense source caps need pool=dense'
+        if not hasattr(self, '_src_dense'):
+            self._src_dense = {}
+        if cap not in self._src_dense:
+            tr = self.lab[REF]                       # dense labels (pool == 'dense')
+            if cap == 'all':
+                r = np.arange(len(tr))
+            else:
+                rng = np.random.default_rng(SRC_SEED['all'])
+                r = np.sort(np.concatenate([ii[rng.choice(len(ii), min(int(cap), len(ii)), replace=False)]
+                                            for ii in (np.where(tr == cc)[0] for cc in np.unique(tr))]))
+            self._src_dense[cap] = (r, tr[r])
+        return self._src_dense[cap]
+
     def published_flags(self, name):
         """Item 4: the flag panels of the published prototype / open-set baselines.
         bbse_thr = repair_core.load_panel() (BBSE residual at THR, Ntrue>=30);
@@ -615,9 +639,13 @@ def _shipped_current_week_gate(ctx, cfg, w, r, l):
 def bank_spec(ctx, cfg, rec, w):
     """[(week, rows, labels)] for the head of eval week w, and held rows of week w."""
     cap = cfg.get('src_cap', HEAD_CAP)
-    src = (ctx.src_rows[cfg['scope'] if cfg['scope'] in SRC_SEED else 'all'] if cap == HEAD_CAP
-           else ctx.source_rows_cap(cap, cfg['scope']))
-    spec = [(REF, src, None)] if len(src) else []
+    if isinstance(cap, str) and cap.startswith('d'):  # N40: dense source rows, passed with labels (dense ids)
+        rs, ls = ctx.source_rows_dense(cap[1:])
+        spec = [(REF, rs, ls)] if len(rs) else []
+    else:
+        src = (ctx.src_rows[cfg['scope'] if cfg['scope'] in SRC_SEED else 'all'] if cap == HEAD_CAP
+               else ctx.source_rows_cap(cap, cfg['scope']))
+        spec = [(REF, src, None)] if len(src) else []
     held = np.empty(0, np.int64)
     win = cfg.get('window')                       # item 3: keep only the last `win` recording weeks
     for u, (r, l) in rec.items():

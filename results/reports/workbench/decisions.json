@@ -19,6 +19,56 @@
   "note": "",
   "status": "approved"
  },
+ "edit:APX-1": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:APX-10": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:APX-2": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:APX-3": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:APX-4": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:APX-5": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:APX-6": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:APX-7": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:APX-8": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:APX-9": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
  "edit:B-1": {
   "note": "i don't like \"most flows\" most of what? change to cleses 55%-88% of the degradation (or whatever the numbers were)",
   "status": "approved"
@@ -199,6 +249,31 @@
   "note": "",
   "status": "approved"
  },
+ "edit:S10E-1": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S10E-2": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S10E-3": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S10E-4": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S10E-5": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
  "edit:S6E-1": {
   "note": "",
   "status": "approved"
@@ -283,6 +358,200 @@
   "note": "",
   "status": "approved"
  },
+ "edit:S7E-1": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-10": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-11": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-12": {
+  "note": "\"No lab captures exist for the same network and period\" - weird unclear opening. emphesize that no matter that this is what medic will do in the wild, in our test we use something else, that is.......\n\ntake the not important details and put in a footnote, the important things should be clear",
+  "status": "declined"
+ },
+ "edit:S7E-12b": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-13": {
+  "note": "is this the updated fig? if it is - ok",
+  "note_resolved": true,
+  "status": "approved"
+ },
+ "edit:S7E-14": {
+  "note": "\"MEDIC keeps the model current with a small fraction of the labels a full retrain consumes, and a larger budget recovers more\" rephrase\n\n CESNET-TLS-Year22, fine-tuning on five flows per application a week, one short session each, closes about half of the gap - what gap?",
+  "note_resolved": true,
+  "status": "approved"
+ },
+ "edit:S7E-15": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-16": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-17": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-18": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-19": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-2": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-20": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-21": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-22": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-23": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-24": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-25": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-3": {
+  "note": "\"and no unsupervised method we tested follows them\" change to \"can fix\" or conpensate or something to the degradation.\n\"come only from recording known applications\" in a lab emulation something\nlast part could be shortened and clearer",
+  "status": "declined"
+ },
+ "edit:S7E-3b": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-4": {
+  "note": "I need to see the figure in context",
+  "status": "declined"
+ },
+ "edit:S7E-4b": {
+  "note": "the fig does not look good, not professional",
+  "status": "declined"
+ },
+ "edit:S7E-4c": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-5": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-6": {
+  "note": "\"each one client reaching one server network on one day\" unclear",
+  "status": "declined"
+ },
+ "edit:S7E-6b": {
+  "note": "in each session, one device uses the application for one day - not clear if used for a full day. change that and it is approved",
+  "note_resolved": true,
+  "status": "approved"
+ },
+ "edit:S7E-7": {
+  "note": "btw - did we try with more / less here - \"\\textbf{Retraining.} MEDIC keeps a bank of labeled flows: 150 flows per application from the training week,\"?\n\n\"At large budgets it trains a new model from scratch, because there that scores higher\" - rewrite professionaly\n\n\"textbf{Application mix.} The recording budget, not the live traffic, sets the application mix of the bank\" remove the 'not the live traffic'\n\n\"This mix is fixed, so it needs no estimate from unlabeled traffic.\" - is it? remove this sentence",
+  "status": "declined"
+ },
+ "edit:S7E-7b": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-8": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S7E-9": {
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S9E-1": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S9E-2": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S9E-3": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S9E-4": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S9E-5": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S9E-6": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S9E-7": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:S9E-8": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:TRIM-1": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:TRIM-2": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "approved"
+ },
+ "edit:TRIM-3": {
+  "by": "claude-auto",
+  "note": "",
+  "status": "declined"
+ },
  "slot:ABS": {
   "note": "",
   "status": "approved"
@@ -294,5 +563,38 @@
  "slot:S6.H0": {
   "note": "we already found the right one",
   "status": "declined"
+ },
+ "slot:S8-0": {
+  "note": "more professionally",
+  "status": "declined"
+ },
+ "slot:S8-2": {
+  "note": "",
+  "status": "approved"
+ },
+ "slot:S8-3": {
+  "note": "nah, remove - why do we need a limitation section anyway? just put it as a subsection after the ablations",
+  "status": "declined"
+ },
+ "todo:T-1": {
+  "note": "",
+  "status": "approved"
+ },
+ "todo:T-2": {
+  "note": "",
+  "status": "approved"
+ },
+ "todo:T-3": {
+  "note": "",
+  "status": "approved"
+ },
+ "todo:T-5": {
+  "note": "1. yes (make sure we do it). 2. not required. 3. we will add it, we already have the annonimous github link, we just need to update it. 4. choose one.",
+  "note_resolved": true,
+  "status": "approved"
+ },
+ "todo:T-6": {
+  "note": "",
+  "status": "approved"
  }
 }

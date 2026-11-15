@@ -2050,3 +2050,26 @@ figs/anatomy/paper/fig_stepweeks.png	archive/figs/anatomy/paper/fig_stepweeks.20
 results/anatomy/paper/p21_client_panel.json	archive/results/anatomy/paper/p21_client_panel.2026-11-15_with_w50.json	2026-11-15 copy before rerun with week-50 exclusion (V2)
 results/anatomy/paper/p22_reversion_rampnull.json	archive/results/anatomy/paper/p22_reversion_rampnull.2026-11-15_with_w50.json	2026-11-15 copy before rerun with week-50 exclusion (V2)
 paper/sections/F - experimental_results.tex	archive/paper/sections/F - experimental_results.2026-11-15_before_S6E.tex	2026-11-15 copy before applying approved Sec. 6 edits (S6E, V3)
+paper/main.tex	archive/paper/main.2026-11-15T182617Z_before_apply.tex	2026-11-15T182617Z copy before apply_decisions.py (N36_sec7_edits.md)
+paper/sections/D - MEDIC.tex	archive/paper/sections/D - MEDIC.2026-11-15T182617Z_before_apply.tex	2026-11-15T182617Z copy before apply_decisions.py (N36_sec7_edits.md)
+paper/sections/F - experimental_results.tex	archive/paper/sections/F - experimental_results.2026-11-15T182617Z_before_apply.tex	2026-11-15T182617Z copy before apply_decisions.py (N36_sec7_edits.md)
+paper/sections/D - MEDIC.tex	archive/paper/sections/D - MEDIC.2026-11-15T185427Z_before_apply.tex	2026-11-15T185427Z copy before apply_decisions.py (N36_sec7_edits.md)
+paper/sections/F - experimental_results.tex	archive/paper/sections/F - experimental_results.2026-11-15T185427Z_before_apply.tex	2026-11-15T185427Z copy before apply_decisions.py (N36_sec7_edits.md)
+figs/anatomy/paper/fig_medic.png	archive/figs/anatomy/paper/fig_medic.2026-11-15T185626Z_rejected.png	2026-11-15T185626Z copy of the MEDIC overview the author rejected ("not professional"), before the redraw
+paper/main.tex	archive/paper/main.2026-11-15T202008Z_before_apply.tex	2026-11-15T202008Z copy before apply_decisions.py (N36_sec7_edits.md)
+paper/sections/D - MEDIC.tex	archive/paper/sections/D - MEDIC.2026-11-15T202008Z_before_apply.tex	2026-11-15T202008Z copy before apply_decisions.py (N36_sec7_edits.md)
+paper/sections/F - experimental_results.tex	archive/paper/sections/F - experimental_results.2026-11-15T202008Z_before_apply.tex	2026-11-15T202008Z copy before apply_decisions.py (N36_sec7_edits.md)
+paper/sections/G - related_work.tex	archive/paper/sections/G - related_work.2026-11-15T202009Z_before_apply.tex	2026-11-15T202009Z copy before apply_decisions.py (N37_sec9_edits.md)
+paper/main.tex	archive/paper/main.2026-11-15T202010Z_before_apply.tex	2026-11-15T202010Z copy before apply_decisions.py (N38_conclusion_appendix_edits.md)
+paper/sections/F - experimental_results.tex	archive/paper/sections/F - experimental_results.2026-11-15T202010Z_before_apply.tex	2026-11-15T202010Z copy before apply_decisions.py (N38_conclusion_appendix_edits.md)
+paper/main.tex	archive/paper/main.2026-11-15T202015Z_before_apply.tex	2026-11-15T202015Z copy before apply_decisions.py (N39_trim_edits.md)
+paper/sections/F - experimental_results.tex	archive/paper/sections/F - experimental_results.2026-11-15T202015Z_before_apply.tex	2026-11-15T202015Z copy before apply_decisions.py (N39_trim_edits.md)
+paper/figs/system_design.png	archive/paper/figs/system_design.png	2026-11-15T2021Z unreferenced after N36/N38 edits
+paper/figs/fig_repair_boundary.png	archive/paper/figs/fig_repair_boundary.png	2026-11-15T2021Z unreferenced after N36/N38 edits
+paper/figs/fig_appendixE_week10.png	archive/paper/figs/fig_appendixE_week10.png	2026-11-15T2021Z unreferenced after N36/N38 edits
+paper/figs/fig_kchoice_retrain_combined.png	archive/paper/figs/fig_kchoice_retrain_combined.png	2026-11-15T2021Z unreferenced after N36/N38 edits
+paper/figs/fig_kchoice_apps_updated.png	archive/paper/figs/fig_kchoice_apps_updated.png	2026-11-15T2021Z unreferenced after N36/N38 edits
+paper/figs/fig_feature_fingerprint.png	archive/paper/figs/fig_feature_fingerprint.png	2026-11-15T2021Z unreferenced after N36/N38 edits
+paper/figs/fig_repair_head_bakeoff.png	archive/paper/figs/fig_repair_head_bakeoff.png	2026-11-15T2021Z unreferenced after N36/N38 edits
+paper/sections/F - experimental_results.tex	archive/paper/sections/F - experimental_results.2026-11-15T202727Z_before_apply.tex	2026-11-15T202727Z copy before apply_decisions.py (N36_sec7_edits.md)
+paper/main.tex	archive/paper/main.2026-11-15T202818Z_before_T5_T6.tex	2026-11-15T202818Z copy before T-5/T-6 (author answers: weights, IRB, URL, license, AI list)

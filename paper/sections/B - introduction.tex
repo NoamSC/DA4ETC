@@ -21,7 +21,7 @@ Domain adaptation (DA) is the standard approach for addressing feature drift by 
 
 
 We introduce MEDIC (Maintenance of Encrypted-traffic classifiers by Direct In-lab Capture), a method for keeping a deployed ETC model
-current under this drift. MEDIC records every application in a lab each week and retrains the model with these recordings (Sec.~\ref{sec:method}). In an emulation on a year of TLS traffic, MEDIC closes about half of the gap between a static model and weekly retraining with every flow labeled when it records a few flows per application, and up to 88\% when most flows are labeled (Sec.~\ref{sec:results}).
+current under this drift. MEDIC records every application in a lab each week and retrains the model with these recordings (Sec.~\ref{sec:method}). In an emulation on a year of TLS traffic, MEDIC closes 54--88\% of the gap between a static model and weekly retraining with every flow labeled, depending on the recording budget (Sec.~\ref{sec:results}).
 
 We make three main contributions:
 \begin{enumerate}

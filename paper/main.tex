@@ -79,7 +79,8 @@
 % version from the repo figs/ roots. Old value:
 % \graphicspath{{figs/}{figs/intro/}{figs/finding/}{figs/results/}{figs/appendix/}{../figs/}{../figs/repair/}{../figs/critics/}}
 \graphicspath{{figs/}}
-\newcommand{\PH}{\textbf{\textcolor{red}{[TBD]}}}
+\newcommand{\PH}{\textbf{\textcolor{red}{[TBD]}}} \newcommand{\missing}[1]{\textbf{\textcolor{red}{[#1]}}}
+\newcommand{\needcite}[1]{\textbf{\textcolor{red}{[cite: #1]}}}
 \newcommand{\TBDfig}{\fcolorbox{red}{red}{\parbox[c][2.2cm][c]{0.9\linewidth}{\centering\bfseries\color{white}\Large TBD: FIGURE NOT YET REPRODUCED}}}
 
 \begin{document}
@@ -87,8 +88,7 @@
 \title{Understanding Model Degradation in Encrypted Traffic Classification: A Year-Long Empirical Study}
 
 \author{Anonymous Author(s)}
-% TODO (IMC): the artifact link (https://anonymous.4open.science/r/medic/) was in the NDSS \author\thanks, which acmart's
-% anonymous mode hides; put it in an intro footnote and in the Open Science appendix.
+% Artifact link: Open Science appendix (app:openscience). The anonymous repository still holds the NDSS code; update it before submission.
 
 \begin{abstract}
 Encrypted Traffic Classification (ETC) models degrade severely over time. Prior work measures this degradation but rarely its causes, and the unsupervised Domain Adaptation (DA) methods that succeed in vision and NLP fall short in ETC.
@@ -104,62 +104,79 @@ Maintaining model performance is hard, as Encrypted Client Hello (ECH) removes t
 \input{sections/03 - data}
 \input{sections/04 - anatomy}
 \input{sections/05 - why}
-\input{sections/D - MEDIC}
 \input{sections/F - experimental_results}
 \input{sections/G - related_work}
 
 
 \section{Conclusion}
 \label{sec:conclusion}
-Over a year of backbone traffic, the smooth accuracy decline of an
-encrypted-traffic classifier resolved into abrupt, per-application jumps. An
-application holds its features for months and then jumps in a single week to a
-form the model no longer recognizes, while most applications hold still, so the
-aggregate decline is really many per-application drops. Decomposing the
-degradation showed that it is driven by this feature drift, not by application-distribution drift: changes in how much of each application the traffic
-carries leave a fixed classifier's macro-$F_1$ almost unmoved. This could be why
-global DA and test-time adaptation methods currently do not help on the encrypted traffic we study: they assume a single
+We studied a year of TLS backbone traffic (CESNET-TLS-Year22) and eight months of QUIC backbone traffic (CESNET-QUICEXT-25). On both, the smooth accuracy decline of a static model resolved into abrupt steps, each in a single application. Most degraded applications hold their F1 for months and then lose it in a single step, when their traffic moves to a form the model no longer recognizes. In any given week, most applications hold still. The aggregate decline is therefore many drops, each in one application. Decomposing the degradation showed that this feature drift drives it, not label-distribution drift: changes in how much of each application the traffic carries leave a static model's macro-$F_1$ almost unmoved. The largest share of the F1 lost in steps falls on flows whose client fingerprint and server network did not change. In most of these applications, the server's packets change size at the step. This could be why the unsupervised adaptation methods we tested do not repair the degradation on either dataset: they assume a single
 distribution drifting as a whole, so when the drift is local rather than shared
 they have little to realign and gain little over leaving the model static.
 
-MEDIC is our method for this setting. It
-flags the applications most likely to have drifted without using labels from the live traffic and refits
-only the classifier's final layer on a handful of labels for them, recovering
-$33$--$52\%$ of the gap between the static model and weekly retraining for
-under $0.4\%$ of the labels a single retraining costs. Closing only part of
-that gap, it leaves clear room for better temporal DA methods.
+MEDIC is our method for this setting. Each week it records every application in a lab and retrains the model. In emulation on CESNET-TLS-Year22, it closes 54--88\% of the gap between the static model and weekly retraining, depending on the recording budget. Two questions remain open: how closely real lab captures match users' traffic on the deployment network, and how to build labeled, year-long datasets once ECH removes the SNI that labeled the current ones.
 
-Three directions stand out for future work. First, our analysis identifies
-which applications drift and when, but not why. Understanding the root causes,
-whether protocol updates, client-update cadence, or shared serving
-infrastructure, could turn reactive detection into proactive prediction,
-flagging an application as at risk before its traffic moves. A related open
-question is why a minority of applications drift gradually rather than jumping:
-most degraded applications drift in a step, but a ramp-selected minority does
-not, and what sets those specific applications apart remains open. Second, the
-few labels MEDIC requires still come from testbed-generated flows, which may
-not represent an application's in-network traffic and can be noisy when several
-applications share serving infrastructure. Validating MEDIC against live, in-network traffic, or against
-advanced traffic simulation, is needed for real-world robustness. Third, the
-temporal study of ETC drift is bottlenecked by data: only one public dataset
-combines real backbone traffic, per-application labels, and a year-scale
-horizon (Sec.~\ref{sec:setting}, Table~\ref{tab:datasets}), so our temporal
-claims rest largely on it, with shorter and adjacent-task sets as checks. This
-scarcity of long-horizon, labeled datasets is made worse by modern privacy
-protocols such as ECH, which obscure the identifying metadata that built
-today's datasets, making such benchmarks both harder and more valuable to
-release.
-% TODO: consider engaging these here in future work -- removed from the Background families as misfits, but each has real temporal/drift content:
-%   LEAF (liu2023leaf): critiques blind periodic retraining rather than triggering it.
-%   INSOMNIA (andresini2021insomnia): drift-robust intrusion detection over a 5-day temporal trace.
-%   chen2025drift: per-category drift detection with a 2->8 month lifetime extension.
-%   Proteus (deng2026proteus): unsupervised WF fine-tuning under 270-day temporal drift.
-Within these limits, and on the datasets evaluated, adapting the
-classifier per application was far cheaper than adapting it as a whole.
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs_downloaded}
 
-\section*{Use of AI Disclosure}
+\appendix
+
+\section{Ethics}
+\label{app:ethics}
+
+This work analyzes only traffic data that others have already published: CESNET-TLS-Year22 \cite{hynek2024cesnet} and
+CESNET-QUICEXT-25 \cite{mucke2025waiting}, released for research by the operator of a research-and-education backbone,
+and traces from the MAWI archive \cite{cho2000mawi}. Each release holds flow records and handshake metadata, not
+payloads, and each publisher anonymized its data before release. CESNET-TLS-Year22 replaces client addresses with salted
+hashes, and the research ethics committee of the Czech Technical University in Prague approved its publication
+\cite{hynek2024cesnet}. CESNET-QUICEXT-25 carries no client addresses at all. We captured no traffic and recorded no
+person: the lab recordings that MEDIC uses are emulated from the datasets' own flows (Sec.~\ref{sec:results}).
+
+We infer nothing about individual users. Every result is an aggregate over an application, a server network or a week.
+We use the pseudonymous client identifiers only to group flows into emulated lab sessions and to compare the same clients
+before and after a step. We hash them again with a private key, never report them, and made no attempt to re-identify
+anyone. Servers appear only as public autonomous systems, and applications only by the names the datasets give them.
+
+Encrypted traffic classification has two uses. Operators rely on it for capacity planning and security monitoring, and
+the same capability can serve to monitor or restrict users. ECH hides the server name from the network, and this paper
+studies how a model that classifies applications can stay accurate without it, so we state our position. We propose no
+new model and no way to recover the server name. We study a published model \cite{luxemburk2023encrypted}, and MEDIC
+labels flows only from applications the operator runs itself in a lab. The protection that ECH gives the server name is
+therefore unchanged. Classifying ECH traffic from packet sizes and timing has already been shown
+\cite{shamsimukhametov2024ech}. What we add is a measurement of how such a model decays and of what it costs to keep it
+accurate. The same measurements also limit such monitoring: without labeled maintenance, a static model loses much of
+its accuracy within months, and a change in the sizes a single server sends is enough for it to lose an application
+(Sec.~\ref{sec:why}). We release the trained weights of the models we study (Appendix~\ref{app:openscience}).
+
+This work involves no interaction with human subjects and discovers no security vulnerability.
+Our institution does not require ethics review for secondary analysis of public, anonymized data.
+
+\section{Open Science}
+\label{app:openscience}
+
+\textbf{Data.} All data we use is public. CESNET-TLS-Year22 \cite{hynek2024cesnet} and CESNET-QUICEXT-25
+\cite{mucke2025waiting} are available on Zenodo under the CC BY 4.0 license\footnote{CESNET-TLS-Year22:
+\url{https://zenodo.org/records/10608607}; CESNET-QUICEXT-25: \url{https://doi.org/10.5281/zenodo.17249078}.}. The MAWI
+traces are available from the WIDE archive \cite{cho2000mawi}. We collect no new traffic and redistribute none. The
+labels we give CESNET-QUICEXT-25 flows come from the dataset authors' map of server names to applications
+(Sec.~\ref{sec:setting}). The artifact includes the script that applies this map.
+
+\textbf{Code and derived results.} We release the following code at \url{https://anonymous.4open.science/r/medic/}: the code that splits both
+datasets into weeks and labels CESNET-QUICEXT-25; training and inference of mm-CESNET-v2, adapted from its authors'
+implementation \cite{luxemburk2023encrypted} under its BSD-3 license, and of FS-Net \cite{liu2019fsnet}; the analyses of
+Secs.~\ref{sec:finding} and~\ref{sec:why} and of the appendices; the adaptation baselines of Sec.~\ref{sec:adaptation};
+the MEDIC emulation; and one script for each figure and table. We also release the derived results of these scripts, all
+aggregated per application and week: weekly F1, step fits, cause classes, and the scores of every maintenance run. We also release the trained weights of every model we evaluate.
+Together with the public datasets, they reproduce every number in the paper. Our code is released under
+the BSD 3-Clause license.
+
+\textbf{Compute.} Our experiments, including development runs that the paper does not report, used about 13{,}000
+GPU-hours and 7{,}000 CPU-core-hours on a shared university cluster.
+
+\section{Generative AI}
+\label{app:genai}
 We used AI coding assistants and disclose their role and versions. The primary
-tool was Claude Code (Anthropic) running mainly Claude Opus~4.8 and Claude Sonnet~4.6. We also used Google Gemini~2.5~Pro for occasional technical questions and
+tool was Claude Code (Anthropic) running mainly Claude Opus~4.8, Claude Opus~5.5 and Claude Sonnet~4.6. We also used Google Gemini~2.5~Pro for occasional technical questions and
 secondary review. Claude Code assisted in writing and editing the prose and in
 developing the experimental and plotting code as an implementation agent under author direction. Every
 number, table, and figure was computed and rendered by these author-reviewed
@@ -169,189 +186,365 @@ Reported results were re-derived and checked through independent human and AI
 review and reproduced across random seeds, and the authors verified every
 script, number, and figure and take full responsibility for the paper's content.
 
-\bibliographystyle{ACM-Reference-Format}
-\bibliography{refs_downloaded}
+\section{Measurement Changes}
+\label{app:measurement}
 
+This appendix describes three changes in how CESNET-TLS-Year22 was measured, and how we handle each. In week~10 of 2022,
+the dataset's flow exporter was updated \cite{hynek2024cesnet}. For mm-CESNET-v2 \cite{luxemburk2023encrypted} trained on
+week~1, the update affects nearly every application in the same week. We compare the three weeks before the start of week~10
+with the three weeks after it. Of the 175 applications with enough flows, 173 lose F1, and 62\% lose at least 0.10. At any other
+week boundary whose window does not contain week~10, at most 19\% do so. When we split the drop across the event as in
+Sec.~\ref{sec:decompose}, it comes from feature drift, not from label-distribution drift (Fig.~\ref{fig:week10}). We
+therefore train mm-CESNET-v2 on week~16 of CESNET-TLS-Year22, after the update.
 
-\appendix
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{fig_week10.png}
+\caption{Change in macro-$F_1$ relative to the training week: observed, with only the traffic changing, and with only the
+application mix changing. Dotted line: week~10.}
+\label{fig:week10}
+\end{figure}
 
-\section{Detector Operating Points}
-\label{app:detection}
-MEDIC flags an application when its residual (Eq.~\eqref{eq:residual}) exceeds a
-threshold $\tau$, and clears the flag once the residual falls back below it; an
-application the model almost never predicts, whose residual cannot be formed, is
-flagged automatically. We set $\tau$ to favor catching drift over avoiding false
-flags, since a false flag wastes only a few labels while a miss costs accuracy.
-This is low-risk because false flags are benign, a wrongly flagged healthy
-application loses almost no $F_1$ under repair rather than triggering cascading
-errors, and it is label-free: $\tau$ can be set from the labeled reference week
-alone (the last row of Table~\ref{tab:detection}). Table~\ref{tab:detection}
-reports, per threshold, the flagged application-weeks, the recall on degraded
-ones, the false-flag rate on healthy ones, and the final-quarter macro-$F_1$ the
-repairs achieve.
+The authors of CESNET-TLS-Year22 \cite{hynek2024cesnet} described the measurement artifact to us. Until 22 June 2022,
+three peering links exported flows without packet histograms: one link from 18 January, and two links from two later
+points with no recorded date. For these flows, the dataset's curation rebuilt the histograms from the packet sequence and
+dropped the flows whose sequence holds 30 packets. Between 10:38 and 10:52~UTC on 22 June, the links resumed exporting
+histograms. From then on, their long flows are kept, and a short flow is dropped when its histogram counts more than two
+packets beyond its sequence. The switch is visible in the data. For the applications on these links, the share of flows
+with 30 packets jumps that day (Fig.~\ref{fig:june22}), and over all flows it more than doubles within two hours. The
+histogram inputs change too. Among flows shorter than 30 packets, the share whose histogram counts exactly the packets of
+their sequence falls from 0.80 the day before to 0.48 the day after. Earlier changes to the same export show as drops at
+the earlier dotted lines.
 
-Every uncorrected
-score we tried, from prediction entropy to open-set scores and the drift
-detectors Transcend, CADE, and ATC
-\cite{jordaney2017transcend,yang2021cade,garg2022atc}, tracks the degradation
-about as well as our residual. The hard part is
-not mistaking a benign surge in an application's traffic for real drift: those
-scores and the feature-distance detector MFWDD \cite{mfwdd2024} flag the added
-uncertainty, while our residual alone subtracts the application-distribution
-effect and stays quiet. Because the detector decides where the label budget
-goes, a score that confuses volume with drift wastes labels on applications that
-only surged. On the Tor task, choosing which sites to relabel by the best
-open-set score gives a lower final accuracy than choosing them with our residual.
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{fig_june22.png}
+\caption{Daily share of flows with 30 packets in the packet sequence, 2022, for the 62 applications whose share jumps on
+22 June and for all other applications. Dotted lines: 19 January, 11 April, 13 May and 22 June. Shaded: training week.}
+\label{fig:june22}
+\end{figure*}
 
-Because the residual is
-computed over the flows the model \emph{predicts} as an application
-(Sec.~\ref{sec:detection}), a drifting application pushes its flows into the
-predicted bin of a confusable neighbor, and it is that neighbor's residual, not
-the drifting application's own, that crosses the threshold. The recall column
-therefore measures detection at the confusable-neighborhood level, not
-attribution of which application moved. This does not hurt repair: MEDIC labels
-that same predicted bin and refits on its true labels, returning the displaced
-flows to the drifting application and re-tightening the shared boundary.
+We measure each application's exposure to the artifact as the fall in this exact-match share, from the week before the
+artifact to the week after it. Exposure approximates the share of the application's flows that the three links carry. Of
+the 20 applications with a step in weeks 25--26, 15 have an exposure of at least 0.25, and the other five have almost
+none. We remove the steps of these 15 applications from the CESNET-TLS-Year22 results. The anatomy does not depend on
+exposure. Applications that the artifact barely reaches lose their F1 in a step about as often as the rest
+(Table~\ref{tab:robustness}), and the most exposed ones do so no less often. CESNET-QUICEXT-25 shows no such break: the
+shares of protocol versions, the rate of new client fingerprints and the bytes per packet stay stable all year.
 
+\textbf{An undocumented collection change.} We scanned every week, without labels, for changes in fields that depend on
+the capture rather than on the applications. The scan recovers every documented measurement change of CESNET-TLS-Year22
+and finds one more, around a two-day monitoring outage in December 2022. Several links stop delivering flows for a week.
+From the outage on, IPv6 flows and most flows to one large content network no longer appear. Seven applications have a
+step in that week, far more than chance.\footnote{7 applications against 1.5 expected ($p = 0.0006$).} For six of them,
+the data show how the collection change lowers their F1: they lose most of their own flows or their IPv6 flows, the model
+assigns to them flows of another application whose histograms are now exported differently, or they dip only while their
+link is down. The seventh loses recall on flows whose servers and clients did not change. We remove these six steps from
+the CESNET-TLS-Year22 results, as we remove the steps of the 22 June artifact, and keep the seventh
+(Table~\ref{tab:robustness} gives the anatomy with and without them). No other week with a step, in either dataset,
+coincides with a collection change.
 
-\begin{table}[t]
-\caption{\textbf{Detection operating points} on CESNET-TLS-Year22}
-\label{tab:detection}
+\section{Robustness of the Anatomy}
+\label{app:robustness}
+
+This appendix repeats the anatomy of Sec.~\ref{sec:finding} with other models, training weeks, subsets of the data and
+cutoffs, using the same step rule and controls (Table~\ref{tab:robustness}). FS-Net \cite{liu2019fsnet} is trained on
+week~16 of CESNET-TLS-Year22, like mm-CESNET-v2 \cite{luxemburk2023encrypted}. We also train mm-CESNET-v2 on week~1 and
+score it on weeks 2--52, leaving out the applications whose step falls at the week-10 update. On CESNET-QUICEXT-25, the
+first model trained on 2024-W41 is a shorter run; the final mm-CESNET-v2 continues its training. The 2024-W33 model is
+trained eight weeks earlier. The last column varies the cutoff above which an application counts as degraded. In every
+row, most degraded applications lose their F1 in a step, far more than when their weeks are shuffled.
+
+\begin{table*}[t]
+\caption{Degraded applications and the share with a step, per dataset, model and training week. Brackets: 95\%
+cluster-bootstrap confidence intervals. Shuffled: step share with each application's weeks shuffled. Last column: step share for degradation cutoffs
+from 0.10 to 0.25.}
+\label{tab:robustness}
 \centering\footnotesize\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lrccc@{}}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrllll@{}}
 \toprule
-$\tau$ & Flags & Recall & False-flag & FQ macro-$F_1$ \\
+Dataset & Model, training week & Degraded & Step & Step share & Lost F1 in steps & Shuffled & Cutoffs 0.10--0.25 \\
 \midrule
-0.05 & 4{,}235 & 0.87 & 0.43 & 0.755 \\
-0.10 & 3{,}556 & 0.85 & 0.24 & 0.774 \\
-0.15 & 3{,}079 & 0.83 & 0.15 & 0.766 \\
-\textbf{0.22} & 2{,}522 & 0.79 & 0.07 & 0.757 \\
+CESNET-TLS-Year22 & mm-CESNET-v2, week 16 & 137 & 83 & 61\% [45, 72] & 70\% [56, 80] & 9\% & 55--69\% \\
+CESNET-TLS-Year22, without measurement-artifact steps & mm-CESNET-v2, week 16 & 116 & 62 & 53\% [38, 66] & 64\% [49, 75] & 9\% & 48--62\% \\
+CESNET-TLS-Year22, without 22 June steps & mm-CESNET-v2, week 16 & 122 & 68 & 56\% [39, 67] & 66\% [50, 77] & 9\% & 50--64\% \\
+CESNET-TLS-Year22, exposure below 0.10 & mm-CESNET-v2, week 16 & 53 & -- & 57\% & 67\% & -- & -- \\
+CESNET-TLS-Year22, without 22 June steps, fixed clients & mm-CESNET-v2, week 16 & 117 & 60 & 51\% & 62\% & 8--9\% & -- \\
+CESNET-TLS-Year22 & FS-Net, week 16 & 146 & 88 & 60\% [45, 71] & 68\% [53, 78] & 10\% & -- \\
+CESNET-TLS-Year22, without week-10 steps & mm-CESNET-v2, week 1 & 94 & 56 & 60\% [46, 71] & 66\% [52, 77] & 9\% & -- \\
 \midrule
-0.018 (label-free) & 4{,}774 & -- & -- & 0.774 \\
+CESNET-QUICEXT-25 & mm-CESNET-v2, 2024-W41 & 33 & 28 & 85\% [47, 96] & 85\% [48, 97] & 11\% & 81--88\% \\
+CESNET-QUICEXT-25 & mm-CESNET-v2, 2024-W41, first run & 23 & 19 & 83\% [25, 97] & 79\% [20, 97] & 11\% & 77--84\% \\
+CESNET-QUICEXT-25 & mm-CESNET-v2, 2024-W33 & 43 & 32 & 74\% [39, 89] & 82\% [49, 93] & 7\% & -- \\
 \bottomrule
-\end{tabular}
-\\[2pt]
-\footnotesize{Flags counts flagged application-weeks over the year; recall is
-over those whose $F_1$ fell by more than 0.15, the false-flag rate over healthy
-ones, and the last column the final-quarter macro-$F_1$ the flags produce at
-$K{=}5$ with the BBSE prior (Sec.~\ref{sec:res_maint}). The bold $\tau{=}0.22$
-row is the operating point of Fig.~\ref{fig:maint} and the MEDIC - degraded apps
-row of Table~\ref{tab:maint}.}
+\end{tabular}}
+\end{table*}
+
+\textbf{Fixed clients.} The steps are not a change in which clients use the network. For each degraded application, the
+step fit places the change in one week. We keep only the client addresses seen both in the three weeks before that week
+and in the three weeks after it, and fit the step rule again on their flows. We call these clients the panel. The same
+applications have a step, nearly all in the same week, and each loses about as much F1 as on all flows
+(Table~\ref{tab:robustness}). The step share falls, but only as much as it does on all flows subsampled to the panel's
+size.\footnote{Step share: 51\% on the panel, 55\% on all flows of the same applications, and 54\% on all flows
+subsampled to the panel's size. Of the 55 applications with a step on both, 53 have it within one week. The
+per-application drop on the panel correlates with the drop on all flows ($r = 0.96$). The busiest 1\% of client
+addresses, likely shared, carry 73\% of the flows; without them the step share is 44\%, against 48\% at matched size.}
+
+\textbf{Steps against a gradual decline.} The step rule rarely mistakes a gradual decline for a step. To test this, we
+replace each degraded application's weekly F1 by its fitted ramp, a gradual decline, plus noise drawn from its own
+residuals, and apply the same rule. Under every noise model we tried, even those that keep part of a step's shape in the
+noise, the rule finds far fewer steps than in the data. Weighting each week by the sampling noise of its F1 changes the
+step share and the share of lost F1 in steps by a few points.\footnote{False-step rate under realistic noise: 6--10\% on
+CESNET-TLS-Year22 without the 22 June steps and 6--8\% on CESNET-QUICEXT-25, at most 23\% and 32\% under the most
+conservative noise, against 56\% and 85\% observed ($p = 0.002$, the smallest value 500 runs can give). With weights
+from the binomial variance of each week's F1, the step share moves from 56\% to 53\% and from 85\% to 88\%, and the share
+of lost F1 in steps from 66\% to 64\% and from 85\% to 87\%.}
+
+\textbf{Steps do not revert.} Once an application has a step, its F1 rarely comes back. By the end of the data, no
+application with a step is back at its level before the step. Only three applications on CESNET-TLS-Year22, and none on
+CESNET-QUICEXT-25, have regained half of what they lost.\footnote{Back at its level: within 0.05 F1 of the fitted level
+before the step, over the last four weeks. Half regained: 3 of 68 on CESNET-TLS-Year22 without the 22 June
+steps (``sumava-camdata'', ``obalky-knih'', ``unpkg''), 0 of 28 on CESNET-QUICEXT-25; ``docker-registry'' regains 7\% of its step.}
+
+\section{Case Studies}
+\label{app:cases}
+
+This appendix details the further cases of Sec.~\ref{sec:why}. Each case compares the three weeks before an application's
+step with the three weeks after it. We use the static model's predictions on a 10\% sample of the CESNET-TLS-Year22 test
+split. Between the two windows we compare the flows' server network, server name and client TLS fingerprint; the model's
+inputs; the flows of client addresses seen in both windows; and the applications to which the lost flows are assigned.
+We then assign the cause with the rules of Sec.~\ref{sec:why}. A second, independent implementation re-derived the
+claims from the raw data. Table~\ref{tab:cases} lists the cases. The release notes we checked for Chrome and Opera
+mention no related change, and no external source confirms the cause of any case.
+
+\begin{table}[t]
+\caption{Case studies on CESNET-TLS-Year22: step week, weekly F1 before and after, and cause.}
+\label{tab:cases}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Application & Step week & F1 & Cause \\
+\midrule
+``chrome-remotedesktop'' & 33 & 0.94 $\rightarrow$ 0.56 & same clients and servers \\
+``adobe-updater'' & 35 & 0.94 $\rightarrow$ 0.31 & same clients and servers \\
+``xiaomi-tracking'' & 26 & 0.99 $\rightarrow$ 0.01 & server move \\
+``nvidiagfe-services'' & 23--27 (dip) & 0.98 $\rightarrow$ 0.65--0.78 & collateral \\
+``eset-edtd'' & 26 & 0.74 $\rightarrow$ 0.12 & measurement artifact \\
+``opera-weather'' & 25 & 0.88 $\rightarrow$ 0.06 & request change (too few weeks) \\
+\bottomrule
+\end{tabular}}
 \end{table}
 
-\section{The Estimator Choice}
-\label{app:estimators}
-Both MEDIC stages require an estimate of the current application distribution
-$\hat\pi_t$, and we use BBSE \cite{lipton2018bbse} throughout. The choice of
-estimator is second-order for both stages: swapping among standard label-shift
-estimators (BBSE, RLLS \cite{azizzadenesheli2019rlls}, and a
-temperature-calibrated variant) changes detection AUROC (Eq.~\eqref{eq:residual})
-by at most about $0.01$, and changes the repair correction of
-Sec.~\ref{sec:repair} by under $0.01$ in final-quarter macro-$F_1$. The one
-exception is expectation-maximization \cite{saerens2002sld}, which collapses
-detection. We adopt BBSE because it is simple and marginally better here, and
-keeps both stages on the same estimator. Under extreme harmless spikes in one
-application's share ($100$--$1000\times$), BBSE's detection degrades least, so
-BBSE is preferable when such changes in the application distribution are expected.
+\textbf{``chrome-remotedesktop''.} One server network (AS15169) and one server name carry all flows before and after the
+step, and no new client fingerprint appears. Yet the recall of flows from client addresses seen in both windows falls
+from 0.96 to 0.26. The change is confined to one handshake pattern. In the dominant client fingerprint, the median sizes
+of the first three packets grow from 611, 212 and 64~B to 747, 342 and 74~B, and recall collapses. A fingerprint whose
+first server packets are about 1,430~B keeps both its sizes and its recall. After the step, the model assigns most flows
+to ``google-www''.
 
-% removed (not important): per-application-recall bakeoff appendix, re-enable if needed
-\iffalse
-\section{Why Per-Application Recall Misleads}
-\label{app:bakeoff}
-We compared the final-layer refit of Sec.~\ref{sec:repair} against simpler
-repair rules for the flagged applications: classifying by each application's
-recomputed mean embedding (nearest mean), a normalized variant of it
-(SimpleShot), a multi-prototype variant, and a Mahalanobis-distance rule that
-also models each application's spread. Scoring a repair by the repaired
-application's own recall is misleading, because a repair can raise that recall
-by taking predictions from the applications it is most confused with, whose
-recall then falls.
+\textbf{``adobe-updater''.} On 24 August 2022, around 19:00~UTC, the last packet of the server's first flight, the
+packets the server sends before the client replies, grows by exactly 82~B. This happens in every handshake pattern and on
+both of its server networks. Before the change, flows with the old size keep their recall; after it, flows with the new
+size lose most of it.\footnote{Recall 0.98 for flows with the old size and 0.29 for flows with the new size.} The server
+name, the main server network (AS16625) and the clients stay the same: the recall of flows from client addresses seen in
+both windows falls from 0.85 to 0.23. The flows also end differently. The share of flows that end by idle timeout rises
+from 0.19 to 0.64, and the median duration falls from 20.1 to 7.1~s. The same inputs do not move in never-degraded
+applications on other server networks, while ``microsoft-weather'', also on AS16625, has a step in the same week.
 
-SimpleShot shows this plainly: it gains $+0.13$ recall on
-the repaired application alone, yet across all applications the gain falls
-back to the nearest-mean baseline. We therefore report every repair under
-joint evaluation, where predictions taken from other applications count
-against the repair. Figure~\ref{fig:bakeoff} scores each rule both ways: the
-prototype rules top per-application recall but fall to or below the static
-model once every application is counted, and the refit is the only rule high
-on both. With flags and labels matched, no alternative competes, and each
-trails even the refit run without its distribution correction (0.725).
+\textbf{``xiaomi-tracking''.} Its daily recall falls to zero over 27 and 28 June 2022. This is after the measurement
+artifact, and the application is not exposed to it. Its server network changes. AS8069 carries all its flows through
+week~25 and none after week~26, and AS20940 carries at least 97\% from week~27. Recall follows the network. After the
+step, the 17 flows still on AS8069 keep recall 1.00, and the 440 flows on AS20940 have recall 0.00. The flows of the 97
+client addresses seen in both windows fall from recall 0.99 to 0.00. A new client fingerprint appears, but the earlier
+fingerprints also fail on the new network. ``xiaomi-accounts'', which used the same network before, keeps its F1.
 
-\begin{figure}[t]\centering
-\includegraphics[width=0.92\linewidth]{fig_repair_head_bakeoff.png}
-\caption{\textbf{Per-application recall hides errors pushed onto other applications.} Repair rules for
-the flagged applications, scored two ways: per-application repaired recall
-(light) and joint macro-$F_1$ over all 180 applications (dark). SimpleShot
-and the multi-prototype rule top the recall but collapse on the joint
-metric, SimpleShot below the static model; the final-layer refit with
-distribution correction (ours) is the only rule high on both. This comparison
-fixes a larger budget, $K{=}10$ labeled flows per flagged application, so that
-every repair rule---including the prototype and covariance rules that need
-several shots to be estimable---gets a fair number of shots; the deployed
-operating point elsewhere is $K{=}5$.}
-\label{fig:bakeoff}
-\end{figure}
-\fi
+\textbf{``nvidiagfe-services''.} Its F1 dips in weeks 23--27 and returns in week~29 without retraining, so our rule does
+not count it as a step. Its recall stays near 1.00 every week, but its precision falls by half. The flows wrongly
+assigned to it rise from a handful a week to hundreds, nearly all of them ``outlook'' flows. Its own flows do not change:
+one server name and one server network (AS15133) carry all of them.
 
-\section{Flow Feature Definitions}
-\label{app:features}
-A jump is also low-dimensional: at an application's drift point only a small,
-application-specific subset of the raw flow features moves sharply
-(Fig.~\ref{fig:fingerprint}). Table~\ref{tab:features} defines the 25 flow
-features shown there. Each is computed per flow and then averaged per
-application per week; ``PPI'' denotes the per-packet-information sequence (the
-sizes, inter-arrival times, and directions of a flow's first packets), and the
-remaining features are whole-flow aggregates from the dataset's flow
-schema~\cite{hynek2024cesnet}.
+\textbf{Not counted.} The recall of ``eset-edtd'' falls in the hour on 22 June when its links resumed exporting
+histograms. Its first packets and flow totals do not change. What changes is the server's packet-size histogram, and it
+changes the same way in ``microsoft-diagnostic'', a never-degraded application on the same server network. The exposure
+of ``eset-edtd'' to the artifact is 1.00. When we give the static model histograms rebuilt from the packet sequence, as
+before the switch, it recovers its earlier recall,\footnote{Recall after the switch 0.09 with the exported histograms and
+0.77 with rebuilt ones, against 0.78 before the switch.} so we count this step as the measurement artifact.
+``opera-weather'' changes one day earlier, on 21 June, under the old measurement. Most of its flows switch to a new
+request pattern, and its recall falls to zero. Rebuilt histograms do not restore it. This is a change of the application
+itself, but it has too few weeks with enough flows for the step fit, so it does not enter our counts.
+
+\section{Adaptation on Applications That Never Changed}
+\label{app:neverchanged}
+
+This appendix measures how the unsupervised adaptation methods of Sec.~\ref{sec:adaptation}
+\cite{li2018adabn,wang2021tent,wang2022cotta,chen2025drift,xu2019droidevolver,kan2021investigating,wang2026unialign,deng2026proteus,ganin2016dann}
+change the F1 of applications that never changed. An application never changed if it is tracked over the year and loses
+at most 0.15 (37 applications on CESNET-TLS-Year22, 17 on CESNET-QUICEXT-25). For each method, we subtract the static
+model's F1 from the method's F1 on the same flows, per application and week, and average this difference over the last 12
+weeks. The 95\% confidence intervals come from a bootstrap over applications (Fig.~\ref{fig:neverchanged},
+Table~\ref{tab:neverchanged}). On CESNET-TLS-Year22, every method lowers the F1 of these applications, and at most 0.9\%
+of their weeks gain more than 0.05. There, UniAlign and DANN start from scratch rather than from the static model, and
+Proteus has no matched control (Sec.~\ref{sec:adaptation}). On CESNET-QUICEXT-25, every method has a matched control; for
+AdaBN, TENT and CoTTA, the control is the static model itself. DroidEvolver++ and Proteus lose far more than their
+controls. Self-training and UniAlign lose nothing, like their controls. DANN loses about as much as its two controls, one
+without the adversarial loss and one without target data.
 
 \begin{figure}[t]\centering
-\includegraphics[width=\linewidth]{fig_feature_fingerprint.png}
-\caption{\textbf{Per-application feature change at each jump.} Rows are
-applications, sorted by jump week. Columns are 25 raw flow features
-(Table~\ref{tab:features}). Each cell is the standardized change
-of that feature at the application's jump, measured in pre-jump standard
-deviations.}
-\label{fig:fingerprint}
+\includegraphics[width=\columnwidth]{fig_adaptation.png}
+\caption{Change in F1 of applications that never changed, per method, on CESNET-TLS-Year22 (circles) and
+CESNET-QUICEXT-25 (triangles), with 95\% confidence intervals. The CESNET-TLS-Year22 DroidEvolver++ point, $-0.69$, lies
+left of the axis.}
+\label{fig:neverchanged}
 \end{figure}
 
 \begin{table}[t]
-\centering
-\caption{The 25 flow features, in the column order of Fig.~\ref{fig:fingerprint}.}
-\label{tab:features}
-\footnotesize
-\begin{tabular}{@{}p{0.32\columnwidth}p{0.62\columnwidth}@{}}
+\caption{Change in F1 of applications that never changed, per method, with 95\% confidence intervals where shown. Last
+column: the same change for each method's matched control on CESNET-QUICEXT-25.}
+\label{tab:neverchanged}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lllr@{}}
 \toprule
-Feature & Definition \\
+Method & CESNET-TLS-Year22 & CESNET-QUICEXT-25 & Matched control \\
 \midrule
-\multicolumn{2}{@{}l}{\textit{Packet size}}\\
-mean, max, std pkt size & Mean, max, and std of the PPI packet sizes (bytes) \\
-total bytes & Sum of the PPI packet sizes \\
-bytes/packet & Forward bytes per packet \\
-\addlinespace
-\multicolumn{2}{@{}l}{\textit{Timing}}\\
-mean, max, std IAT & Mean, max, and std of PPI inter-arrival times \\
-DURATION & Total flow duration (s) \\
-PPI\_DURATION & Time span of the PPI window (s) \\
-\addlinespace
-\multicolumn{2}{@{}l}{\textit{Direction}}\\
-mean direction & Mean per-packet direction ($+1$ up, $-1$ down) \\
-\# dir changes & Number of direction flips in the PPI sequence \\
-PPI\_ROUNDTRIPS & Client--server round trips in the PPI window \\
-\addlinespace
-\multicolumn{2}{@{}l}{\textit{Volume and asymmetry}}\\
-BYTES, BYTES\_REV & Total forward / reverse bytes \\
-PACKETS, PACKETS\_REV & Total forward / reverse packet counts \\
-PPI\_LEN & Number of packets in the PPI window \\
-rev byte ratio & Reverse bytes over forward bytes ($+1$) \\
-rev pkt ratio & Reverse packets over forward packets ($+1$) \\
-\addlinespace
-\multicolumn{2}{@{}l}{\textit{TCP flags}}\\
-frac PSH, RST, FIN, SYN & Fraction of flows with each TCP flag set \\
-\addlinespace
-\multicolumn{2}{@{}l}{\textit{Termination}}\\
-frac idle-end & Fraction of flows ending by idle-timeout \\
+AdaBN & $-0.020$ [$-0.028$, $-0.014$] & $-0.023$ [$-0.046$, $-0.004$] & static \\
+TENT & $-0.025$ & $-0.170$ [$-0.302$, $-0.064$] & static \\
+CoTTA & $-0.110$ & $-0.197$ [$-0.300$, $-0.111$] & static \\
+Self-training & $-0.026$ & $-0.002$ [$-0.009$, $+0.005$] & $-0.002$ \\
+UniAlign & $-0.052$ & $0.000$ [$-0.005$, $+0.006$] & $-0.001$ \\
+DroidEvolver++ & $-0.688$ & $-0.259$ [$-0.413$, $-0.120$] & $-0.012$ \\
+Proteus & $-0.176$ [$-0.235$, $-0.123$] & $-0.281$ [$-0.413$, $-0.162$] & $-0.078$ \\
+DANN & $-0.013$ [$-0.023$, $-0.005$] & $-0.040$ [$-0.079$, $-0.008$] & $-0.033$, $-0.042$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
+
+Three further methods also do not avoid this loss (Sec.~\ref{sec:adaptation}). On the applications that never changed,
+over the last 12 weeks, LAME, which corrects only the model's outputs, changes F1 by $-0.020$ on CESNET-QUICEXT-25 and by
+$-0.004$ on CESNET-TLS-Year22. SAR, a robust test-time adaptation, changes it by $-0.051$ and $-0.021$. All four changes
+have 95\% confidence intervals below zero. We ran SHOT, a source-free adaptation, on CESNET-QUICEXT-25 only. It reaches a
+macro-F1 of 0.230, against 0.630 for its control (the same training on labeled training-week flows) and 0.655 for the static
+model. None of the three methods scores above the static model. All three use their published hyperparameters. SAR
+adapts every normalization layer. On CESNET-TLS-Year22 we ran LAME and SAR on the last 12 weeks only.
+
+\section{Detecting Changed Applications}
+\label{app:detector}
+
+This appendix details the label-free signals of Sec.~\ref{sec:detector}. Each week we give every application two scores,
+both against the two previous weeks: the change of its predicted share, and the drop of the model's mean confidence on
+the flows assigned to it. We compare the resulting flags with the steps of Sec.~\ref{sec:finding}; labels serve only this
+comparison. On both datasets, the flags fall on applications with a recent step several times more often than random
+flags do. At every threshold, they also catch more steps in their own week than chance (Fig.~\ref{fig:detector}, left).
+The confidence drop is the more precise of the two scores. The first flag typically comes in the week of the step.
+Before a step, the share change flags the application about as often as chance.
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{fig_detector.png}
+\caption{Left: share of steps flagged in their own week, against the share of applications flagged per week, for two
+scores: the drop in confidence and the change of predicted share. Dotted: random flags. Middle and right: macro-F1 over
+the last 12 weeks against the number of recording weeks, with the last layer retrained on five flows per application in
+each recording week. Recording weeks are chosen at fixed intervals, at random, as the weeks with the largest confidence
+drop or with the most steps (starred: chosen with the whole year in view), or by the trigger. Dash-dotted: recording
+every week. Dashed: no update.}
+\label{fig:detector}
+\end{figure*}
+
+\textbf{When to record.} The confidence drop, computed over all flows, also marks the weeks in which many applications
+change. On CESNET-QUICEXT-25, the week with the largest drop is the week in which most steps fall (Sec.~\ref{sec:finding}).
+A lab can therefore record only when the drop exceeds the largest drop seen in the weeks before deployment. This
+threshold needs no labels. We compare such recording schedules, with the last layer retrained on five flows per
+application in each recording week. On CESNET-QUICEXT-25 the rule fires in four of the 30 weeks. Together with the first
+week, the lab records five times. This comes close to recording every week, with about a sixth of the labels. At the same
+number of recording weeks, it scores above fixed intervals and above every random choice of weeks
+(Fig.~\ref{fig:detector}, right). On CESNET-TLS-Year22 the rule never fires, because the largest drop before deployment
+exceeds every later one. There, no choice of recording weeks we tested beats fixed intervals at equal labels, even a
+choice made with the steps of the whole year in view (Fig.~\ref{fig:detector}, middle).
+
+\textbf{Which applications to record.} The flags do not tell the lab which applications to record. We move half of the
+weekly budget to the applications that the share change flags, or to those with a step known only in hindsight. At no
+budget does this beat the equal split by more than noise, whether we retrain the last layer or fine-tune the whole
+network (Table~\ref{tab:medic}). The moved labels are taken from applications that did not change. Moving the whole
+budget to the applications with a step lowers macro-F1. We also tested a detector of degraded applications based on
+prediction entropy. It flags most applications every week, its flags fall on recent steps barely more often than chance,
+and it loses to recording every application at every budget.
+
+\section{Estimating the Application Mix}
+\label{app:classmix}
+
+This appendix compares four ways to correct for the application mix when only the last layer of mm-CESNET-v2 is
+retrained (Fig.~\ref{fig:prior}): no correction, the training week's mix, each week's mix estimated with BBSE
+\cite{lipton2018bbse}, and each week's true mix. BBSE runs on held-out flows on which the model is neither trained nor
+scored. We use its solution directly, with a floor of $10^{-3}$. We do not clip it at zero, since that would drop
+applications from every prediction. On both datasets and at every budget, any correction scores above none, and the
+training week's mix comes close to the true mix. BBSE estimates each week's mix more closely than the training week's mix
+does (on CESNET-TLS-Year22 at about 900 labels a week, an L1 distance to the true mix of 0.12--0.17 against 0.38--0.62).
+Yet its macro-$F_1$ stays below that of the training week's mix in every setting.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\columnwidth]{fig_prior.png}
+\caption{Macro-$F_1$ over the last 12 weeks, per dataset and number of labels per week, for four application-mix
+corrections: none, the mix estimated with BBSE, the training week's mix, and the true mix.}
+\label{fig:prior}
+\end{figure}
+
+\section{Cost of the Emulated Lab}
+\label{app:labcost}
+
+This appendix translates each weekly label budget of Sec.~\ref{sec:results} into the recording it implies
+(Table~\ref{tab:labcost}). We replay the recording draws of those runs and describe every session: how many clients it
+spans, and whether it stays within one client and one day. To estimate device time, we divide a session's flows by the
+application's rate of flows per minute of use. We measure this rate on all flows of three weeks of CESNET-TLS-Year22. The
+rate counts use in five-minute bins, so it overstates the time; we therefore also give the time at one flow per minute.
+CESNET-QUICEXT-25 has no client addresses, so its clients are TLS-extension fingerprints, and its device time assumes the
+same rate. At five flows per application, in most sessions one client uses the application on one day and reaches one
+server network. Each such session takes about a quarter of an hour of use, and all applications together take under two
+device-days a week. The largest budgets run out of sessions with a single client. The emulation then widens each session
+to every client that reached the same server network during the week (Sec.~\ref{sec:realism}).
+
+\begin{table}[t]
+\caption{What each weekly label budget asks of a lab. Columns: labels per week; their share of the flows the lab can
+draw from that week; the share of sessions with one client on one day; the median number of clients in a session;
+device-hours per week at one flow per minute and at the measured rate; and the size of the bank of labeled flows at the
+last scored week.}
+\label{tab:labcost}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Flows $\times$ sessions & Labels/wk & Pool & One client, one day & Clients & Device-h/wk & Bank \\
+\midrule
+\multicolumn{7}{@{}l}{CESNET-TLS-Year22} \\
+5 $\times$ 1 & 890 & 0.3\% & 74\% & 1 & 15--39 & 58k \\
+25 $\times$ 1 & 4.4k & 1.9\% & 30\% & 1 & 73--189 & 180k \\
+100 $\times$ 1 & 17k & 6.8\% & 6\% & 65 & 276--717 & 613k \\
+1000 $\times$ 1 & 94k & 36\% & 0.8\% & 205 & 1.6k--3.9k & 3.4M \\
+1000 $\times$ 4 & 196k & 71\% & 0.9\% & 317 & 3.3k--7.6k & 7.1M \\
+\midrule
+\multicolumn{7}{@{}l}{CESNET-QUICEXT-25} \\
+5 $\times$ 1 & 246 & 0.3\% & 73\% & 1 & 4--11 & 15k \\
+100 $\times$ 1 & 3.8k & 5.2\% & 23\% & 3 & 64--177 & 119k \\
+all $\times$ 1 & 77k & 96\% & 0.4\% & 43 & 1.3k--3.6k & 2.3M \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Labels from Server Addresses}
+\label{app:weaklabels}
+
+This appendix gives the numbers behind the labels from server addresses in Sec.~\ref{sec:ablations}. On
+CESNET-TLS-Year22, over the last 12 weeks, the map of exact server addresses labels 59\% of the flows with precision
+0.98. These labels cover 147 of 180 applications (172 in the first week). They go missing at 19\% of the steps, against
+8\% in other weeks. Retraining on them closes 63\% of the gap, against 88\% for MEDIC. Labels from /24 address prefixes
+close 12--25\%.
+
+\section{Retraining Details}
+\label{app:retraining}
+
+This appendix states where our retraining comparisons and runs are incomplete. The application-mix comparison is
+complete only when the last layer alone is retrained. For the fine-tuned networks and those trained from scratch, we
+compared the training week's mix only with a BBSE \cite{lipton2018bbse} estimate clipped at zero, on a single seed. For
+the configuration of Sec.~\ref{sec:results}, we did not compare them at all. On CESNET-QUICEXT-25, training from scratch
+used a lower learning rate than on CESNET-TLS-Year22. With every flow the lab can draw from labeled, each weekly run there
+became numerically unstable one or two epochs after the checkpoint we report.
 
 \end{document}

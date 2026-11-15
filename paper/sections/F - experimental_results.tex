@@ -5,10 +5,7 @@ We evaluate eight unsupervised adaptation methods on CESNET-TLS-Year22 and CESNE
 On both datasets, the test-time methods TENT and CoTTA fall below the static model.
 AdaBN, which makes no learning update, stays close to it, and DANN barely moves,
 tracking the static model week by week\footnote{DANN's one clear gain comes from a single
-evaluation whose window crosses the week-10 measurement event, where every
-application's features drifted at once; that globally-drifted regime is the one
-case global alignment helps, and it is analyzed in
-Appendix~\ref{app:week10}}. Self-training \cite{chen2025drift} does worse. It trains on pseudo-labels only for the flows the model is already confident about, but a drifted application is where the model can be least confident, so those flows may never get pseudo-labeled.
+evaluation whose window crosses the week-10 measurement event, where every application's features drifted at once; that globally-drifted regime is the one case global alignment helps, and the event is described in Appendix~\ref{app:measurement}}. Self-training \cite{chen2025drift} does worse. It trains on pseudo-labels only for the flows the model is already confident about, but a drifted application is where the model can be least confident, so those flows may never get pseudo-labeled.
 Its matched control, the same fine-tuning on labeled flows of the training week, stays level with the static model on both datasets, so the loss comes from the adaptation.
 DroidEvolver++ \cite{xu2019droidevolver,kan2021investigating} does worse still: its self-labeled updates reinforce the errors on drifted applications, and its online-model pool degrades from the first week\footnote{With self-updating disabled, the same pool stays far above the updated pool on both datasets, though below the static model, so the damage comes from the self-labeled updates.}. Robustness acquired at training time, as UniAlign \cite{wang2026unialign} acquires it, does not help here: it may cover only the variation the training week already contains, so a jump that happens afterward can fall outside it. On CESNET-TLS-Year22, UniAlign trains from scratch rather than from the static model and falls below it, and its control, the same recipe without the alignment loss, shows that both the recipe and the alignment lower it. On CESNET-QUICEXT-25, it starts from the static model and stays level with both the static model and its control. Continuous unsupervised fine-tuning, as in Proteus \cite{deng2026proteus}, falls below the static model on both datasets. On CESNET-TLS-Year22, it also trains on labeled flows of the training week every week, and we did not run its control without adaptation; on CESNET-QUICEXT-25, it falls below that control as well. On CESNET-QUICEXT-25, where every method meets this rule, neither a method nor its control beats the static model, and every method falls with the static model in the week the Google services jump (Sec.~\ref{sec:feb17}).
 
@@ -21,184 +18,80 @@ Output-only correction (LAME) and robust test-time adaptation (SAR), both design
 \label{fig:maint}
 \end{figure*}
 
-\subsection{When Global Adaptation Helps}
-\label{app:week10}
-The dataset also contains one genuinely global shift, a single change that hits
-every application at once rather than the discrete per-application jumps that are
-the focus of this work. It is the one regime in which global adaptation should
-help, and we use it to test that prediction. In week~10 the network's
-traffic exporter was upgraded, and the new version stopped recording
-retransmitted packets \cite{hynek2024cesnet}. The model reads each flow as the
-sequence of its packet sizes and directions. Dropping the retransmitted
-packets removes packets from that sequence, so the same flow produces a
-different packet sequence before and after the upgrade. Because the change is in
-the measurement pipeline, every application is affected in the same week by a
-single shared shift in the features the model depends on; the per-application
-jumps of Sec.~\ref{sec:anatomy} are by contrast asynchronous. An independent drift detector flags
-the same week \cite{mfwdd2024}, and the feature-vs-application-distribution
-decomposition of Sec.~\ref{sec:decompose}, run across the event, attributes the
-drop almost entirely to feature drift while the application distribution barely
-moves (Fig.~\ref{fig:maint_w1}).
+\input{sections/D - MEDIC}
 
-This is the regime global adaptation was designed for, and it behaves
-accordingly. For this experiment only, we train on week 1 so the window spans the week-10 event. DANN (week-1 source) aligns the
-shared post-upgrade features back toward the source and recovers well above
-the static model for the rest of the year (Fig.~\ref{fig:maint_w1}), instead of the near-zero effect
-it has on the per-application drift of the main regime
-(Sec.~\ref{sec:adaptation}). This is consistent with global feature
-alignment working better when the feature drift is global and shared than when
-it is discrete and per-application. MEDIC is largely free of this qualification: a global
-change registers as every application drifting simultaneously, which the MEDIC - degraded apps
-detector flags broadly, and both MEDIC members recover the classifier toward
-weekly retraining, just as they do in the main regime (Fig.~\ref{fig:maint_w1}).
+\subsection{Accuracy Recovered per Budget}
+\label{sec:results}
+In deployment, MEDIC records applications in a lab. To evaluate it over a year of real traffic, we emulate the lab with the datasets' own labeled flows: each week we draw short recording sessions of every application from the flows of earlier weeks, and we never score a recorded flow.\footnote{An emulated session holds the flows of one application from one client to one destination network (autonomous system) on one day. A client is a source address on CESNET-TLS-Year22 and a TLS-extension fingerprint on CESNET-QUICEXT-25, which carries no client addresses. A session with too few flows is widened first to the whole week, then to any client.} We report the macro-F1 of mm-CESNET-v2 \cite{luxemburk2023encrypted} as in Sec.~\ref{sec:setting}, averaged over three seeds. On CESNET-TLS-Year22 we report the share of the gap between the static model and weekly retraining with every flow labeled that MEDIC closes. On CESNET-QUICEXT-25, MEDIC's largest budgets score above weekly retraining, so we report macro-F1 against the static model.
 
-\begin{figure}[t]\centering
-\includegraphics[width=\linewidth]{fig_appendixE_week10.png}
-\caption{\textbf{The week-10 exporter change, week-1 reference model.} Both
-panels share a week axis; the dotted line marks week~10. \emph{Top:} macro-$F_1$
-as the real, feature-only, application-distribution-only, and reference-week
-curves; the real and feature-only curves fall at week~10 while the other two stay
-near $0.90$. \emph{Bottom:} macro-$F_1$ for the static model, CoTTA, DANN, both
-MEDIC variants, and the weekly-retrain oracle, all dropping at week~10.}
-\label{fig:maint_w1}
-\end{figure}
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{fig_repair.png}
+\caption{Macro-F1 over the last 12 weeks against the number of lab labels per week (log scale), for three ways to
+retrain: only the last layer, fine-tuning, and training from scratch. Dashed line: no update. Dotted line: unsupervised
+DANN \cite{ganin2016dann}. Solid line: weekly retraining with every flow labeled (left), and fine-tuning on every flow
+the lab can draw from, all labeled (right).}
+\label{fig:repair}
+\end{figure*}
+
+A small recording budget already repairs much of the degradation, and a larger budget repairs more (Fig.~\ref{fig:repair}). We measure repair as the share of the gap between the static model and weekly retraining with every flow labeled that MEDIC closes. On CESNET-TLS-Year22, fine-tuning on five flows per application a week, one short session each, closes about half of this gap. This is far more than the best unsupervised method, and it holds also on clients the lab never recorded. Training from scratch on most of each application's weekly flows in our sample closes up to 88\%. This is an upper bound on what lab labels can recover (Sec.~\ref{sec:realism}). On CESNET-QUICEXT-25, DANN \cite{ganin2016dann} stays below the static model, while a few dozen flows per application lift macro-F1 above both. There, fine-tuning beats training from scratch even when every flow the lab can draw from is labeled.
+
+\subsection{Detecting Changed Applications Without Labels}
+\label{sec:detector}
+A jump can show in the static model's outputs, which need no labels. Each week we give every application two scores: how much its predicted share changed, and how much the model's mean confidence dropped on the flows assigned to it. An application is flagged when a score exceeds a threshold. We compare the flags with the steps of Sec.~\ref{sec:finding} (Appendix~\ref{app:detector}). On both datasets, the flags fall on applications with a recent step several times more often than random flags do. The first flag typically comes in the week of the step (Fig.~\ref{fig:detector}, left). The confidence drop, computed over all flows, also marks the weeks in which many applications change. A lab can use it as a trigger: it records only in weeks where this drop exceeds the largest drop seen before deployment. We test the trigger with the last layer retrained on five flows per application. On CESNET-QUICEXT-25 it comes close to recording every week, with about a sixth of the labels. At the same number of recording weeks, it also scores above fixed intervals and above every random choice of weeks (Fig.~\ref{fig:detector}, right). On CESNET-TLS-Year22 this trigger never fires, and no choice of recording weeks we tested, even one made in hindsight, beats fixed intervals at equal labels.\footnote{Three other label-free scores do no better: the energy score \cite{liu2020energy}, conformal credibility \cite{jordaney2017transcend}, and a per-application test of packet sizes. None is more precise or earlier than the confidence drop. On CESNET-TLS-Year22, recording when they fire scores no higher than fixed intervals.} The flags do not tell the lab which applications to record. Moving half of the weekly budget to the flagged applications, or to those with a step known only in hindsight, never beats the equal split by more than noise (Table~\ref{tab:medic}).
+
+\subsection{Realism of the Emulated Lab}
+\label{sec:realism}
+The emulation is optimistic. Its lab clients are real users of the same network: they reach the same servers with the same application versions and usage, and their other flows are also scored. When we score only the flows of clients the lab never recorded, the gap closed by fine-tuning on five flows per application falls by about a tenth. Flows of recorded clients score higher than flows of unrecorded ones, so this overlap between lab clients and scored clients explains the difference.\footnote{Gap closed 49.8\% on the flows of clients never recorded, half of all flows, against 54.8\% on all flows; 56\% on the flows of recorded clients.} We can measure the other limits of the emulation, with the last layer retrained. Drawing labels in sessions, rather than freely from the week's flows, costs a few hundredths of macro-F1. Recording one week late costs less than one hundredth. Recording less often than every week costs more the longer the interval between recordings. Two harder labs lose little: one that keeps the training week's device, and one that reaches another server network of the application when it has one. Both still close about half of the gap, close to the default lab when it also retrains only the last layer. At an equal number of labels, more sessions per application score higher than fewer. None of these checks tests whether flows generated in a lab look like users' flows. That test needs lab captures from the same network and period, and no public dataset provides them.
+
+The budgets also differ in what they ask of a lab (Appendix~\ref{app:labcost}). At five flows per application, a lab can run each recording: in most sessions, one client uses the application on one day and reaches one server network. The largest budgets widen each session to every client that reached the same server network during the week. They label most of each application's weekly flows in our sample, so a lab would need hundreds of clients per application to reproduce them. At these budgets, scoring only unrecorded clients leaves the gap closed unchanged, but few such flows remain. The largest budgets therefore bound how much lab labels can recover; they do not describe a protocol a lab could run.
 
 \subsection{Design Choices and Ablations}
-\label{sec:res_ablation}
-\textbf{Ablation study.} Table~\ref{tab:ablation} removes each component of MEDIC
-in turn, under the protocol of Table~\ref{tab:maint}. Every removal lowers
-final-quarter macro-$F_1$, so each component contributes. The two largest are
-label depth and the distribution correction: reducing the labels acquired per
-flagged application, or refitting without the current-week prior, each costs
-about $0.04$. The label-shift estimator and the label-retention policy matter
-less; we retain labels rather than windowing them and refit the final layer from
-scratch each week, which keeps every head dependent only on its own label bank
-and auditable in isolation\footnote{A cold
-refit solves the final-layer logistic regression from scratch each period, so
-each head depends only on its own label bank and can be recomputed or audited
-in isolation; the row shows this costs almost nothing against a warm start.}.
-The detector contributes least to accuracy at this budget, where directing
-labels to the flagged applications rather than spreading them uniformly barely
-changes final-quarter macro-$F_1$. Its value is instead operational: it names
-the few applications an operator must collect labels for, whereas uniform
-relabeling requires a labeling campaign across the entire catalogue. The
-accuracy advantage of targeting grows as the budget tightens, so it matters most
-when labels are scarce (Sec.~\ref{app:kchoice}).
+\label{sec:ablations}
+\textbf{Estimating the application mix.} Correcting for the application mix matters. On CESNET-TLS-Year22, for every way of retraining and every budget, correcting to the training week's application mix adds a few hundredths of macro-F1 over no correction.\footnote{Between 0.01 and 0.04 macro-F1.} How precisely the mix is known matters little. In a separate test, we retrain only the last layer and estimate each week's mix from the unlabeled traffic with BBSE \cite{lipton2018bbse}, calibrated on held-out flows. This estimate scores slightly below the training week's mix, on CESNET-TLS-Year22 (Table~\ref{tab:medic}) and on CESNET-QUICEXT-25.\footnote{On CESNET-QUICEXT-25, about 0.03 below at five flows per application and less than 0.01 below when every flow the lab can draw from is labeled.} Even the true application mix of each week would add little (Appendix~\ref{app:classmix}).
 
-\textbf{Final-layer refit versus full fine-tuning.} Spending the same budget on
-fine-tuning the entire network each week reaches $0.698$ at the MEDIC - all apps budget,
-$0.088$ below the final-layer refit, and surpasses it only with several times as
-many labels. Moreover, the final-layer refit can be done on a CPU.
+\textbf{Training from scratch at small budgets.} Training from scratch needs many labels. With five flows per application, it barely improves on the static model on CESNET-TLS-Year22 and falls far below it on CESNET-QUICEXT-25. MEDIC therefore fine-tunes at small budgets (Fig.~\ref{fig:repair}). On CESNET-TLS-Year22, retraining only the last layer stops improving after a point, however many labels it gets.
+
+\textbf{Retraining part of the network.} We also update only the last block of the network: the layers after its input branches merge, including the output layer. This scores slightly below fine-tuning the whole network, at every budget (Table~\ref{tab:medic}).
 
 \begin{table}[t]
-\caption{Component ablations under the temporal-DA protocol of
-Table~\ref{tab:maint} (final-quarter macro-$F_1$; static model 0.625,
-weekly-retrain oracle 0.935).}
-\label{tab:ablation}
+\caption{Change in macro-F1 when one design choice of MEDIC is replaced, at three weekly label budgets. All rows retrain
+only the last layer, except the last-block row, which is compared with fine-tuning the whole network. --: not run.}
+\label{tab:medic}
 \centering\footnotesize\setlength{\tabcolsep}{4pt}
+% table generated by scripts/anatomy/p12_paper_tables.py (\TabMedic)
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{@{}lcc@{}}
+\begin{tabular}{lrrr}
 \toprule
-Variant & Final quarter & $\Delta$ \\
+macro-F1 change vs MEDIC's choice & $\sim$900/wk & $\sim$4.4k/wk & $\sim$17k/wk \\
 \midrule
-\textbf{MEDIC - degraded apps (full)} & \textbf{0.757} & -- \\
-\quad one label per flag ($K{=}1$, vs.\ $K{=}5$) & 0.715 & $-0.042$ \\
-\quad no distribution correction & 0.721 & $-0.036$ \\
-\quad RLLS in place of BBSE (both stages) & 0.745 & $-0.012$ \\
-\quad labels windowed to 5 weeks, not accumulated & 0.748 & $-0.009$ \\
-\quad warm-started refit, not cold & 0.748 & $-0.009$ \\
-\quad no detector, same annual budget labeled uniformly & 0.753 & $-0.004$ \\
-\midrule
-\textbf{MEDIC - all apps ($\propto$ estimated distribution)} & \textbf{0.786} & -- \\
-\quad distribution held fixed at the reference week & 0.779 & $-0.007$ \\
-\quad equal weight per application & 0.718 & $-0.068$ \\
-\quad full-network fine-tuning, not the refit & 0.698 & $-0.088$ \\
-% tau=0.22, K=5 (shipped operating point): all arms negative. BBSE both stages beats RLLS +0.012 here; largest arms are depth K=1 (-0.042) and no-prior (-0.036); detector vs uniform only +0.004 at K=5 (operational value, not F1). Source: k5_bbse_ablation_repro.json + k5_detector_value_clean_repro.json (critics_k5).
+steer labels to apps with a step (hindsight) & -0.001 & -0.002 & -0.002 \\
+steer labels with a label-free drift detector & +0.000 & -0.001 & -0.003 \\
+all labels to apps with a step (hindsight) & -0.054 & -0.068 & -- \\
+retrain only the last block (vs full fine-tune) & -0.003 & -0.010 & -0.010 \\
+estimate the application mix (BBSE) instead of the training week's & -0.008 & -- & -0.004 \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-% \begin{tcolorbox}[mybox]
-% \textbf{Takeaway.} MEDIC - degraded apps closes 35\% of the static-to-weekly-retraining
-% gap for about 6,300 labels a year---roughly one part in a thousand of a
-% single retrain---and in this label-scarce regime the detector earns its keep,
-% targeting the drifted applications to beat a uniform spend of the same budget.
-% \end{tcolorbox}
+\textbf{Labels from server addresses.} Without the SNI, an operator can still label a flow by its server address. The map from addresses to applications comes from the training week. These labels are precise but partial. They exist only for applications that have servers of their own, and they cover fewer applications as the year goes on. They also go missing at steps more than twice as often as in other weeks, which is when they would be needed most. We retrain the model from scratch each week on these labels, with as many labels as MEDIC uses at its largest budget. This closes far less of the gap than MEDIC, and MEDIC's lead grows toward the end of the year (Appendix~\ref{app:weaklabels}). CESNET-TLS-Year22 predates ECH, which places more servers behind shared front-end servers, so these labels are an upper bound on what server addresses provide.
 
-\subsection{The Choice of $K$, and the Cost of Retraining}
-\label{app:kchoice}
+\subsection{Limitations}
+\label{sec:limitations}
+Sec.~\ref{sec:realism} covered the limits of the emulated lab. Our results are also limited by the data and by how we chose the models.
 
-\begin{figure}[t]\centering
-\includegraphics[width=\linewidth]{fig_kchoice_retrain_combined.png}
-\caption{\textbf{Labeled-flow cost.} Final-quarter macro-$F_1$ against the number
-of labeled flows per week (log $x$-axis). MEDIC reaches near its plateau at a
-small per-week budget, whereas a weekly from-scratch retrain needs orders of
-magnitude more labels to match it. Label-free methods use no labels and are drawn
-at $10^0$ (instead of at $-\infty$).}
-\label{fig:kchoice_cost}
-\end{figure}
+\textbf{Single vantage point and coarse identifiers.} Both datasets come from one national backbone. An unlabeled backbone
+trace from another country \cite{cho2000mawi} shows both gradual drift and routing steps in operator-level aggregates, so
+it neither confirms nor refutes the per-application anatomy. Our identifiers are coarse, as a server is its destination
+network and a client its TLS fingerprint, and the causes of Sec.~\ref{sec:why} are inferred from the traffic alone: no
+external source confirms the cause in any of our case studies.
 
-\begin{figure}[t]\centering
-\includegraphics[width=\linewidth]{fig_kchoice_apps_updated.png}
-\caption{\textbf{Breadth of relabeling.} The same trade-off measured by the share
-of active applications relabeled per week. The degraded-apps variant fixes $K$ and
-sweeps the detection threshold, tracing a curve; the all-apps variant appears as
-separate points, each a different total budget split proportionally to the
-estimated distribution.}
-\label{fig:kchoice_apps}
-\end{figure}
+\textbf{Choice of MEDIC's configuration.} We chose two settings of MEDIC on the same weeks on which we score it: the way to retrain at each budget, and the number of sessions per application. We set aside no separate validation weeks, so MEDIC's score may be optimistic. Figure~\ref{fig:repair} shows every configuration we ran. Appendix~\ref{app:retraining} lists the comparisons and runs that are incomplete.
 
-\textbf{The choice of $K$.} MEDIC keeps the classifier current for a small
-fraction of the labels a full retrain consumes (Fig.~\ref{fig:kchoice_cost}). The
-per-flag budget $K$, the number of labeled flows drawn per detected jump, sets
-where MEDIC sits on that trade-off (Fig.~\ref{fig:kchoice_apps}). Which variant to
-use follows the label budget: degraded apps when labels are scarce, all apps once
-the budget is large enough to also cover the applications the detector never flags.
+\textbf{Fragility to packet sizes.} The models we study lose much of their accuracy when servers add a few dozen bytes
+to their packets. This holds for almost every application. Yet how sensitive an application is to this change does not
+predict whether it later has a step.\footnote{On the training week's test flows, adding 64~B to the server's packets
+lowers macro-F1 by 0.15--0.31, and adding 144~B lowers it by 0.28--0.65. The same change to client packets costs two to
+three times less. As a predictor of a later step, an application's sensitivity has an area under the ROC curve of 0.56
+on CESNET-TLS-Year22 and 0.47 on CESNET-QUICEXT-25, neither significant.} We did not test whether a model built on other
+features would lose less at the same jumps.
 
-\textbf{The value of the detector.} Read the other way, the curve compares the
-detector against spending the same budget uniformly (Table~\ref{tab:ablation}).
-The accuracy gain over uniform spending is small at the operating point and grows
-as the budget shrinks, but the detector's main value is operational: it is
-label-free, and it relabels far fewer applications each week
-(Fig.~\ref{fig:kchoice_apps}, Sec.~\ref{sec:res_ablation}).
-
-\subsection{A Second Task and a Second Classifier}
-\label{sec:res_wf}
-We apply MEDIC, unchanged, to a second task with a second classifier to test
-whether it transfers beyond CESNET. The task is website fingerprinting on Tor
-traffic, using the Temporal Drift portion of the Proteus dataset
-\cite{deng2026proteus}: 102 monitored websites tracked over nine months, with
-the set of monitored websites held fixed, so that any drift arises from the
-traffic itself rather than from changes in the class set. The classifier is
-a convolutional network over the raw Tor cell sequence, trained on the day-0
-snapshot. MEDIC operates only on the classifier's output probabilities and
-refits only its final layer.
-
-Without MEDIC, the static classifier degrades as its websites drift
-(Fig.~\ref{fig:wf}), and the temporal DA methods of Table~\ref{tab:maint} again
-provide no benefit, converging to or below the static model. MEDIC recovers a
-substantial fraction of this loss: the degraded-apps variant restores roughly a
-third of the static model's decline using an average of about eleven labeled
-flows per website over the whole 270-day period.
-
-\begin{tcolorbox}[mybox]
-\textbf{Takeaway.} MEDIC transfers unchanged to a second classifier and a Tor
-website-fingerprinting dataset.
-\end{tcolorbox}
-
-\textbf{Ethical considerations.} Website fingerprinting can be used to
-attack the anonymity of Tor users. The temporal-DA question we study is
-symmetric: censorship-measurement and defensive traffic classifiers face
-the same drift and require the same upkeep, and MEDIC adds no capability
-beyond keeping an existing classifier current. We collect no new data on
-real users and evaluate only on the public Proteus dataset
-\cite{deng2026proteus}.
-
-\begin{figure}[t]\centering
-\includegraphics[width=0.92\linewidth]{fig_wf_maintenance_v3.png}
-\caption{\textbf{Temporal DA methods on a Tor website fingerprinting dataset.}
-Per-week macro-$F_1$ on the Proteus Temporal Drift task for the static day-0
-convolutional classifier, the temporal DA baselines, and MEDIC (degraded apps
-and all apps), across the re-collection snapshots.}
-\label{fig:wf}
-\end{figure}

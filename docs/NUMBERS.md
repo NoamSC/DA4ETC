@@ -67,7 +67,7 @@ Provenance: results/anatomy/quic/source_final/provenance.json. Every QUIC number
   AdaBN -0.034, TENT -0.244, DANN -0.057 (lambda 0 -0.050, no target -0.056).
 - R4 (b1_repair from source_final; pool rebuilt; seeds 0-2 everywhere): no update 0.655; last layer K=5 0.701 +- 0.002, K=25
   0.693 +- 0.004, K=100 0.687 +- 0.003, K=max 0.803 +- 0.001; fine-tune K=25 0.700 +- 0.005, K=100 0.729 +- 0.001, K=max (every
-  labeled flow, upper bound) 0.847 +- 0.001 (fig_repair line = 3-seed mean since 2026-11-14; it plotted seed 0, 0.846); from scratch (random init, independent of the source) 0.817.
+  labeled flow, upper bound) 0.847 +- 0.001 (fig_repair line = 3-seed mean since 2026-11-14; it plotted seed 0, 0.846); from scratch (random init, independent of the source, lr 1e-3, 3 seeds, fq_by_prior.src_frozen_unif_s of results/anatomy/quic/repair/scratch_K{K}_S1_seed*_lr1e-3.json) K=5 0.463, K=25 0.495, K=100 0.532, K=max 0.819 (0.817/0.818/0.821; was "0.817" = seed 0). Added 2026-11-15.
 - R5 (p7): K=5 (uniform pi_s, 3 seeds) frozen prior 0.712 vs BBSE 0.683; K=max (uniform pi_s, seed 0) 0.803 vs 0.799. Corrected
   2026-11-14: "0.710 vs 0.673" were the bank-count pi_s keys (fq.frozen / fq.bbse_fixed), not the QUIC convention used at K=max,
   in tab_bbse_heldout and fig_prior (fq.frozen_unif_s / bbse_fixed_unif_s). p7 K=5 (0.712) != R4 K=5 (0.701) by design: p7 refits
@@ -1000,6 +1000,10 @@ IP labels go missing (recall drop > 0.10) for 19% of step apps and 33% of server
 Weekly retraining on weak labels (TLS, from scratch): exact IP closes 63% of the gap (macro-F1 0.808) vs MEDIC 88% (0.880) at matched
 labels/week and DANN 0.646; /24 closes 12-25%; MEDIC's lead grows from +0.05 (W41) to +0.11 (W52). Control: same flows with SNI labels.
 Not run: QUIC maintenance (half the apps unlabelable); >1 seed at the large budget.
+
+## R4b. QUIC from scratch on the current rows (2026-11-15; jobs qscr_K*_s* of the stopped S7-F2 agent, collected by N36)
+CESNET-QUICEXT-25, from scratch, repair-pool rows, source_final: K=5/25/100 (3 seeds) 0.463 / 0.495 / 0.532, below no update 0.655.
+Full pool: seed 0 = 0.817 was scored on the OLD rows; seeds 1-2 on the current rows 0.819 / 0.821 (seed 0 to be rescored).
 
 ## R8. Client-disjoint MEDIC evaluation (N10 b1; 2026-11-15, night task N17)
 Script scripts/analysis/medic_client_disjoint.py -> results/critics_repro/lab_labels/client_disjoint/medic_client_disjoint.json; no
