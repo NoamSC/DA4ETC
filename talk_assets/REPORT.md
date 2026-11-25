@@ -1,7 +1,7 @@
 # Talk assets (talk Sun 29 Nov 2026): report
 
 Built 25 Nov 2026. Repo HEAD at run time: `5eda02d5` (branch imc27) plus the uncommitted working tree.
-New code and outputs: commit `815ad054` (only `talk_assets/`, local branch imc27, not pushed; your uncommitted WIP is untouched).
+New code and outputs: commits `815ad054` (A, B1-B3, C) and `f64be202` (B3 complete, B4, B1-control estimate) (only `talk_assets/`, local branch imc27, not pushed; your uncommitted WIP is untouched).
 Reused scripts that are not clean in git (blob = `git hash-object <file>`):
 `scripts/anatomy/p30_hero_candidates.py` untracked, blob `f5ac7ae0a8ab`; `scripts/anatomy/p10_report_figs.py` modified, blob `8c65def9edc6`.
 The other reused scripts are clean at `5eda02d5`.
