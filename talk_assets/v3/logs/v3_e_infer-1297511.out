@@ -1,0 +1,45 @@
+=== Wed Nov 25 05:51:21 PM IST 2026 node=n-303 job=1297511 restart=0 gpu=NVIDIA GeForce RTX 3090 git=9964be76 :: scripts/inference/run_dann_diagonal_lastepoch.py --experiment_dir talk_assets/v3/data/e_expdir --dataset_root /home/anatbr/dataset/CESNET-TLS-Year22_v2 --source_week 01 --output_dir talk_assets/v3/data/e_dann_l0_lastepoch --batch_size 64 --num_workers 2 --data_sample_frac 0.1 --seed 42 --num_jobs 2 --job_id 0
+DANN forward-transfer DIAGONAL inference
+  experiment_dir: talk_assets/v3/data/e_expdir
+  source_week:    WEEK-2022-01
+  output_dir:     talk_assets/v3/data/e_dann_l0_lastepoch
+  180 classes
+  Job 0/2: WEEK-2022-00 – WEEK-2022-26
+  WEEK-2022-00: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-00/weights/best_model.pth, skipping
+  WEEK-2022-01: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-01/weights/best_model.pth, skipping
+  WEEK-2022-02: exists, skipping
+  WEEK-2022-03: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-03/weights/best_model.pth, skipping
+  WEEK-2022-04: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-04/weights/best_model.pth, skipping
+  WEEK-2022-05: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-05/weights/best_model.pth, skipping
+  WEEK-2022-06: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-06/weights/best_model.pth, skipping
+  WEEK-2022-07: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-07/weights/best_model.pth, skipping
+    [label-free] loading talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-08/weights/model_weights_epoch_50.pth (not best_model.pth)
+  WEEK-2022-08: model WEEK-2022-01_val_WEEK-2022-08 → eval on WEEK-2022-08 test
+    saved 281477 samples → talk_assets/v3/data/e_dann_l0_lastepoch/WEEK-2022-08.npz
+    [label-free] loading talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-09/weights/model_weights_epoch_50.pth (not best_model.pth)
+  WEEK-2022-09: model WEEK-2022-01_val_WEEK-2022-09 → eval on WEEK-2022-09 test
+    saved 408222 samples → talk_assets/v3/data/e_dann_l0_lastepoch/WEEK-2022-09.npz
+  WEEK-2022-10: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-10/weights/best_model.pth, skipping
+    [label-free] loading talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-11/weights/model_weights_epoch_50.pth (not best_model.pth)
+  WEEK-2022-11: model WEEK-2022-01_val_WEEK-2022-11 → eval on WEEK-2022-11 test
+    saved 344506 samples → talk_assets/v3/data/e_dann_l0_lastepoch/WEEK-2022-11.npz
+    [label-free] loading talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-12/weights/model_weights_epoch_50.pth (not best_model.pth)
+  WEEK-2022-12: model WEEK-2022-01_val_WEEK-2022-12 → eval on WEEK-2022-12 test
+    saved 431877 samples → talk_assets/v3/data/e_dann_l0_lastepoch/WEEK-2022-12.npz
+  WEEK-2022-13: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-13/weights/best_model.pth, skipping
+  WEEK-2022-14: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-14/weights/best_model.pth, skipping
+  WEEK-2022-15: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-15/weights/best_model.pth, skipping
+  WEEK-2022-16: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-16/weights/best_model.pth, skipping
+  WEEK-2022-17: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-17/weights/best_model.pth, skipping
+  WEEK-2022-18: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-18/weights/best_model.pth, skipping
+  WEEK-2022-19: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-19/weights/best_model.pth, skipping
+  WEEK-2022-20: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-20/weights/best_model.pth, skipping
+  WEEK-2022-21: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-21/weights/best_model.pth, skipping
+  WEEK-2022-22: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-22/weights/best_model.pth, skipping
+  WEEK-2022-23: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-23/weights/best_model.pth, skipping
+  WEEK-2022-24: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-24/weights/best_model.pth, skipping
+  WEEK-2022-25: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-25/weights/best_model.pth, skipping
+  WEEK-2022-26: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-26/weights/best_model.pth, skipping
+
+Done.
+=== done Wed Nov 25 06:11:38 PM IST 2026 rc=0

@@ -1,0 +1,5 @@
+=== Wed Nov 25 08:23:41 PM IST 2026 node=n-503 job=1298775 restart=0 gpu=NVIDIA RTX A5000 git= :: talk_assets/v3/scripts/a_tls_oracle_infer.py --weeks 33
+shard 0/1: 1 pairs, 180 classes
+  m33->w33: n=209692 acc=0.9655 -> /home/anatbr/students/noamshakedc/da4etc/talk_assets/v3/data/a_tls_oracle_infer/weekly_retrain_diagonal/WEEK-2022-33.npz
+Done.
+=== done Wed Nov 25 08:40:53 PM IST 2026 rc=0

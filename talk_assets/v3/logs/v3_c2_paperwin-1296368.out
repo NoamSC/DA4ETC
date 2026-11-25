@@ -1,0 +1,6 @@
+=== Wed Nov 25 02:15:10 PM IST 2026 node=rack-ai-01 job=1296368 git= :: talk_assets/v3/scripts/c2_google_flow_paperwindow.py
+paper check {'google_all_full_srv10': [6163.0, 5405.0], 'paper': [6163.0, 5404.0], 'ok': False}
+google_all_full {'srv10_median': -758.0, 'first_flight_bytes_median': 0.0, 'n': [471363, 557684]} pre median [1200, -1200, 0, -1200, 0, -1200, -1111, -158, 39, 0, 33, 31] post median [1200, -1200, 0, -1200, -615, -958, 0, 0, 39, 0, 0, 0]
+jumpers_full {'srv10_median': -522.5, 'first_flight_bytes_median': 0.0, 'n': [203653, 234108]} pre median [1200, -1200, 1200, -1200, -1200, -1200, -1200, -277, 39, 37, 39, 39] post median [1200, -1200, 1200, -1200, -1200, -1193, -1180, -724, 39, 39, 31, 34]
+jumpers_resumed {'srv10_median': 0.0, 'first_flight_bytes_median': 2.0, 'n': [71312, 63814]} pre median [1250, 78, -615, -628, -163, -27, -24, -22, 31, 0, 0, 0] post median [1250, 78, -615, -790, -165, -27, -24, -22, 31, 0, 0, 0]
+=== done Wed Nov 25 02:15:42 PM IST 2026 rc=0

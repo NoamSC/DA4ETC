@@ -1,0 +1,77 @@
+dataset,config,budget,correction,macro_f1,std,gap_closed,minus_static,labels_per_week,n_seeds,source
+CESNET-TLS-Year22,static model (no update),0,-,0.624621,0.000000,0.000000,0.000000,0.000000,1,corrected_anchor.json static_eval_rows
+CESNET-TLS-Year22,"weekly retraining, every flow labeled (ceiling)",all flows (~6.1M/wk),-,0.916117,0.000000,1.000000,0.291496,6100000.000000,1,corrected_anchor.json
+CESNET-QUICEXT-25,static model (no update),0,-,0.654661,0.000000,,0.000000,0.000000,1,p14_quic_uda.json static last12
+CESNET-TLS-Year22,train from scratch,5x1,none,0.605803,0.001861,-0.064556,-0.018818,889.481481,3,"points_net/scratch__all_equal_K5_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [none]"
+CESNET-TLS-Year22,train from scratch,5x1,training-week prior,0.645288,0.002723,0.070903,0.020668,889.481481,3,"points_net/scratch__all_equal_K5_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [w16_frozen]"
+CESNET-TLS-Year22,retrain last layer,5x1,none,0.731560,0.001859,0.366865,0.106940,889.481481,3,"points_dense_gpu/all_equal_K5_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [none]"
+CESNET-TLS-Year22,retrain last layer,5x1,training-week prior,0.770333,0.000472,0.499877,0.145712,889.481481,3,"points_dense_gpu/all_equal_K5_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [w16_frozen]"
+CESNET-TLS-Year22,fine-tune whole network,5x1,none,0.746900,0.001970,0.419488,0.122279,889.481481,3,"points_net/ft_ep16__all_equal_K5_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [none]"
+CESNET-TLS-Year22,fine-tune whole network,5x1,training-week prior,0.782385,0.001776,0.541224,0.157765,889.481481,3,"points_net/ft_ep16__all_equal_K5_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [w16_frozen]"
+CESNET-TLS-Year22,train from scratch,25x1,none,0.683634,0.000665,0.202449,0.059013,4352.796296,3,"points_net/scratch__all_equal_K25_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [none]"
+CESNET-TLS-Year22,train from scratch,25x1,training-week prior,0.729152,0.001476,0.358602,0.104531,4352.796296,3,"points_net/scratch__all_equal_K25_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [w16_frozen]"
+CESNET-TLS-Year22,retrain last layer,25x1,none,0.732494,0.001915,0.370067,0.107873,4352.796296,3,"points_dense_gpu/all_equal_K25_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [none]"
+CESNET-TLS-Year22,retrain last layer,25x1,training-week prior,0.775642,0.001197,0.518091,0.151022,4352.796296,3,"points_dense_gpu/all_equal_K25_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [w16_frozen]"
+CESNET-TLS-Year22,fine-tune whole network,25x1,none,0.757779,0.001168,0.456811,0.133159,4352.796296,3,"points_net/ft_ep16__all_equal_K25_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [none]"
+CESNET-TLS-Year22,fine-tune whole network,25x1,training-week prior,0.803722,0.001248,0.614421,0.179101,4352.796296,3,"points_net/ft_ep16__all_equal_K25_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [w16_frozen]"
+CESNET-TLS-Year22,train from scratch,100x1,none,0.749317,0.000846,0.427780,0.124696,16583.703704,3,"points_net/scratch__all_equal_K100_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [none]"
+CESNET-TLS-Year22,train from scratch,100x1,training-week prior,0.791518,0.001950,0.572553,0.166897,16583.703704,3,"points_net/scratch__all_equal_K100_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [w16_frozen]"
+CESNET-TLS-Year22,retrain last layer,100x1,none,0.749745,0.002828,0.429248,0.125124,16583.703704,3,"points_dense_gpu/all_equal_K100_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [none]"
+CESNET-TLS-Year22,retrain last layer,100x1,training-week prior,0.790649,0.002085,0.569572,0.166028,16583.703704,3,"points_dense_gpu/all_equal_K100_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [w16_frozen]"
+CESNET-TLS-Year22,fine-tune whole network,100x1,none,0.774340,0.000386,0.513625,0.149720,16583.703704,3,"points_net/ft_ep16__all_equal_K100_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [none]"
+CESNET-TLS-Year22,fine-tune whole network,100x1,training-week prior,0.817530,0.000052,0.661791,0.192910,16583.703704,3,"points_net/ft_ep16__all_equal_K100_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [w16_frozen]"
+CESNET-TLS-Year22,train from scratch,1000x1,none,0.855708,0.001088,0.792763,0.231087,94314.148148,3,"points_net/scratch__all_equal_K1000_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [none]"
+CESNET-TLS-Year22,train from scratch,1000x1,training-week prior,0.869200,0.001409,0.839050,0.244580,94314.148148,3,"points_net/scratch__all_equal_K1000_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [w16_frozen]"
+CESNET-TLS-Year22,retrain last layer,1000x1,none,0.802414,0.001124,0.609936,0.177794,94314.148148,3,"points_dense_gpu/all_equal_K1000_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [none]"
+CESNET-TLS-Year22,retrain last layer,1000x1,training-week prior,0.822918,0.000558,0.680274,0.198297,94314.148148,3,"points_dense_gpu/all_equal_K1000_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [w16_frozen]"
+CESNET-TLS-Year22,fine-tune whole network,1000x1,none,0.844694,0.000310,0.754980,0.220074,94314.148148,3,"points_net/ft_ep16__all_equal_K1000_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [none]"
+CESNET-TLS-Year22,fine-tune whole network,1000x1,training-week prior,0.857167,0.000120,0.797770,0.232547,94314.148148,3,"points_net/ft_ep16__all_equal_K1000_S1_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [w16_frozen]"
+CESNET-TLS-Year22,train from scratch,1000x4,none,0.875700,0.000526,0.861347,0.251079,196137.009259,3,"points_net/scratch__all_equal_K1000_S4_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [none]"
+CESNET-TLS-Year22,train from scratch,1000x4,training-week prior,0.880231,0.000722,0.876890,0.255610,196137.009259,3,"points_net/scratch__all_equal_K1000_S4_I1_L1_client-asn-day_none_shipped_gnone_mp_s{0,1,2}.json [w16_frozen]"
+CESNET-QUICEXT-25,train from scratch,5x1,none,0.358659,0.000345,,-0.296003,245.944444,3,"results/anatomy/quic/repair/scratch_K5_S1_seed{0,1,2}_lr1e-3.json [none]"
+CESNET-QUICEXT-25,train from scratch,5x1,training-week prior,0.462564,0.005380,,-0.192097,245.944444,3,"results/anatomy/quic/repair/scratch_K5_S1_seed{0,1,2}_lr1e-3.json [src_frozen_unif_s]"
+CESNET-QUICEXT-25,retrain last layer,5x1,none,0.592520,0.005346,,-0.062141,245.944444,3,"results/anatomy/quic/repair/refit_K5_S1_seed{0,1,2}_v2.json [none]"
+CESNET-QUICEXT-25,retrain last layer,5x1,training-week prior,0.701459,0.001841,,0.046797,245.944444,3,"results/anatomy/quic/repair/refit_K5_S1_seed{0,1,2}_v2.json [src_frozen_unif_s]"
+CESNET-QUICEXT-25,fine-tune whole network,5x1,none,0.688420,0.002401,,0.033758,245.944444,3,"talk_assets/v3/data/h_quic_ft/ft_K5_S1_seed{0,1,2}.json [none]"
+CESNET-QUICEXT-25,fine-tune whole network,5x1,training-week prior,0.584941,0.003393,,-0.069721,245.944444,3,"talk_assets/v3/data/h_quic_ft/ft_K5_S1_seed{0,1,2}.json [src_frozen_unif_s]"
+CESNET-QUICEXT-25,train from scratch,25x1,none,0.391645,0.001075,,-0.263016,1115.466667,3,"results/anatomy/quic/repair/scratch_K25_S1_seed{0,1,2}_lr1e-3.json [none]"
+CESNET-QUICEXT-25,train from scratch,25x1,training-week prior,0.495231,0.002908,,-0.159430,1115.466667,3,"results/anatomy/quic/repair/scratch_K25_S1_seed{0,1,2}_lr1e-3.json [src_frozen_unif_s]"
+CESNET-QUICEXT-25,retrain last layer,25x1,none,0.569456,0.001716,,-0.085205,1115.466667,3,"results/anatomy/quic/repair/refit_K25_S1_seed{0,1,2}_v2.json [none]"
+CESNET-QUICEXT-25,retrain last layer,25x1,training-week prior,0.693115,0.004068,,0.038454,1115.466667,3,"results/anatomy/quic/repair/refit_K25_S1_seed{0,1,2}_v2.json [src_frozen_unif_s]"
+CESNET-QUICEXT-25,fine-tune whole network,25x1,none,0.640692,0.003878,,-0.013969,1115.466667,3,"results/anatomy/quic/repair/ft_K25_S1_seed{0,1,2}.json [none]"
+CESNET-QUICEXT-25,fine-tune whole network,25x1,training-week prior,0.699882,0.004759,,0.045221,1115.466667,3,"results/anatomy/quic/repair/ft_K25_S1_seed{0,1,2}.json [src_frozen_unif_s]"
+CESNET-QUICEXT-25,train from scratch,100x1,none,0.439437,0.001762,,-0.215224,3819.488889,3,"results/anatomy/quic/repair/scratch_K100_S1_seed{0,1,2}_lr1e-3.json [none]"
+CESNET-QUICEXT-25,train from scratch,100x1,training-week prior,0.531808,0.003294,,-0.122853,3819.488889,3,"results/anatomy/quic/repair/scratch_K100_S1_seed{0,1,2}_lr1e-3.json [src_frozen_unif_s]"
+CESNET-QUICEXT-25,retrain last layer,100x1,none,0.563301,0.001973,,-0.091361,3819.488889,3,"results/anatomy/quic/repair/refit_K100_S1_seed{0,1,2}_v2.json [none]"
+CESNET-QUICEXT-25,retrain last layer,100x1,training-week prior,0.686723,0.003172,,0.032062,3819.488889,3,"results/anatomy/quic/repair/refit_K100_S1_seed{0,1,2}_v2.json [src_frozen_unif_s]"
+CESNET-QUICEXT-25,fine-tune whole network,100x1,none,0.616539,0.004260,,-0.038123,3819.488889,3,"results/anatomy/quic/repair/ft_K100_S1_seed{0,1,2}.json [none]"
+CESNET-QUICEXT-25,fine-tune whole network,100x1,training-week prior,0.728970,0.000926,,0.074308,3819.488889,3,"results/anatomy/quic/repair/ft_K100_S1_seed{0,1,2}.json [src_frozen_unif_s]"
+CESNET-QUICEXT-25,train from scratch,maxx1,none,0.755325,0.003859,,0.100663,77121.255556,3,"results/anatomy/quic/repair/scratch_K1000000_S1_seed{0,1,2}_lr1e-3.json [none]"
+CESNET-QUICEXT-25,train from scratch,maxx1,training-week prior,0.818698,0.001547,,0.164037,77121.255556,3,"results/anatomy/quic/repair/scratch_K1000000_S1_seed{0,1,2}_lr1e-3.json [src_frozen_unif_s]"
+CESNET-QUICEXT-25,retrain last layer,maxx1,none,0.702042,0.001417,,0.047381,77121.255556,3,"results/anatomy/quic/repair/refit_K1000000_S1_seed{0,1,2}_v2.json [none]"
+CESNET-QUICEXT-25,retrain last layer,maxx1,training-week prior,0.802976,0.000615,,0.148315,77121.255556,3,"results/anatomy/quic/repair/refit_K1000000_S1_seed{0,1,2}_v2.json [src_frozen_unif_s]"
+CESNET-QUICEXT-25,fine-tune whole network,maxx1,none,0.781586,0.000814,,0.126925,77121.255556,3,"results/anatomy/quic/repair/ft_K1000000_S1_seed{0,1,2}.json [none]"
+CESNET-QUICEXT-25,fine-tune whole network,maxx1,training-week prior,0.847122,0.000775,,0.192460,77121.255556,3,"results/anatomy/quic/repair/ft_K1000000_S1_seed{0,1,2}.json [src_frozen_unif_s]"
+CESNET-TLS-Year22,"Fig. prior: retrain last layer (held-out split, p7)",900/wk (5x1),none,0.731560,0.001859,0.366865,0.106940,889.361111,3,p7_bbse_heldout.json tls_K5 fq[none]
+CESNET-TLS-Year22,"Fig. prior: retrain last layer (held-out split, p7)",900/wk (5x1),estimated (BBSE),0.762042,0.000749,0.471434,0.137421,889.361111,3,p7_bbse_heldout.json tls_K5 fq[bbse_fixed]
+CESNET-TLS-Year22,"Fig. prior: retrain last layer (held-out split, p7)",900/wk (5x1),training-week prior,0.770333,0.000472,0.499877,0.145712,889.361111,3,p7_bbse_heldout.json tls_K5 fq[frozen]
+CESNET-TLS-Year22,"Fig. prior: retrain last layer (held-out split, p7)",900/wk (5x1),true mix (oracle),0.779985,0.000582,0.532990,0.155365,889.361111,3,p7_bbse_heldout.json tls_K5 fq[oracle]
+CESNET-TLS-Year22,"Fig. prior: retrain last layer (held-out split, p7)",17k/wk (100x1),none,0.749745,0.002828,0.429248,0.125124,16584.611111,3,p7_bbse_heldout.json tls_K100 fq[none]
+CESNET-TLS-Year22,"Fig. prior: retrain last layer (held-out split, p7)",17k/wk (100x1),estimated (BBSE),0.786358,0.001461,0.554853,0.161738,16584.611111,3,p7_bbse_heldout.json tls_K100 fq[bbse_fixed]
+CESNET-TLS-Year22,"Fig. prior: retrain last layer (held-out split, p7)",17k/wk (100x1),training-week prior,0.790649,0.002085,0.569572,0.166028,16584.611111,3,p7_bbse_heldout.json tls_K100 fq[frozen]
+CESNET-TLS-Year22,"Fig. prior: retrain last layer (held-out split, p7)",17k/wk (100x1),true mix (oracle),0.802330,0.001732,0.609646,0.177709,16584.611111,3,p7_bbse_heldout.json tls_K100 fq[oracle]
+CESNET-TLS-Year22,"Fig. prior: retrain last layer (held-out split, p7)",100k/wk (1000x1),none,0.802414,0.001124,0.609936,0.177794,94329.777778,3,p7_bbse_heldout.json tls_K1000 fq[none]
+CESNET-TLS-Year22,"Fig. prior: retrain last layer (held-out split, p7)",100k/wk (1000x1),estimated (BBSE),0.817807,0.000828,0.662742,0.193187,94329.777778,3,p7_bbse_heldout.json tls_K1000 fq[bbse_fixed]
+CESNET-TLS-Year22,"Fig. prior: retrain last layer (held-out split, p7)",100k/wk (1000x1),training-week prior,0.822918,0.000558,0.680274,0.198297,94329.777778,3,p7_bbse_heldout.json tls_K1000 fq[frozen]
+CESNET-TLS-Year22,"Fig. prior: retrain last layer (held-out split, p7)",100k/wk (1000x1),true mix (oracle),0.833930,0.000640,0.718051,0.209309,94329.777778,3,p7_bbse_heldout.json tls_K1000 fq[oracle]
+CESNET-QUICEXT-25,"Fig. prior: retrain last layer (held-out split, p7)",250/wk (5x1),none,0.604470,0.007473,,-0.050191,245.966667,3,p7_bbse_heldout.json quic_K5 fq[none]
+CESNET-QUICEXT-25,"Fig. prior: retrain last layer (held-out split, p7)",250/wk (5x1),estimated (BBSE),0.683260,0.003567,,0.028599,245.966667,3,p7_bbse_heldout.json quic_K5 fq[bbse_fixed_unif_s]
+CESNET-QUICEXT-25,"Fig. prior: retrain last layer (held-out split, p7)",250/wk (5x1),training-week prior,0.711602,0.002765,,0.056941,245.966667,3,p7_bbse_heldout.json quic_K5 fq[frozen_unif_s]
+CESNET-QUICEXT-25,"Fig. prior: retrain last layer (held-out split, p7)",250/wk (5x1),true mix (oracle),0.711090,0.001948,,0.056428,245.966667,3,p7_bbse_heldout.json quic_K5 fq[oracle_unif_s]
+CESNET-QUICEXT-25,"Fig. prior: retrain last layer (held-out split, p7)",77k/wk (max x1),none,0.701811,0.000000,,0.047149,77120.600000,1,p7_bbse_heldout.json quic_K1000000 fq[none]
+CESNET-QUICEXT-25,"Fig. prior: retrain last layer (held-out split, p7)",77k/wk (max x1),estimated (BBSE),0.799160,0.000000,,0.144498,77120.600000,1,p7_bbse_heldout.json quic_K1000000 fq[bbse_fixed_unif_s]
+CESNET-QUICEXT-25,"Fig. prior: retrain last layer (held-out split, p7)",77k/wk (max x1),training-week prior,0.803427,0.000000,,0.148766,77120.600000,1,p7_bbse_heldout.json quic_K1000000 fq[frozen_unif_s]
+CESNET-QUICEXT-25,"Fig. prior: retrain last layer (held-out split, p7)",77k/wk (max x1),true mix (oracle),0.800767,0.000000,,0.146106,77120.600000,1,p7_bbse_heldout.json quic_K1000000 fq[oracle_unif_s]
+CESNET-QUICEXT-25,trigger: record every week (29 recording weeks),"5x1, 7,133 labels total",training-week prior,0.701446,0.001843,,0.046784,237.777778,3,"schedules_summary.json weekly29 (rec weeks 2024-W42,2024-W43,2024-W45,2024-W46,2024-W47,2024-W48,2024-W49,2024-W51,2024-W52,2025-W01,2025-W02,2025-W03,2025-W04,2025-W05,2025-W06,2025-W07,2025-W08,2025-W09,2025-W10,2025-W12,2025-W13,2025-W14,2025-W15,2025-W16,2025-W17,2025-W18,2025-W19,2025-W20,2025-W21)"
+CESNET-QUICEXT-25,trigger: record only when the trigger fires (5 recording weeks),"5x1, 1,241 labels total",training-week prior,0.689253,0.002072,,0.034591,41.366667,3,"schedules_summary.json causal5 (rec weeks 2024-W42,2024-W46,2025-W08,2025-W09,2025-W13)"
+CESNET-QUICEXT-25,"trigger: even calendar, same number of weeks (5 recording weeks)","5x1, 1,237 labels total",training-week prior,0.674507,0.003633,,0.019846,41.233333,3,"schedules_summary.json even5 (rec weeks 2024-W42,2024-W49,2025-W04,2025-W09,2025-W16)"

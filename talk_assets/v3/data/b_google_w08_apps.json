@@ -1,0 +1,209 @@
+{
+ "apps": [
+  "dns-doh",
+  "firebase-crashlytics",
+  "google-ads",
+  "google-authentication",
+  "google-autofill",
+  "google-calendar",
+  "google-docs",
+  "google-drive",
+  "google-fonts",
+  "google-gstatic",
+  "google-imasdk",
+  "google-photos",
+  "google-play",
+  "google-safebrowsing",
+  "google-translate",
+  "google-usercontent",
+  "google-www",
+  "youtube"
+ ],
+ "weeks": [
+  "2024-W41",
+  "2024-W42",
+  "2024-W43",
+  "2024-W45",
+  "2024-W46",
+  "2024-W47",
+  "2024-W48",
+  "2024-W49",
+  "2024-W51",
+  "2024-W52",
+  "2025-W01",
+  "2025-W02",
+  "2025-W03",
+  "2025-W04",
+  "2025-W05",
+  "2025-W06",
+  "2025-W07",
+  "2025-W08",
+  "2025-W09",
+  "2025-W10",
+  "2025-W12",
+  "2025-W13",
+  "2025-W14",
+  "2025-W15",
+  "2025-W16",
+  "2025-W17",
+  "2025-W18",
+  "2025-W19",
+  "2025-W20",
+  "2025-W21",
+  "2025-W22"
+ ],
+ "excluded": [
+  "2024-W22",
+  "2024-W23",
+  "2024-W44",
+  "2024-W50",
+  "2025-W11"
+ ],
+ "fits": {
+  "dns-doh": {
+   "step_week": "2025-W08",
+   "f1_before": 0.978497784524909,
+   "f1_after": 0.5899176215257425,
+   "f1_training_week": 0.9745662200746761,
+   "drop": 0.44093063620015094,
+   "n_weeks_fitted": 30
+  },
+  "firebase-crashlytics": {
+   "step_week": "2025-W08",
+   "f1_before": 0.9556583953447024,
+   "f1_after": 0.7437629446571857,
+   "f1_training_week": 0.9440963855421687,
+   "drop": 0.5932268203247774,
+   "n_weeks_fitted": 30
+  },
+  "google-ads": {
+   "step_week": "2025-W08",
+   "f1_before": 0.9356439430120878,
+   "f1_after": 0.49321283378930125,
+   "f1_training_week": 0.9335945096403051,
+   "drop": 0.49322030170470366,
+   "n_weeks_fitted": 30
+  },
+  "google-authentication": {
+   "step_week": "2025-W08",
+   "f1_before": 0.8957143970722339,
+   "f1_after": 0.5330452544001394,
+   "f1_training_week": 0.8982762226271921,
+   "drop": 0.41230403428857293,
+   "n_weeks_fitted": 30
+  },
+  "google-autofill": {
+   "step_week": "2025-W08",
+   "f1_before": 0.9448336905326389,
+   "f1_after": 0.6353155098905541,
+   "f1_training_week": 0.9389352818371608,
+   "drop": 0.3683784549874277,
+   "n_weeks_fitted": 30
+  },
+  "google-calendar": {
+   "step_week": "2025-W08",
+   "f1_before": 0.9206650175789248,
+   "f1_after": 0.040819861690507324,
+   "f1_training_week": 0.926240030303668,
+   "drop": 0.9017331422025949,
+   "n_weeks_fitted": 30
+  },
+  "google-docs": {
+   "step_week": "2025-W08",
+   "f1_before": 0.7592145087449504,
+   "f1_after": 0.6048533428279442,
+   "f1_training_week": 0.7542033626901521,
+   "drop": 0.17185042151368146,
+   "n_weeks_fitted": 30
+  },
+  "google-drive": {
+   "step_week": "2025-W08",
+   "f1_before": 0.5365001094002309,
+   "f1_after": 0.38016985514292234,
+   "f1_training_week": 0.5691302161890397,
+   "drop": 0.22688422688422688,
+   "n_weeks_fitted": 30
+  },
+  "google-fonts": {
+   "step_week": "2025-W08",
+   "f1_before": 0.7444260859811634,
+   "f1_after": 0.4533748014722367,
+   "f1_training_week": 0.7658472130463507,
+   "drop": 0.3427058652818874,
+   "n_weeks_fitted": 30
+  },
+  "google-gstatic": {
+   "step_week": "2025-W08",
+   "f1_before": 0.8859388874317694,
+   "f1_after": 0.33862935991591864,
+   "f1_training_week": 0.8755966096115866,
+   "drop": 0.5599908133897522,
+   "n_weeks_fitted": 30
+  },
+  "google-imasdk": {
+   "step_week": "2025-W08",
+   "f1_before": 0.5109466172641087,
+   "f1_after": 0.06485112714767215,
+   "f1_training_week": 0.5952557449962935,
+   "drop": 0.5560015742406508,
+   "n_weeks_fitted": 30
+  },
+  "google-photos": {
+   "step_week": "2025-W08",
+   "f1_before": 0.8955293110686348,
+   "f1_after": 0.1141824449439683,
+   "f1_training_week": 0.904025819602514,
+   "drop": 0.8439796302260706,
+   "n_weeks_fitted": 30
+  },
+  "google-play": {
+   "step_week": "2025-W08",
+   "f1_before": 0.9516881047942691,
+   "f1_after": 0.8045923448712432,
+   "f1_training_week": 0.9682626577392232,
+   "drop": 0.19202858385485155,
+   "n_weeks_fitted": 30
+  },
+  "google-safebrowsing": {
+   "step_week": "2025-W08",
+   "f1_before": 0.9348007995985765,
+   "f1_after": 0.7344354271238177,
+   "f1_training_week": 0.9350431447746884,
+   "drop": 0.21522156685442073,
+   "n_weeks_fitted": 30
+  },
+  "google-translate": {
+   "step_week": "2025-W08",
+   "f1_before": 0.7293145698337341,
+   "f1_after": 0.41385331168422684,
+   "f1_training_week": 0.7350737797956867,
+   "drop": 0.3768648245718061,
+   "n_weeks_fitted": 30
+  },
+  "google-usercontent": {
+   "step_week": "2025-W08",
+   "f1_before": 0.9168016901563618,
+   "f1_after": 0.5128881030943291,
+   "f1_training_week": 0.9072143233280674,
+   "drop": 0.49957809810627135,
+   "n_weeks_fitted": 30
+  },
+  "google-www": {
+   "step_week": "2025-W08",
+   "f1_before": 0.8894445930985824,
+   "f1_after": 0.5082744522957775,
+   "f1_training_week": 0.9116902505517331,
+   "drop": 0.44377225549229854,
+   "n_weeks_fitted": 30
+  },
+  "youtube": {
+   "step_week": "2025-W08",
+   "f1_before": 0.9259824293687304,
+   "f1_after": 0.7189213860558494,
+   "f1_training_week": 0.9302340211373931,
+   "drop": 0.21840483707781166,
+   "n_weeks_fitted": 30
+  }
+ },
+ "source": "results/anatomy/quic/panel_source_final.npz (full test split), fits p30_hero_candidates.quic_anatomy"
+}

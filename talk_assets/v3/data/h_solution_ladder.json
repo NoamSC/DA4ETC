@@ -1,0 +1,47 @@
+{
+ "anchors": {
+  "static": 0.6246205241946265,
+  "ceiling": 0.9161166241233878,
+  "quic_static": 0.6546614444438172
+ },
+ "checks": {
+  "TLS last layer 5x1 prior": {
+   "ours": 0.7703,
+   "paper": 0.77,
+   "ok": true
+  },
+  "TLS scratch 1000x4 prior (88%)": {
+   "ours": 0.8802,
+   "paper": 0.88,
+   "ok": true
+  },
+  "TLS scratch 1000x1 prior (84%)": {
+   "ours": 0.8692,
+   "paper": 0.869,
+   "ok": true
+  },
+  "QUIC last layer 5x1 prior": {
+   "ours": 0.7015,
+   "paper": 0.701,
+   "ok": true
+  },
+  "QUIC scratch 5x1 prior": {
+   "ours": 0.4626,
+   "paper": 0.463,
+   "ok": true
+  },
+  "QUIC ft max prior": {
+   "ours": 0.8471,
+   "paper": 0.847,
+   "ok": true
+  },
+  "QUIC trigger causal": {
+   "ours": 0.6893,
+   "paper": 0.689,
+   "ok": true
+  },
+  "TLS fine-tune 5x1 prior vs NUMBERS R1 table (0.782) / R6 (0.785)": 0.7824
+ },
+ "missing": [],
+ "n_rows": 76
+}

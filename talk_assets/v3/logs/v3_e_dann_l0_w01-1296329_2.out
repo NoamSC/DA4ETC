@@ -1,0 +1,889 @@
+=== Wed Nov 25 01:55:19 PM IST 2026 node=t-100 job=1296329_2 restart=0 gpu=NVIDIA H100 80GB HBM3 :: DANN lambda=0 1 -> 2
+Loading label mapping...
+Found 180 classes
+
+Found 53 week directories
+Validation week: WEEK-2022-02
+Training on specific week: WEEK-2022-01
+
+################################################################################
+# Week 1/1: WEEK-2022-01
+################################################################################
+
+================================================================================
+Training on WEEK-2022-01, Validating on WEEK-2022-02
+================================================================================
+
+Running sanity check with mock dataloader...
+Epoch 0: GRL Lambda = 0.0
+Sanity check passed: train_loss=5.3957, train_acc=3.12%
+Loading data from WEEK-2022-01...
+  [normalization] using shared stats: /home/anatbr/dataset/CESNET-TLS-Year22_v2/normalization_stats_clipmask.npz
+
+Dataset sizes:
+  Train (WEEK-2022-01): 4,523,016 samples (70672 batches)
+  Test (WEEK-2022-02): 190,328 samples (2974 batches)
+
+Starting training for WEEK-2022-01...
+[lr-sched] CosineAnnealingLR enabled (T_max=50)
+Epoch 0.0: GRL Lambda = 0.0
+Epoch 1: Train Loss=1.2304, Accuracy=68.77%
+         Val Loss=0.9254, Accuracy=75.67%
+         Top-3: 87.97%, Top-5: 91.79%, Top-10: 95.50%
+         Mean Per-Class Precision: 72.18%
+         MMD Loss=0.0000, Regular Loss=1.2304
+         DANN Loss=0.0000, Regular Loss=1.2304
+         CORAL Loss=0.0000, Regular Loss=1.2304
+         *** New best model saved! Val Acc: 75.67% ***
+
+         Timing breakdown:
+           Training:        78.12s ( 57.1%)
+           Validation:      55.27s ( 40.4%)
+           Metrics:          0.34s (  0.2%)
+           Visualizations:   0.34s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          136.73s
+Epoch 0.02: GRL Lambda = 0.009966790676116943
+Epoch 2: Train Loss=0.8584, Accuracy=77.20%
+         Val Loss=0.8240, Accuracy=77.69%
+         Top-3: 89.75%, Top-5: 93.29%, Top-10: 96.37%
+         Mean Per-Class Precision: 72.54%
+         MMD Loss=0.0000, Regular Loss=0.8584
+         DANN Loss=0.0000, Regular Loss=0.8584
+         CORAL Loss=0.0000, Regular Loss=0.8584
+         *** New best model saved! Val Acc: 77.69% ***
+
+         Timing breakdown:
+           Training:        74.17s ( 58.9%)
+           Validation:      48.29s ( 38.3%)
+           Metrics:          0.30s (  0.2%)
+           Visualizations:   0.32s (  0.3%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:          125.93s
+Epoch 0.04: GRL Lambda = 0.019737529754638675
+Epoch 3: Train Loss=0.7725, Accuracy=79.36%
+         Val Loss=0.7727, Accuracy=79.09%
+         Top-3: 90.53%, Top-5: 93.71%, Top-10: 96.60%
+         Mean Per-Class Precision: 76.48%
+         MMD Loss=0.0000, Regular Loss=0.7725
+         DANN Loss=0.0000, Regular Loss=0.7725
+         CORAL Loss=0.0000, Regular Loss=0.7725
+         *** New best model saved! Val Acc: 79.09% ***
+
+         Timing breakdown:
+           Training:        73.85s ( 64.2%)
+           Validation:      37.68s ( 32.7%)
+           Metrics:          0.21s (  0.2%)
+           Visualizations:   0.28s (  0.2%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          115.12s
+Epoch 0.06: GRL Lambda = 0.0291312575340271
+Epoch 4: Train Loss=0.7310, Accuracy=80.36%
+         Val Loss=0.7174, Accuracy=80.69%
+         Top-3: 91.40%, Top-5: 94.46%, Top-10: 97.06%
+         Mean Per-Class Precision: 77.94%
+         MMD Loss=0.0000, Regular Loss=0.7310
+         DANN Loss=0.0000, Regular Loss=0.7310
+         CORAL Loss=0.0000, Regular Loss=0.7310
+         *** New best model saved! Val Acc: 80.69% ***
+
+         Timing breakdown:
+           Training:        70.24s ( 71.1%)
+           Validation:      25.18s ( 25.5%)
+           Metrics:          0.15s (  0.2%)
+           Visualizations:   0.28s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:           98.78s
+Epoch 0.08: GRL Lambda = 0.037994897365570074
+Epoch 5: Train Loss=0.7102, Accuracy=80.85%
+         Val Loss=0.7024, Accuracy=80.75%
+         Top-3: 91.70%, Top-5: 94.72%, Top-10: 97.28%
+         Mean Per-Class Precision: 80.25%
+         MMD Loss=0.0000, Regular Loss=0.7102
+         DANN Loss=0.0000, Regular Loss=0.7102
+         CORAL Loss=0.0000, Regular Loss=0.7102
+         *** New best model saved! Val Acc: 80.75% ***
+
+         Timing breakdown:
+           Training:        73.42s ( 61.8%)
+           Validation:      42.10s ( 35.4%)
+           Metrics:          0.17s (  0.1%)
+           Visualizations:   0.28s (  0.2%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          118.88s
+Epoch 0.1: GRL Lambda = 0.04621171951293945
+Epoch 6: Train Loss=0.6944, Accuracy=81.22%
+         Val Loss=0.7244, Accuracy=80.09%
+         Top-3: 91.28%, Top-5: 94.31%, Top-10: 97.07%
+         Mean Per-Class Precision: 78.14%
+         MMD Loss=0.0000, Regular Loss=0.6944
+         DANN Loss=0.0000, Regular Loss=0.6944
+         CORAL Loss=0.0000, Regular Loss=0.6944
+
+         Timing breakdown:
+           Training:        71.26s ( 61.5%)
+           Validation:      41.06s ( 35.4%)
+           Metrics:          0.39s (  0.3%)
+           Visualizations:   0.32s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          115.84s
+Epoch 0.12: GRL Lambda = 0.05370496511459351
+Epoch 7: Train Loss=0.6794, Accuracy=81.65%
+         Val Loss=0.6548, Accuracy=82.11%
+         Top-3: 92.24%, Top-5: 94.97%, Top-10: 97.45%
+         Mean Per-Class Precision: 79.65%
+         MMD Loss=0.0000, Regular Loss=0.6794
+         DANN Loss=0.0000, Regular Loss=0.6794
+         CORAL Loss=0.0000, Regular Loss=0.6794
+         *** New best model saved! Val Acc: 82.11% ***
+
+         Timing breakdown:
+           Training:        72.81s ( 65.5%)
+           Validation:      34.87s ( 31.4%)
+           Metrics:          0.16s (  0.1%)
+           Visualizations:   0.28s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          111.22s
+Epoch 0.14: GRL Lambda = 0.060436785221099854
+Epoch 8: Train Loss=0.6681, Accuracy=81.97%
+         Val Loss=0.6683, Accuracy=81.69%
+         Top-3: 92.11%, Top-5: 94.91%, Top-10: 97.40%
+         Mean Per-Class Precision: 78.77%
+         MMD Loss=0.0000, Regular Loss=0.6681
+         DANN Loss=0.0000, Regular Loss=0.6681
+         CORAL Loss=0.0000, Regular Loss=0.6681
+
+         Timing breakdown:
+           Training:        71.34s ( 60.8%)
+           Validation:      42.75s ( 36.4%)
+           Metrics:          0.39s (  0.3%)
+           Visualizations:   0.39s (  0.3%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:          117.41s
+Epoch 0.16: GRL Lambda = 0.0664036750793457
+Epoch 9: Train Loss=0.6591, Accuracy=82.16%
+         Val Loss=0.6550, Accuracy=81.96%
+         Top-3: 92.34%, Top-5: 95.16%, Top-10: 97.49%
+         Mean Per-Class Precision: 81.05%
+         MMD Loss=0.0000, Regular Loss=0.6591
+         DANN Loss=0.0000, Regular Loss=0.6591
+         CORAL Loss=0.0000, Regular Loss=0.6591
+
+         Timing breakdown:
+           Training:        72.91s ( 66.0%)
+           Validation:      34.67s ( 31.4%)
+           Metrics:          0.16s (  0.1%)
+           Visualizations:   0.28s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          110.54s
+Epoch 0.18: GRL Lambda = 0.07162977457046509
+Epoch 10: Train Loss=0.6473, Accuracy=82.47%
+         Val Loss=0.6418, Accuracy=82.42%
+         Top-3: 92.61%, Top-5: 95.32%, Top-10: 97.51%
+         Mean Per-Class Precision: 80.29%
+         MMD Loss=0.0000, Regular Loss=0.6473
+         DANN Loss=0.0000, Regular Loss=0.6473
+         CORAL Loss=0.0000, Regular Loss=0.6473
+         *** New best model saved! Val Acc: 82.42% ***
+
+         Timing breakdown:
+           Training:        77.58s ( 59.6%)
+           Validation:      48.65s ( 37.4%)
+           Metrics:          0.43s (  0.3%)
+           Visualizations:   0.29s (  0.2%)
+           Checkpointing:    0.38s (  0.3%)
+           Total:          130.09s
+Epoch 0.2: GRL Lambda = 0.07615940570831299
+Epoch 11: Train Loss=0.6404, Accuracy=82.67%
+         Val Loss=0.6182, Accuracy=83.05%
+         Top-3: 92.76%, Top-5: 95.40%, Top-10: 97.62%
+         Mean Per-Class Precision: 80.84%
+         MMD Loss=0.0000, Regular Loss=0.6404
+         DANN Loss=0.0000, Regular Loss=0.6404
+         CORAL Loss=0.0000, Regular Loss=0.6404
+         *** New best model saved! Val Acc: 83.05% ***
+
+         Timing breakdown:
+           Training:        80.94s ( 62.0%)
+           Validation:      46.06s ( 35.3%)
+           Metrics:          0.29s (  0.2%)
+           Visualizations:   0.35s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          130.54s
+Epoch 0.22: GRL Lambda = 0.08004990816116334
+Epoch 12: Train Loss=0.6277, Accuracy=82.96%
+         Val Loss=0.6172, Accuracy=83.13%
+         Top-3: 92.74%, Top-5: 95.43%, Top-10: 97.56%
+         Mean Per-Class Precision: 80.78%
+         MMD Loss=0.0000, Regular Loss=0.6277
+         DANN Loss=0.0000, Regular Loss=0.6277
+         CORAL Loss=0.0000, Regular Loss=0.6277
+         *** New best model saved! Val Acc: 83.13% ***
+
+         Timing breakdown:
+           Training:        74.45s ( 66.7%)
+           Validation:      32.98s ( 29.6%)
+           Metrics:          0.34s (  0.3%)
+           Visualizations:   0.32s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          111.57s
+Epoch 0.24: GRL Lambda = 0.08336546421051026
+Epoch 13: Train Loss=0.6197, Accuracy=83.20%
+         Val Loss=0.5985, Accuracy=83.57%
+         Top-3: 93.03%, Top-5: 95.56%, Top-10: 97.69%
+         Mean Per-Class Precision: 80.52%
+         MMD Loss=0.0000, Regular Loss=0.6197
+         DANN Loss=0.0000, Regular Loss=0.6197
+         CORAL Loss=0.0000, Regular Loss=0.6197
+         *** New best model saved! Val Acc: 83.57% ***
+
+         Timing breakdown:
+           Training:        71.97s ( 71.8%)
+           Validation:      24.68s ( 24.6%)
+           Metrics:          0.15s (  0.2%)
+           Visualizations:   0.32s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          100.25s
+Epoch 0.26: GRL Lambda = 0.08617231845855713
+Epoch 14: Train Loss=0.6097, Accuracy=83.40%
+         Val Loss=0.6049, Accuracy=83.37%
+         Top-3: 92.94%, Top-5: 95.43%, Top-10: 97.71%
+         Mean Per-Class Precision: 80.58%
+         MMD Loss=0.0000, Regular Loss=0.6097
+         DANN Loss=0.0000, Regular Loss=0.6097
+         CORAL Loss=0.0000, Regular Loss=0.6097
+
+         Timing breakdown:
+           Training:        70.02s ( 71.6%)
+           Validation:      24.43s ( 25.0%)
+           Metrics:          0.27s (  0.3%)
+           Visualizations:   0.38s (  0.4%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:           97.85s
+Epoch 0.28: GRL Lambda = 0.08853516578674317
+Epoch 15: Train Loss=0.5999, Accuracy=83.64%
+         Val Loss=0.6044, Accuracy=83.24%
+         Top-3: 93.03%, Top-5: 95.56%, Top-10: 97.73%
+         Mean Per-Class Precision: 81.36%
+         MMD Loss=0.0000, Regular Loss=0.5999
+         DANN Loss=0.0000, Regular Loss=0.5999
+         CORAL Loss=0.0000, Regular Loss=0.5999
+
+         Timing breakdown:
+           Training:        69.13s ( 67.4%)
+           Validation:      29.62s ( 28.9%)
+           Metrics:          0.37s (  0.4%)
+           Visualizations:   0.30s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          102.57s
+Epoch 0.3: GRL Lambda = 0.09051482677459717
+Epoch 16: Train Loss=0.5911, Accuracy=83.81%
+         Val Loss=0.6044, Accuracy=83.34%
+         Top-3: 93.11%, Top-5: 95.66%, Top-10: 97.74%
+         Mean Per-Class Precision: 81.68%
+         MMD Loss=0.0000, Regular Loss=0.5911
+         DANN Loss=0.0000, Regular Loss=0.5911
+         CORAL Loss=0.0000, Regular Loss=0.5911
+
+         Timing breakdown:
+           Training:        70.66s ( 54.5%)
+           Validation:      55.55s ( 42.8%)
+           Metrics:          0.41s (  0.3%)
+           Visualizations:   0.30s (  0.2%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          129.65s
+Epoch 0.32: GRL Lambda = 0.09216685295104982
+Epoch 17: Train Loss=0.5837, Accuracy=84.09%
+         Val Loss=0.5615, Accuracy=84.57%
+         Top-3: 93.60%, Top-5: 95.97%, Top-10: 97.93%
+         Mean Per-Class Precision: 82.13%
+         MMD Loss=0.0000, Regular Loss=0.5837
+         DANN Loss=0.0000, Regular Loss=0.5837
+         CORAL Loss=0.0000, Regular Loss=0.5837
+         *** New best model saved! Val Acc: 84.57% ***
+
+         Timing breakdown:
+           Training:        67.24s ( 70.1%)
+           Validation:      25.26s ( 26.3%)
+           Metrics:          0.16s (  0.2%)
+           Visualizations:   0.27s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:           95.89s
+Epoch 0.34: GRL Lambda = 0.0935409188270569
+Epoch 18: Train Loss=0.5701, Accuracy=84.42%
+         Val Loss=0.5548, Accuracy=84.67%
+         Top-3: 93.69%, Top-5: 95.93%, Top-10: 97.94%
+         Mean Per-Class Precision: 82.01%
+         MMD Loss=0.0000, Regular Loss=0.5701
+         DANN Loss=0.0000, Regular Loss=0.5701
+         CORAL Loss=0.0000, Regular Loss=0.5701
+         *** New best model saved! Val Acc: 84.67% ***
+
+         Timing breakdown:
+           Training:        70.86s ( 58.8%)
+           Validation:      44.09s ( 36.6%)
+           Metrics:          0.18s (  0.2%)
+           Visualizations:   0.27s (  0.2%)
+           Checkpointing:    1.23s (  1.0%)
+           Total:          120.54s
+Epoch 0.36: GRL Lambda = 0.09468059539794922
+Epoch 19: Train Loss=0.5614, Accuracy=84.70%
+         Val Loss=0.5488, Accuracy=85.03%
+         Top-3: 93.77%, Top-5: 96.04%, Top-10: 97.89%
+         Mean Per-Class Precision: 82.85%
+         MMD Loss=0.0000, Regular Loss=0.5614
+         DANN Loss=0.0000, Regular Loss=0.5614
+         CORAL Loss=0.0000, Regular Loss=0.5614
+         *** New best model saved! Val Acc: 85.03% ***
+
+         Timing breakdown:
+           Training:        76.65s ( 73.1%)
+           Validation:      24.91s ( 23.8%)
+           Metrics:          0.16s (  0.1%)
+           Visualizations:   0.27s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          104.81s
+Epoch 0.38: GRL Lambda = 0.09562373161315918
+Epoch 20: Train Loss=0.5525, Accuracy=84.89%
+         Val Loss=0.5588, Accuracy=84.50%
+         Top-3: 93.64%, Top-5: 95.99%, Top-10: 97.96%
+         Mean Per-Class Precision: 81.64%
+         MMD Loss=0.0000, Regular Loss=0.5525
+         DANN Loss=0.0000, Regular Loss=0.5525
+         CORAL Loss=0.0000, Regular Loss=0.5525
+
+         Timing breakdown:
+           Training:        71.41s ( 73.2%)
+           Validation:      23.08s ( 23.7%)
+           Metrics:          0.16s (  0.2%)
+           Visualizations:   0.27s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:           97.50s
+Epoch 0.4: GRL Lambda = 0.09640275239944458
+Epoch 21: Train Loss=0.5448, Accuracy=85.05%
+         Val Loss=0.5338, Accuracy=85.24%
+         Top-3: 93.98%, Top-5: 96.23%, Top-10: 98.10%
+         Mean Per-Class Precision: 83.59%
+         MMD Loss=0.0000, Regular Loss=0.5448
+         DANN Loss=0.0000, Regular Loss=0.5448
+         CORAL Loss=0.0000, Regular Loss=0.5448
+         *** New best model saved! Val Acc: 85.24% ***
+
+         Timing breakdown:
+           Training:        74.52s ( 60.8%)
+           Validation:      44.45s ( 36.2%)
+           Metrics:          0.48s (  0.4%)
+           Visualizations:   0.33s (  0.3%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:          122.65s
+Epoch 0.42: GRL Lambda = 0.09704519510269166
+Epoch 22: Train Loss=0.5377, Accuracy=85.23%
+         Val Loss=0.5182, Accuracy=85.58%
+         Top-3: 94.06%, Top-5: 96.32%, Top-10: 98.15%
+         Mean Per-Class Precision: 84.19%
+         MMD Loss=0.0000, Regular Loss=0.5377
+         DANN Loss=0.0000, Regular Loss=0.5377
+         CORAL Loss=0.0000, Regular Loss=0.5377
+         *** New best model saved! Val Acc: 85.58% ***
+
+         Timing breakdown:
+           Training:        68.54s ( 60.0%)
+           Validation:      41.88s ( 36.7%)
+           Metrics:          0.42s (  0.4%)
+           Visualizations:   0.30s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          114.14s
+Epoch 0.44: GRL Lambda = 0.0975743055343628
+Epoch 23: Train Loss=0.5243, Accuracy=85.59%
+         Val Loss=0.5041, Accuracy=85.91%
+         Top-3: 94.43%, Top-5: 96.55%, Top-10: 98.20%
+         Mean Per-Class Precision: 84.21%
+         MMD Loss=0.0000, Regular Loss=0.5243
+         DANN Loss=0.0000, Regular Loss=0.5243
+         CORAL Loss=0.0000, Regular Loss=0.5243
+         *** New best model saved! Val Acc: 85.91% ***
+
+         Timing breakdown:
+           Training:        66.36s ( 58.2%)
+           Validation:      43.85s ( 38.4%)
+           Metrics:          0.45s (  0.4%)
+           Visualizations:   0.39s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          114.08s
+Epoch 0.46: GRL Lambda = 0.09800963401794434
+Epoch 24: Train Loss=0.5112, Accuracy=85.91%
+         Val Loss=0.5168, Accuracy=85.60%
+         Top-3: 94.26%, Top-5: 96.41%, Top-10: 98.18%
+         Mean Per-Class Precision: 83.28%
+         MMD Loss=0.0000, Regular Loss=0.5112
+         DANN Loss=0.0000, Regular Loss=0.5112
+         CORAL Loss=0.0000, Regular Loss=0.5112
+
+         Timing breakdown:
+           Training:        72.81s ( 68.3%)
+           Validation:      30.19s ( 28.3%)
+           Metrics:          0.30s (  0.3%)
+           Visualizations:   0.28s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          106.67s
+Epoch 0.48: GRL Lambda = 0.09836748838424683
+Epoch 25: Train Loss=0.5046, Accuracy=86.09%
+         Val Loss=0.4936, Accuracy=86.31%
+         Top-3: 94.51%, Top-5: 96.54%, Top-10: 98.23%
+         Mean Per-Class Precision: 83.71%
+         MMD Loss=0.0000, Regular Loss=0.5046
+         DANN Loss=0.0000, Regular Loss=0.5046
+         CORAL Loss=0.0000, Regular Loss=0.5046
+         *** New best model saved! Val Acc: 86.31% ***
+
+         Timing breakdown:
+           Training:        78.25s ( 53.3%)
+           Validation:      64.20s ( 43.8%)
+           Metrics:          0.45s (  0.3%)
+           Visualizations:   0.34s (  0.2%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:          146.70s
+Epoch 0.5: GRL Lambda = 0.09866143465042115
+Epoch 26: Train Loss=0.4935, Accuracy=86.39%
+         Val Loss=0.4850, Accuracy=86.57%
+         Top-3: 94.64%, Top-5: 96.64%, Top-10: 98.33%
+         Mean Per-Class Precision: 84.17%
+         MMD Loss=0.0000, Regular Loss=0.4935
+         DANN Loss=0.0000, Regular Loss=0.4935
+         CORAL Loss=0.0000, Regular Loss=0.4935
+         *** New best model saved! Val Acc: 86.57% ***
+
+         Timing breakdown:
+           Training:        76.37s ( 70.3%)
+           Validation:      28.80s ( 26.5%)
+           Metrics:          0.16s (  0.2%)
+           Visualizations:   0.31s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          108.62s
+Epoch 0.52: GRL Lambda = 0.09890275001525879
+Epoch 27: Train Loss=0.4808, Accuracy=86.78%
+         Val Loss=0.4675, Accuracy=86.87%
+         Top-3: 94.92%, Top-5: 96.83%, Top-10: 98.39%
+         Mean Per-Class Precision: 85.25%
+         MMD Loss=0.0000, Regular Loss=0.4808
+         DANN Loss=0.0000, Regular Loss=0.4808
+         CORAL Loss=0.0000, Regular Loss=0.4808
+         *** New best model saved! Val Acc: 86.87% ***
+
+         Timing breakdown:
+           Training:        75.83s ( 72.8%)
+           Validation:      24.59s ( 23.6%)
+           Metrics:          0.15s (  0.1%)
+           Visualizations:   0.28s (  0.3%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:          104.12s
+Epoch 0.54: GRL Lambda = 0.09910074472427369
+Epoch 28: Train Loss=0.4690, Accuracy=87.02%
+         Val Loss=0.4662, Accuracy=86.91%
+         Top-3: 94.82%, Top-5: 96.79%, Top-10: 98.41%
+         Mean Per-Class Precision: 85.26%
+         MMD Loss=0.0000, Regular Loss=0.4690
+         DANN Loss=0.0000, Regular Loss=0.4690
+         CORAL Loss=0.0000, Regular Loss=0.4690
+         *** New best model saved! Val Acc: 86.91% ***
+
+         Timing breakdown:
+           Training:        72.69s ( 69.6%)
+           Validation:      28.37s ( 27.2%)
+           Metrics:          0.15s (  0.1%)
+           Visualizations:   0.29s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          104.45s
+Epoch 0.56: GRL Lambda = 0.09926315546035767
+Epoch 29: Train Loss=0.4559, Accuracy=87.35%
+         Val Loss=0.4604, Accuracy=87.00%
+         Top-3: 94.89%, Top-5: 96.93%, Top-10: 98.50%
+         Mean Per-Class Precision: 86.32%
+         MMD Loss=0.0000, Regular Loss=0.4559
+         DANN Loss=0.0000, Regular Loss=0.4559
+         CORAL Loss=0.0000, Regular Loss=0.4559
+         *** New best model saved! Val Acc: 87.00% ***
+
+         Timing breakdown:
+           Training:        69.83s ( 53.7%)
+           Validation:      56.43s ( 43.4%)
+           Metrics:          0.41s (  0.3%)
+           Visualizations:   0.33s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          130.07s
+Epoch 0.58: GRL Lambda = 0.0993963122367859
+Epoch 30: Train Loss=0.4447, Accuracy=87.64%
+         Val Loss=0.4356, Accuracy=87.79%
+         Top-3: 95.30%, Top-5: 97.05%, Top-10: 98.54%
+         Mean Per-Class Precision: 86.59%
+         MMD Loss=0.0000, Regular Loss=0.4447
+         DANN Loss=0.0000, Regular Loss=0.4447
+         CORAL Loss=0.0000, Regular Loss=0.4447
+         *** New best model saved! Val Acc: 87.79% ***
+
+         Timing breakdown:
+           Training:        73.80s ( 62.9%)
+           Validation:      39.83s ( 33.9%)
+           Metrics:          0.44s (  0.4%)
+           Visualizations:   0.28s (  0.2%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:          117.34s
+Epoch 0.6: GRL Lambda = 0.0995054841041565
+Epoch 31: Train Loss=0.4357, Accuracy=87.89%
+         Val Loss=0.4262, Accuracy=88.03%
+         Top-3: 95.40%, Top-5: 97.18%, Top-10: 98.57%
+         Mean Per-Class Precision: 84.52%
+         MMD Loss=0.0000, Regular Loss=0.4357
+         DANN Loss=0.0000, Regular Loss=0.4357
+         CORAL Loss=0.0000, Regular Loss=0.4357
+         *** New best model saved! Val Acc: 88.03% ***
+
+         Timing breakdown:
+           Training:        76.14s ( 72.5%)
+           Validation:      25.25s ( 24.1%)
+           Metrics:          0.18s (  0.2%)
+           Visualizations:   0.30s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          104.96s
+Epoch 0.62: GRL Lambda = 0.0995949387550354
+Epoch 32: Train Loss=0.4245, Accuracy=88.14%
+         Val Loss=0.4186, Accuracy=88.06%
+         Top-3: 95.47%, Top-5: 97.23%, Top-10: 98.62%
+         Mean Per-Class Precision: 86.37%
+         MMD Loss=0.0000, Regular Loss=0.4245
+         DANN Loss=0.0000, Regular Loss=0.4245
+         CORAL Loss=0.0000, Regular Loss=0.4245
+         *** New best model saved! Val Acc: 88.06% ***
+
+         Timing breakdown:
+           Training:        85.92s ( 75.3%)
+           Validation:      24.81s ( 21.7%)
+           Metrics:          0.16s (  0.1%)
+           Visualizations:   0.30s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          114.17s
+Epoch 0.64: GRL Lambda = 0.09966824054718018
+Epoch 33: Train Loss=0.4090, Accuracy=88.55%
+         Val Loss=0.4079, Accuracy=88.45%
+         Top-3: 95.70%, Top-5: 97.35%, Top-10: 98.65%
+         Mean Per-Class Precision: 86.42%
+         MMD Loss=0.0000, Regular Loss=0.4090
+         DANN Loss=0.0000, Regular Loss=0.4090
+         CORAL Loss=0.0000, Regular Loss=0.4090
+         *** New best model saved! Val Acc: 88.45% ***
+
+         Timing breakdown:
+           Training:        73.78s ( 54.5%)
+           Validation:      58.01s ( 42.8%)
+           Metrics:          0.34s (  0.3%)
+           Visualizations:   0.34s (  0.3%)
+           Checkpointing:    0.21s (  0.2%)
+           Total:          135.42s
+Epoch 0.66: GRL Lambda = 0.0997282862663269
+Epoch 34: Train Loss=0.3998, Accuracy=88.85%
+         Val Loss=0.3921, Accuracy=88.94%
+         Top-3: 95.84%, Top-5: 97.44%, Top-10: 98.70%
+         Mean Per-Class Precision: 87.87%
+         MMD Loss=0.0000, Regular Loss=0.3998
+         DANN Loss=0.0000, Regular Loss=0.3998
+         CORAL Loss=0.0000, Regular Loss=0.3998
+         *** New best model saved! Val Acc: 88.94% ***
+
+         Timing breakdown:
+           Training:        70.92s ( 63.2%)
+           Validation:      37.38s ( 33.3%)
+           Metrics:          0.49s (  0.4%)
+           Visualizations:   0.32s (  0.3%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:          112.17s
+Epoch 0.68: GRL Lambda = 0.09977749586105347
+Epoch 35: Train Loss=0.3886, Accuracy=89.10%
+         Val Loss=0.3820, Accuracy=89.11%
+         Top-3: 96.01%, Top-5: 97.52%, Top-10: 98.76%
+         Mean Per-Class Precision: 87.53%
+         MMD Loss=0.0000, Regular Loss=0.3886
+         DANN Loss=0.0000, Regular Loss=0.3886
+         CORAL Loss=0.0000, Regular Loss=0.3886
+         *** New best model saved! Val Acc: 89.11% ***
+
+         Timing breakdown:
+           Training:        80.71s ( 74.3%)
+           Validation:      24.47s ( 22.5%)
+           Metrics:          0.16s (  0.1%)
+           Visualizations:   0.27s (  0.2%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          108.66s
+Epoch 0.7: GRL Lambda = 0.09981780052185059
+Epoch 36: Train Loss=0.3764, Accuracy=89.35%
+         Val Loss=0.3713, Accuracy=89.43%
+         Top-3: 96.12%, Top-5: 97.64%, Top-10: 98.82%
+         Mean Per-Class Precision: 88.09%
+         MMD Loss=0.0000, Regular Loss=0.3764
+         DANN Loss=0.0000, Regular Loss=0.3764
+         CORAL Loss=0.0000, Regular Loss=0.3764
+         *** New best model saved! Val Acc: 89.43% ***
+
+         Timing breakdown:
+           Training:        70.74s ( 52.7%)
+           Validation:      60.18s ( 44.8%)
+           Metrics:          0.31s (  0.2%)
+           Visualizations:   0.30s (  0.2%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          134.32s
+Epoch 0.72: GRL Lambda = 0.0998507857322693
+Epoch 37: Train Loss=0.3669, Accuracy=89.72%
+         Val Loss=0.3611, Accuracy=89.66%
+         Top-3: 96.25%, Top-5: 97.75%, Top-10: 98.86%
+         Mean Per-Class Precision: 88.13%
+         MMD Loss=0.0000, Regular Loss=0.3669
+         DANN Loss=0.0000, Regular Loss=0.3669
+         CORAL Loss=0.0000, Regular Loss=0.3669
+         *** New best model saved! Val Acc: 89.66% ***
+
+         Timing breakdown:
+           Training:        76.90s ( 63.8%)
+           Validation:      40.07s ( 33.2%)
+           Metrics:          0.30s (  0.2%)
+           Visualizations:   0.30s (  0.2%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          120.55s
+Epoch 0.74: GRL Lambda = 0.09987781047821045
+Epoch 38: Train Loss=0.3549, Accuracy=90.00%
+         Val Loss=0.3504, Accuracy=89.96%
+         Top-3: 96.35%, Top-5: 97.83%, Top-10: 98.94%
+         Mean Per-Class Precision: 88.45%
+         MMD Loss=0.0000, Regular Loss=0.3549
+         DANN Loss=0.0000, Regular Loss=0.3549
+         CORAL Loss=0.0000, Regular Loss=0.3549
+         *** New best model saved! Val Acc: 89.96% ***
+
+         Timing breakdown:
+           Training:        70.71s ( 71.9%)
+           Validation:      24.29s ( 24.7%)
+           Metrics:          0.26s (  0.3%)
+           Visualizations:   0.27s (  0.3%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:           98.36s
+Epoch 0.76: GRL Lambda = 0.099899959564209
+Epoch 39: Train Loss=0.3420, Accuracy=90.36%
+         Val Loss=0.3429, Accuracy=90.25%
+         Top-3: 96.49%, Top-5: 97.90%, Top-10: 98.95%
+         Mean Per-Class Precision: 88.93%
+         MMD Loss=0.0000, Regular Loss=0.3420
+         DANN Loss=0.0000, Regular Loss=0.3420
+         CORAL Loss=0.0000, Regular Loss=0.3420
+         *** New best model saved! Val Acc: 90.25% ***
+
+         Timing breakdown:
+           Training:        68.64s ( 67.8%)
+           Validation:      29.15s ( 28.8%)
+           Metrics:          0.15s (  0.2%)
+           Visualizations:   0.28s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          101.23s
+Epoch 0.78: GRL Lambda = 0.09991809129714967
+Epoch 40: Train Loss=0.3342, Accuracy=90.57%
+         Val Loss=0.3278, Accuracy=90.73%
+         Top-3: 96.63%, Top-5: 97.99%, Top-10: 99.02%
+         Mean Per-Class Precision: 89.63%
+         MMD Loss=0.0000, Regular Loss=0.3342
+         DANN Loss=0.0000, Regular Loss=0.3342
+         CORAL Loss=0.0000, Regular Loss=0.3342
+         *** New best model saved! Val Acc: 90.73% ***
+
+         Timing breakdown:
+           Training:        64.76s ( 59.2%)
+           Validation:      41.07s ( 37.6%)
+           Metrics:          0.20s (  0.2%)
+           Visualizations:   0.30s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          109.33s
+Epoch 0.8: GRL Lambda = 0.09993293285369874
+Epoch 41: Train Loss=0.3196, Accuracy=90.94%
+         Val Loss=0.3211, Accuracy=90.82%
+         Top-3: 96.78%, Top-5: 98.09%, Top-10: 99.01%
+         Mean Per-Class Precision: 89.40%
+         MMD Loss=0.0000, Regular Loss=0.3196
+         DANN Loss=0.0000, Regular Loss=0.3196
+         CORAL Loss=0.0000, Regular Loss=0.3196
+         *** New best model saved! Val Acc: 90.82% ***
+
+         Timing breakdown:
+           Training:        66.80s ( 56.6%)
+           Validation:      48.06s ( 40.7%)
+           Metrics:          0.16s (  0.1%)
+           Visualizations:   0.31s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          118.10s
+Epoch 0.82: GRL Lambda = 0.09994508028030397
+Epoch 42: Train Loss=0.3117, Accuracy=91.19%
+         Val Loss=0.3094, Accuracy=91.16%
+         Top-3: 96.91%, Top-5: 98.12%, Top-10: 99.06%
+         Mean Per-Class Precision: 90.34%
+         MMD Loss=0.0000, Regular Loss=0.3117
+         DANN Loss=0.0000, Regular Loss=0.3117
+         CORAL Loss=0.0000, Regular Loss=0.3117
+         *** New best model saved! Val Acc: 91.16% ***
+
+         Timing breakdown:
+           Training:        74.00s ( 61.8%)
+           Validation:      41.95s ( 35.0%)
+           Metrics:          0.49s (  0.4%)
+           Visualizations:   0.33s (  0.3%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:          119.74s
+Epoch 0.84: GRL Lambda = 0.09995504617691041
+Epoch 43: Train Loss=0.3015, Accuracy=91.47%
+         Val Loss=0.3016, Accuracy=91.32%
+         Top-3: 96.97%, Top-5: 98.18%, Top-10: 99.10%
+         Mean Per-Class Precision: 90.24%
+         MMD Loss=0.0000, Regular Loss=0.3015
+         DANN Loss=0.0000, Regular Loss=0.3015
+         CORAL Loss=0.0000, Regular Loss=0.3015
+         *** New best model saved! Val Acc: 91.32% ***
+
+         Timing breakdown:
+           Training:        72.86s ( 59.3%)
+           Validation:      46.41s ( 37.8%)
+           Metrics:          0.16s (  0.1%)
+           Visualizations:   0.32s (  0.3%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          122.80s
+Epoch 0.86: GRL Lambda = 0.09996320009231568
+Epoch 44: Train Loss=0.2921, Accuracy=91.72%
+         Val Loss=0.2902, Accuracy=91.76%
+         Top-3: 97.13%, Top-5: 98.26%, Top-10: 99.13%
+         Mean Per-Class Precision: 90.82%
+         MMD Loss=0.0000, Regular Loss=0.2921
+         DANN Loss=0.0000, Regular Loss=0.2921
+         CORAL Loss=0.0000, Regular Loss=0.2921
+         *** New best model saved! Val Acc: 91.76% ***
+
+         Timing breakdown:
+           Training:        70.39s ( 51.7%)
+           Validation:      61.96s ( 45.6%)
+           Metrics:          0.50s (  0.4%)
+           Visualizations:   0.33s (  0.2%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          136.02s
+Epoch 0.88: GRL Lambda = 0.09996986389160156
+Epoch 45: Train Loss=0.2864, Accuracy=91.89%
+         Val Loss=0.2874, Accuracy=91.85%
+         Top-3: 97.16%, Top-5: 98.29%, Top-10: 99.15%
+         Mean Per-Class Precision: 90.79%
+         MMD Loss=0.0000, Regular Loss=0.2864
+         DANN Loss=0.0000, Regular Loss=0.2864
+         CORAL Loss=0.0000, Regular Loss=0.2864
+         *** New best model saved! Val Acc: 91.85% ***
+
+         Timing breakdown:
+           Training:        67.23s ( 71.3%)
+           Validation:      23.59s ( 25.0%)
+           Metrics:          0.15s (  0.2%)
+           Visualizations:   0.31s (  0.3%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:           94.31s
+Epoch 0.9: GRL Lambda = 0.099975323677063
+Epoch 46: Train Loss=0.2817, Accuracy=91.99%
+         Val Loss=0.2820, Accuracy=91.94%
+         Top-3: 97.24%, Top-5: 98.34%, Top-10: 99.17%
+         Mean Per-Class Precision: 90.80%
+         MMD Loss=0.0000, Regular Loss=0.2817
+         DANN Loss=0.0000, Regular Loss=0.2817
+         CORAL Loss=0.0000, Regular Loss=0.2817
+         *** New best model saved! Val Acc: 91.94% ***
+
+         Timing breakdown:
+           Training:        65.43s ( 55.8%)
+           Validation:      48.22s ( 41.2%)
+           Metrics:          0.22s (  0.2%)
+           Visualizations:   0.31s (  0.3%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          117.15s
+Epoch 0.92: GRL Lambda = 0.0999797821044922
+Epoch 47: Train Loss=0.2727, Accuracy=92.25%
+         Val Loss=0.2795, Accuracy=91.99%
+         Top-3: 97.23%, Top-5: 98.33%, Top-10: 99.17%
+         Mean Per-Class Precision: 90.98%
+         MMD Loss=0.0000, Regular Loss=0.2727
+         DANN Loss=0.0000, Regular Loss=0.2727
+         CORAL Loss=0.0000, Regular Loss=0.2727
+         *** New best model saved! Val Acc: 91.99% ***
+
+         Timing breakdown:
+           Training:        64.67s ( 71.1%)
+           Validation:      22.95s ( 25.2%)
+           Metrics:          0.33s (  0.4%)
+           Visualizations:   0.27s (  0.3%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:           91.02s
+Epoch 0.94: GRL Lambda = 0.09998345375061035
+Epoch 48: Train Loss=0.2710, Accuracy=92.33%
+         Val Loss=0.2737, Accuracy=92.22%
+         Top-3: 97.33%, Top-5: 98.39%, Top-10: 99.18%
+         Mean Per-Class Precision: 91.20%
+         MMD Loss=0.0000, Regular Loss=0.2710
+         DANN Loss=0.0000, Regular Loss=0.2710
+         CORAL Loss=0.0000, Regular Loss=0.2710
+         *** New best model saved! Val Acc: 92.22% ***
+
+         Timing breakdown:
+           Training:        73.30s ( 53.4%)
+           Validation:      60.44s ( 44.1%)
+           Metrics:          0.33s (  0.2%)
+           Visualizations:   0.26s (  0.2%)
+           Checkpointing:    0.11s (  0.1%)
+           Total:          137.17s
+Epoch 0.96: GRL Lambda = 0.09998645782470704
+Epoch 49: Train Loss=0.2681, Accuracy=92.39%
+         Val Loss=0.2722, Accuracy=92.28%
+         Top-3: 97.35%, Top-5: 98.40%, Top-10: 99.19%
+         Mean Per-Class Precision: 91.24%
+         MMD Loss=0.0000, Regular Loss=0.2681
+         DANN Loss=0.0000, Regular Loss=0.2681
+         CORAL Loss=0.0000, Regular Loss=0.2681
+         *** New best model saved! Val Acc: 92.28% ***
+
+         Timing breakdown:
+           Training:        69.33s ( 65.2%)
+           Validation:      33.26s ( 31.3%)
+           Metrics:          0.47s (  0.4%)
+           Visualizations:   0.29s (  0.3%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:          106.31s
+Epoch 0.98: GRL Lambda = 0.09998891353607178
+Epoch 50: Train Loss=0.2681, Accuracy=92.38%
+         Val Loss=0.2712, Accuracy=92.31%
+         Top-3: 97.34%, Top-5: 98.40%, Top-10: 99.19%
+         Mean Per-Class Precision: 91.28%
+         MMD Loss=0.0000, Regular Loss=0.2681
+         DANN Loss=0.0000, Regular Loss=0.2681
+         CORAL Loss=0.0000, Regular Loss=0.2681
+         *** New best model saved! Val Acc: 92.31% ***
+
+         Timing breakdown:
+           Training:        68.40s ( 74.3%)
+           Validation:      20.03s ( 21.8%)
+           Metrics:          0.15s (  0.2%)
+           Visualizations:   0.28s (  0.3%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:           92.01s
+Training completed.
+
+Best model saved at epoch 50 with validation accuracy: 92.31%
+TensorBoard logs saved to: exps/../talk_assets/v3/exps/dann_l0_fwd_w01/WEEK-2022-01_val_WEEK-2022-02/tensorboard
+To view logs, run: tensorboard --logdir exps/../talk_assets/v3/exps/dann_l0_fwd_w01/WEEK-2022-01_val_WEEK-2022-02/tensorboard
+
+✓ Completed training for WEEK-2022-01
+  Results saved to: exps/../talk_assets/v3/exps/dann_l0_fwd_w01/WEEK-2022-01_val_WEEK-2022-02
+
+================================================================================
+TRAINING COMPLETE
+================================================================================
+Successfully trained on 1 weeks
+
+Results:
+  WEEK-2022-01: exps/../talk_assets/v3/exps/dann_l0_fwd_w01/WEEK-2022-01_val_WEEK-2022-02
+================================================================================
+
+=== done Wed Nov 25 03:36:37 PM IST 2026 rc=0

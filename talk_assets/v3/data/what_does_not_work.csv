@@ -1,0 +1,50 @@
+area,dataset,idea,result,value,reference,reference_value,source
+detect which apps change,CESNET-TLS-Year22,share-shift detector (top 18 apps/wk),precision of flags (share of flags on apps that stepped within 4 wk),0.15,chance,0.05,NUMBERS D1
+detect which apps change,CESNET-TLS-Year22,share-shift detector (top 18 apps/wk),flags in the 3 weeks BEFORE a step (early warning),0.24,chance,0.27,NUMBERS D1
+detect which apps change,CESNET-QUICEXT-25,share-shift detector (> 0.3),flags in the 3 weeks BEFORE a step (early warning),0.39,chance,0.45,NUMBERS D1
+detect which apps change,CESNET-TLS-Year22,confidence-drop detector (> 0.05),precision of flags,0.23,chance,0.05,NUMBERS D1
+detect which apps change,CESNET-TLS-Year22,confidence-drop detector (> 0.05),flags in the 3 weeks before a step (slightly above chance; median lag 0),0.33,chance,0.21,NUMBERS D1
+detect which apps change,CESNET-TLS-Year22,stronger scores: energy / conformal credibility / packet-size KS (13 flags/wk),precision of flags,0.20 / 0.17 / 0.13,confidence drop,0.23,NUMBERS D4
+detect which apps change,CESNET-TLS-Year22,predict which apps will step from fragility to padding (+64/+144 B),AUC,0.56,chance,0.5,NUMBERS A3d
+detect which apps change,CESNET-QUICEXT-25,predict which apps will step from fragility to padding,AUC,0.47,chance,0.5,NUMBERS A3d
+targeted labeling,CESNET-TLS-Year22,"label only the apps a label-free detector flags (~138 apps/wk, K=5, last layer)",macro-F1,0.744,record every app equally (K=5),0.77,NUMBERS R1 (loses at every K 5-1000 by 0.021-0.027)
+targeted labeling,CESNET-TLS-Year22,"boost labels to apps that stepped, WITH hindsight (oracle; half the budget)","macro-F1 minus equal split (K=5/25/100, last layer)",-0.001 / -0.002 / -0.002,equal split,0.0,NUMBERS R6
+targeted labeling,CESNET-TLS-Year22,"all labels to the apps that stepped (oracle, beta 0)",macro-F1 minus equal split (K=5/25),-0.054 / -0.068,equal split,0.0,NUMBERS R6
+targeted labeling,CESNET-TLS-Year22,boost labels to label-free shift-flagged apps,macro-F1 minus equal split (K=5/25/100),0.000 / -0.001 / -0.003,equal split,0.0,NUMBERS R6
+targeted labeling,CESNET-TLS-Year22,record only in the weeks a detector ranks highest (9 recording weeks: tv / confidence),macro-F1,0.722 / 0.700,"same number of weeks, even calendar",0.741,NUMBERS D3
+targeted labeling,CESNET-TLS-Year22,record when the energy score triggers (9 weeks; fires in artifact weeks),macro-F1,0.733,"even calendar, 9 weeks",0.741,NUMBERS D4
+targeted labeling,CESNET-TLS-Year22,causal confidence trigger,fires in no week (only the first recording),0.59,record every week (K=5),0.77,NUMBERS D2/D3
+targeted labeling,CESNET-QUICEXT-25,"causal confidence trigger (5 recording weeks, 17% of labels) -- PARTLY works",macro-F1 (last 12 / whole year),0.689 / 0.754,every week (last 12 / whole year); static whole year 0.755,0.701 / 0.761,NUMBERS D3; schedules_summary.json
+unsupervised adaptation,CESNET-TLS-Year22,AdaBN,macro-F1,0.628,static,0.625,v3 data/maint_tls.csv (= paper Fig. maint)
+unsupervised adaptation,CESNET-TLS-Year22,TENT,macro-F1,0.595,static,0.625,v3 data/maint_tls.csv (= paper Fig. maint)
+unsupervised adaptation,CESNET-TLS-Year22,CoTTA,macro-F1,0.557,static,0.625,v3 data/maint_tls.csv (= paper Fig. maint)
+unsupervised adaptation,CESNET-TLS-Year22,Self-training,macro-F1,0.602,static,0.625,v3 data/maint_tls.csv (= paper Fig. maint)
+unsupervised adaptation,CESNET-TLS-Year22,UniAlign,macro-F1,0.559,static,0.625,v3 data/maint_tls.csv (= paper Fig. maint)
+unsupervised adaptation,CESNET-TLS-Year22,DroidEvolver++,macro-F1,0.154,static,0.625,v3 data/maint_tls.csv (= paper Fig. maint)
+unsupervised adaptation,CESNET-TLS-Year22,Proteus,macro-F1,0.567,static,0.625,v3 data/maint_tls.csv (= paper Fig. maint)
+unsupervised adaptation,CESNET-TLS-Year22,DANN,macro-F1,0.646,static,0.625,v3 data/maint_tls.csv (= paper Fig. maint)
+unsupervised adaptation,CESNET-QUICEXT-25,AdaBN,macro-F1,0.642,static,0.655,v3 data/maint_quic.csv (= paper Fig. maint)
+unsupervised adaptation,CESNET-QUICEXT-25,TENT,macro-F1,0.399,static,0.655,v3 data/maint_quic.csv (= paper Fig. maint)
+unsupervised adaptation,CESNET-QUICEXT-25,CoTTA,macro-F1,0.384,static,0.655,v3 data/maint_quic.csv (= paper Fig. maint)
+unsupervised adaptation,CESNET-QUICEXT-25,Self-training,macro-F1,0.635,static,0.655,v3 data/maint_quic.csv (= paper Fig. maint)
+unsupervised adaptation,CESNET-QUICEXT-25,UniAlign,macro-F1,0.654,static,0.655,v3 data/maint_quic.csv (= paper Fig. maint)
+unsupervised adaptation,CESNET-QUICEXT-25,DroidEvolver++,macro-F1,0.366,static,0.655,v3 data/maint_quic.csv (= paper Fig. maint)
+unsupervised adaptation,CESNET-QUICEXT-25,Proteus,macro-F1,0.363,static,0.655,v3 data/maint_quic.csv (= paper Fig. maint)
+unsupervised adaptation,CESNET-QUICEXT-25,DANN,macro-F1,0.638,static,0.655,v3 data/maint_quic.csv (= paper Fig. maint)
+unsupervised adaptation,CESNET-QUICEXT-25,LAME / SAR / SHOT (robust / source-free TTA),macro-F1,0.619 / 0.597 / 0.230,static,0.655,NUMBERS A5e
+unsupervised adaptation,CESNET-TLS-Year22,LAME / SAR,macro-F1 minus static,-0.011 / -0.004,static,0.0,NUMBERS A5e
+unsupervised adaptation,both,"any adaptation method, on apps that NEVER changed",mean F1 change of never-changed apps,< 0 for every method,static,0.0,"NUMBERS A5 / QS2 (p5, p15)"
+unsupervised adaptation,CESNET-QUICEXT-25,TENT / CoTTA / DANN tuned on target labels (oracle lr / lambda grid),best macro-F1,0.602 / 0.591 / 0.643,static,0.655,talk B3/D (b2_score.json)
+unsupervised adaptation,CESNET-QUICEXT-25,TENT / CoTTA with 4x larger batches,macro-F1,0.596 / 0.564,static,0.655,talk B2
+unsupervised adaptation,CESNET-TLS-Year22,TENT / CoTTA with 4x larger batches,macro-F1,0.618 / 0.614,static,0.625,talk F
+labeled repair,CESNET-TLS-Year22,"train from scratch every week on a lab budget (5 flows/app, no correction)",macro-F1,0.606,static,0.625,v3 solution_ladder.csv
+labeled repair,CESNET-QUICEXT-25,"train from scratch every week (5 / 25 / 100 flows/app, with correction)",macro-F1,0.463 / 0.495 / 0.532,static,0.655,v3 solution_ladder.csv
+labeled repair,CESNET-QUICEXT-25,"weekly retraining with every flow labeled, TLS recipe (100 epochs from scratch)",macro-F1,0.654,static,0.655,v3 data/maint_quic.csv (talk A)
+labeled repair,CESNET-TLS-Year22,"partial retraining (post-fusion block; also LoRA, LP-FT, last layer) instead of full fine-tune","macro-F1 minus full fine-tune (K=5/25/100, block)",-0.003 / -0.010 / -0.010,full fine-tune,0.0,NUMBERS R6
+labeled repair,CESNET-TLS-Year22,"estimate the app mix (BBSE) instead of using the training-week mix (900/wk, last layer)",macro-F1,0.762,training-week prior,0.77,NUMBERS R5 / Fig. prior (frozen >= BBSE in every seed and setting)
+labeled repair,CESNET-QUICEXT-25,"estimate the app mix (BBSE), 250/wk",macro-F1,0.683,training-week prior,0.712,NUMBERS R5 / Fig. prior
+labeled repair,CESNET-QUICEXT-25,application-mix correction on a FINE-TUNED network at 5 flows/app (new cell; helps at 25x1 and above),macro-F1 with correction,0.585,"same, without correction",0.688,v3 solution_ladder.csv (H)
+labeled repair,CESNET-TLS-Year22,"more flows from the same single session per app (K = max x 1, ~245k/wk)",macro-F1 (last layer / from scratch),0.797 / 0.868,"4 sessions per app (196k/wk), from scratch",0.88,NUMBERS R1 notes (plateau)
+labeled repair,CESNET-TLS-Year22,record every 2 / 4 / 8 weeks instead of weekly (K=5),macro-F1 minus weekly,-0.011 / -0.029 / -0.056,weekly,0.0,NUMBERS R3
+labeled repair,CESNET-TLS-Year22,allocate lab labels by the model's predicted class (BBSE-proportional) instead of equally,macro-F1 (lab labels),0.666,equal split,0.77,NUMBERS R2
+labeled repair,CESNET-TLS-Year22,label flows by destination IP (learned on week 16) instead of a lab,gap closed (macro-F1),63% (0.808),"lab labels, matched labels/wk",88% (0.880),NUMBERS R9 (IP labels vanish for 33% of server-class step apps)

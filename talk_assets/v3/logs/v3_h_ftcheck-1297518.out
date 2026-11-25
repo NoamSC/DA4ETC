@@ -1,0 +1,18 @@
+=== Wed Nov 25 05:51:21 PM IST 2026 node=n-303 job=1297518 restart=0 gpu=NVIDIA GeForce RTX 3090 git=9964be76 :: talk_assets/v3/scripts/h_quic_ft.py --K 25 --seed 0 --weeks 2025-W10,2025-W22 --outsub h_quic_ft_check
+ft 2025-W10 {'epoch': 1, 'val_acc': 0.9116, 'val_balacc': 0.9006, 'val_loss': 0.4423, 'val_loss_bal': 0.4981, 'sec': 6.1, 'val_nonfinite_logits': 0.0, 'weights_finite': True, 'train_loss': 0.8566, 'n_nonfinite_steps': 0}
+ft 2025-W10 {'epoch': 2, 'val_acc': 0.9275, 'val_balacc': 0.9264, 'val_loss': 0.3426, 'val_loss_bal': 0.3632, 'sec': 6.8, 'val_nonfinite_logits': 0.0, 'weights_finite': True, 'train_loss': 0.4546, 'n_nonfinite_steps': 0}
+ft 2025-W10 {'epoch': 3, 'val_acc': 0.9309, 'val_balacc': 0.9315, 'val_loss': 0.2977, 'val_loss_bal': 0.3081, 'sec': 7.4, 'val_nonfinite_logits': 0.0, 'weights_finite': True, 'train_loss': 0.3154, 'n_nonfinite_steps': 0}
+ft 2025-W10 {'epoch': 4, 'val_acc': 0.9301, 'val_balacc': 0.9303, 'val_loss': 0.2807, 'val_loss_bal': 0.2835, 'sec': 8.4, 'val_nonfinite_logits': 0.0, 'weights_finite': True, 'train_loss': 0.2279, 'n_nonfinite_steps': 0}
+ft 2025-W10 {'epoch': 5, 'val_acc': 0.9263, 'val_balacc': 0.9275, 'val_loss': 0.2717, 'val_loss_bal': 0.2727, 'sec': 9.4, 'val_nonfinite_logits': 0.0, 'weights_finite': True, 'train_loss': 0.1788, 'n_nonfinite_steps': 0}
+ft 2025-W10 {'epoch': 6, 'val_acc': 0.9275, 'val_balacc': 0.9262, 'val_loss': 0.2664, 'val_loss_bal': 0.2656, 'sec': 10.2, 'val_nonfinite_logits': 0.0, 'weights_finite': True, 'train_loss': 0.1439, 'n_nonfinite_steps': 0}
+ft 2025-W10 bank 26470 epochs 6 {'none': 0.6643820848869026, 'bbse': 0.6212250942552835, 'src_frozen': 0.6765032640903352, 'bbse_unif_s': 0.6051466995671446, 'src_frozen_unif_s': 0.6422701890695863} 11s
+ft 2025-W22 {'epoch': 1, 'val_acc': 0.9248, 'val_balacc': 0.9128, 'val_loss': 0.3942, 'val_loss_bal': 0.4551, 'sec': 1.8, 'val_nonfinite_logits': 0.0, 'weights_finite': True, 'train_loss': 0.8178, 'n_nonfinite_steps': 0}
+ft 2025-W22 {'epoch': 2, 'val_acc': 0.9334, 'val_balacc': 0.9271, 'val_loss': 0.2969, 'val_loss_bal': 0.3261, 'sec': 3.5, 'val_nonfinite_logits': 0.0, 'weights_finite': True, 'train_loss': 0.368, 'n_nonfinite_steps': 0}
+ft 2025-W22 {'epoch': 3, 'val_acc': 0.9311, 'val_balacc': 0.9256, 'val_loss': 0.2633, 'val_loss_bal': 0.2808, 'sec': 5.1, 'val_nonfinite_logits': 0.0, 'weights_finite': True, 'train_loss': 0.246, 'n_nonfinite_steps': 0}
+ft 2025-W22 {'epoch': 4, 'val_acc': 0.9357, 'val_balacc': 0.9302, 'val_loss': 0.2455, 'val_loss_bal': 0.2635, 'sec': 6.4, 'val_nonfinite_logits': 0.0, 'weights_finite': True, 'train_loss': 0.1758, 'n_nonfinite_steps': 0}
+ft 2025-W22 {'epoch': 5, 'val_acc': 0.9365, 'val_balacc': 0.9328, 'val_loss': 0.2374, 'val_loss_bal': 0.2506, 'sec': 7.9, 'val_nonfinite_logits': 0.0, 'weights_finite': True, 'train_loss': 0.1352, 'n_nonfinite_steps': 0}
+ft 2025-W22 {'epoch': 6, 'val_acc': 0.9373, 'val_balacc': 0.9331, 'val_loss': 0.2293, 'val_loss_bal': 0.2435, 'sec': 9.5, 'val_nonfinite_logits': 0.0, 'weights_finite': True, 'train_loss': 0.1104, 'n_nonfinite_steps': 0}
+ft 2025-W22 {'epoch': 7, 'val_acc': 0.935, 'val_balacc': 0.9305, 'val_loss': 0.2401, 'val_loss_bal': 0.2556, 'sec': 10.9, 'val_nonfinite_logits': 0.0, 'weights_finite': True, 'train_loss': 0.0891, 'n_nonfinite_steps': 0}
+ft 2025-W22 {'epoch': 8, 'val_acc': 0.9368, 'val_balacc': 0.9321, 'val_loss': 0.2318, 'val_loss_bal': 0.252, 'sec': 12.3, 'val_nonfinite_logits': 0.0, 'weights_finite': True, 'train_loss': 0.0797, 'n_nonfinite_steps': 0}
+ft 2025-W22 bank 38446 epochs 8 {'none': 0.6003353068155307, 'bbse': 0.6450526428372505, 'src_frozen': 0.7332595946762379, 'bbse_unif_s': 0.6407742426537076, 'src_frozen_unif_s': 0.7317518982015045} 13s
+=== done Wed Nov 25 05:53:02 PM IST 2026 rc=0

@@ -1,0 +1,7 @@
+# model weights, prediction files, symlink trees and raw downloads stay on disk (paths in REPORT.md)
+exps/
+data/a_tls_oracle_infer/
+data/a_tls_expdir/
+data/e_dann_l0_lastepoch/
+data/e_expdir/
+data/g_ct_download/

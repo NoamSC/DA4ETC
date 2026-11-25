@@ -1,0 +1,11 @@
+=== Wed Nov 25 01:50:11 PM IST 2026 node=n-301 job=1296311 restart=0 gpu=NVIDIA GeForce RTX 3090 git= :: talk_assets/v3/scripts/a_tls_oracle_infer.py --weeks 17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52 --shard 0 --nshards 5
+shard 0/5: 7 pairs, 180 classes
+  m17->w17: n=428269 acc=0.9623 -> /home/anatbr/students/noamshakedc/da4etc/talk_assets/v3/data/a_tls_oracle_infer/weekly_retrain_diagonal/WEEK-2022-17.npz
+  m22->w22: n=355107 acc=0.9636 -> /home/anatbr/students/noamshakedc/da4etc/talk_assets/v3/data/a_tls_oracle_infer/weekly_retrain_diagonal/WEEK-2022-22.npz
+  m27->w27: n=197512 acc=0.9660 -> /home/anatbr/students/noamshakedc/da4etc/talk_assets/v3/data/a_tls_oracle_infer/weekly_retrain_diagonal/WEEK-2022-27.npz
+  m32->w32: n=211582 acc=0.9670 -> /home/anatbr/students/noamshakedc/da4etc/talk_assets/v3/data/a_tls_oracle_infer/weekly_retrain_diagonal/WEEK-2022-32.npz
+  m38->w38: n=292562 acc=0.9696 -> /home/anatbr/students/noamshakedc/da4etc/talk_assets/v3/data/a_tls_oracle_infer/weekly_retrain_diagonal/WEEK-2022-38.npz
+  m43->w43: n=262094 acc=0.9690 -> /home/anatbr/students/noamshakedc/da4etc/talk_assets/v3/data/a_tls_oracle_infer/weekly_retrain_diagonal/WEEK-2022-43.npz
+  m48->w48: n=328104 acc=0.9686 -> /home/anatbr/students/noamshakedc/da4etc/talk_assets/v3/data/a_tls_oracle_infer/weekly_retrain_diagonal/WEEK-2022-48.npz
+Done.
+=== done Wed Nov 25 02:21:46 PM IST 2026 rc=0

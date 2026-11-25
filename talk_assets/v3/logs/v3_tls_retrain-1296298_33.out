@@ -1,0 +1,1910 @@
+=== Wed Nov 25 01:49:25 PM IST 2026 node=n-306 gpu=NVIDIA GeForce RTX 3090 job=1296298_33 restart=0 git=9964be76
+Loading label mapping...
+Found 180 classes
+
+Found 53 week directories
+Training on specific week: WEEK-2022-33
+
+################################################################################
+# Week 1/1: WEEK-2022-33
+################################################################################
+
+================================================================================
+Training on WEEK-2022-33
+================================================================================
+
+Running sanity check with mock dataloader...
+Sanity check passed: train_loss=5.5218, train_acc=0.00%
+Loading data from WEEK-2022-33...
+  [normalization] using shared stats: /home/anatbr/dataset/CESNET-TLS-Year22_v2/normalization_stats_clipmask.npz
+[valfromtrain] /home/anatbr/dataset/CESNET-TLS-Year22_v2/WEEK-2022-33/train.parquet: 4892814 rows, candidates 4892814 -> train 4648173, val 244641 (frac 0.05, seed 12345); test.parquet NOT used
+
+Dataset sizes:
+  Train (WEEK-2022-33): 4,648,173 samples (72627 batches)
+  Test: 244,641 samples (3823 batches)
+
+Starting training for WEEK-2022-33...
+[lr-sched] CosineAnnealingLR enabled (T_max=100)
+Epoch 1: Train Loss=0.9343, Accuracy=75.72%
+         Val Loss=0.6139, Accuracy=83.03%
+         Top-3: 93.37%, Top-5: 96.03%, Top-10: 98.10%
+         Mean Per-Class Precision: 77.66%
+         MMD Loss=0.0000, Regular Loss=0.9343
+         DANN Loss=0.0000, Regular Loss=0.9343
+         CORAL Loss=0.0000, Regular Loss=0.9343
+         *** New best model saved! Val Acc: 83.03% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_1.html
+         t-SNE visualization saved to plots/tsne_epoch_1.html
+
+         Timing breakdown:
+           Training:       160.71s ( 70.6%)
+           Validation:      49.08s ( 21.6%)
+           Metrics:          0.50s (  0.2%)
+           Visualizations:  14.05s (  6.2%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:          227.61s
+Epoch 2: Train Loss=0.6135, Accuracy=83.11%
+         Val Loss=0.5115, Accuracy=85.62%
+         Top-3: 94.86%, Top-5: 97.04%, Top-10: 98.62%
+         Mean Per-Class Precision: 81.36%
+         MMD Loss=0.0000, Regular Loss=0.6135
+         DANN Loss=0.0000, Regular Loss=0.6135
+         CORAL Loss=0.0000, Regular Loss=0.6135
+         *** New best model saved! Val Acc: 85.62% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_2.html
+         t-SNE visualization saved to plots/tsne_epoch_2.html
+
+         Timing breakdown:
+           Training:       164.20s ( 70.7%)
+           Validation:      52.61s ( 22.6%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.52s (  5.0%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          232.36s
+Epoch 3: Train Loss=0.5554, Accuracy=84.51%
+         Val Loss=0.4602, Accuracy=86.56%
+         Top-3: 95.45%, Top-5: 97.44%, Top-10: 98.86%
+         Mean Per-Class Precision: 82.23%
+         MMD Loss=0.0000, Regular Loss=0.5554
+         DANN Loss=0.0000, Regular Loss=0.5554
+         CORAL Loss=0.0000, Regular Loss=0.5554
+         *** New best model saved! Val Acc: 86.56% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_3.html
+         t-SNE visualization saved to plots/tsne_epoch_3.html
+
+         Timing breakdown:
+           Training:       160.99s ( 71.0%)
+           Validation:      50.14s ( 22.1%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.61s (  5.1%)
+           Checkpointing:    0.11s (  0.0%)
+           Total:          226.85s
+Epoch 4: Train Loss=0.5298, Accuracy=85.16%
+         Val Loss=0.4454, Accuracy=87.11%
+         Top-3: 95.69%, Top-5: 97.61%, Top-10: 98.94%
+         Mean Per-Class Precision: 82.14%
+         MMD Loss=0.0000, Regular Loss=0.5298
+         DANN Loss=0.0000, Regular Loss=0.5298
+         CORAL Loss=0.0000, Regular Loss=0.5298
+         *** New best model saved! Val Acc: 87.11% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_4.html
+         t-SNE visualization saved to plots/tsne_epoch_4.html
+
+         Timing breakdown:
+           Training:       167.53s ( 72.4%)
+           Validation:      48.60s ( 21.0%)
+           Metrics:          0.38s (  0.2%)
+           Visualizations:  11.51s (  5.0%)
+           Checkpointing:    0.11s (  0.0%)
+           Total:          231.56s
+Epoch 5: Train Loss=0.5100, Accuracy=85.61%
+         Val Loss=0.4377, Accuracy=87.32%
+         Top-3: 95.85%, Top-5: 97.68%, Top-10: 98.97%
+         Mean Per-Class Precision: 82.51%
+         MMD Loss=0.0000, Regular Loss=0.5100
+         DANN Loss=0.0000, Regular Loss=0.5100
+         CORAL Loss=0.0000, Regular Loss=0.5100
+         *** New best model saved! Val Acc: 87.32% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_5.html
+         t-SNE visualization saved to plots/tsne_epoch_5.html
+
+         Timing breakdown:
+           Training:       165.39s ( 71.1%)
+           Validation:      51.63s ( 22.2%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.48s (  4.9%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:          232.55s
+Epoch 6: Train Loss=0.4995, Accuracy=85.95%
+         Val Loss=0.4245, Accuracy=87.96%
+         Top-3: 95.92%, Top-5: 97.72%, Top-10: 99.01%
+         Mean Per-Class Precision: 82.10%
+         MMD Loss=0.0000, Regular Loss=0.4995
+         DANN Loss=0.0000, Regular Loss=0.4995
+         CORAL Loss=0.0000, Regular Loss=0.4995
+         *** New best model saved! Val Acc: 87.96% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_6.html
+         t-SNE visualization saved to plots/tsne_epoch_6.html
+
+         Timing breakdown:
+           Training:       163.55s ( 70.6%)
+           Validation:      52.48s ( 22.6%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.64s (  5.0%)
+           Checkpointing:    0.11s (  0.0%)
+           Total:          231.79s
+Epoch 7: Train Loss=0.4918, Accuracy=86.17%
+         Val Loss=0.4017, Accuracy=88.35%
+         Top-3: 96.28%, Top-5: 97.91%, Top-10: 99.08%
+         Mean Per-Class Precision: 83.61%
+         MMD Loss=0.0000, Regular Loss=0.4918
+         DANN Loss=0.0000, Regular Loss=0.4918
+         CORAL Loss=0.0000, Regular Loss=0.4918
+         *** New best model saved! Val Acc: 88.35% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_7.html
+         t-SNE visualization saved to plots/tsne_epoch_7.html
+
+         Timing breakdown:
+           Training:       165.94s ( 72.0%)
+           Validation:      48.96s ( 21.2%)
+           Metrics:          0.38s (  0.2%)
+           Visualizations:  11.58s (  5.0%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          230.39s
+Epoch 8: Train Loss=0.4850, Accuracy=86.28%
+         Val Loss=0.4061, Accuracy=88.22%
+         Top-3: 96.05%, Top-5: 97.80%, Top-10: 99.01%
+         Mean Per-Class Precision: 83.06%
+         MMD Loss=0.0000, Regular Loss=0.4850
+         DANN Loss=0.0000, Regular Loss=0.4850
+         CORAL Loss=0.0000, Regular Loss=0.4850
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_8.html
+         t-SNE visualization saved to plots/tsne_epoch_8.html
+
+         Timing breakdown:
+           Training:       159.06s ( 70.7%)
+           Validation:      50.93s ( 22.6%)
+           Metrics:          0.38s (  0.2%)
+           Visualizations:  11.42s (  5.1%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          225.03s
+Epoch 9: Train Loss=0.4785, Accuracy=86.49%
+         Val Loss=0.3943, Accuracy=88.57%
+         Top-3: 96.19%, Top-5: 97.90%, Top-10: 99.10%
+         Mean Per-Class Precision: 84.50%
+         MMD Loss=0.0000, Regular Loss=0.4785
+         DANN Loss=0.0000, Regular Loss=0.4785
+         CORAL Loss=0.0000, Regular Loss=0.4785
+         *** New best model saved! Val Acc: 88.57% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_9.html
+         t-SNE visualization saved to plots/tsne_epoch_9.html
+
+         Timing breakdown:
+           Training:       162.58s ( 70.4%)
+           Validation:      52.56s ( 22.8%)
+           Metrics:          0.55s (  0.2%)
+           Visualizations:  11.65s (  5.0%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          230.93s
+Epoch 10: Train Loss=0.4701, Accuracy=86.69%
+         Val Loss=0.3891, Accuracy=88.88%
+         Top-3: 96.31%, Top-5: 97.89%, Top-10: 99.04%
+         Mean Per-Class Precision: 83.81%
+         MMD Loss=0.0000, Regular Loss=0.4701
+         DANN Loss=0.0000, Regular Loss=0.4701
+         CORAL Loss=0.0000, Regular Loss=0.4701
+         *** New best model saved! Val Acc: 88.88% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_10.html
+         t-SNE visualization saved to plots/tsne_epoch_10.html
+
+         Timing breakdown:
+           Training:       153.80s ( 69.5%)
+           Validation:      51.44s ( 23.3%)
+           Metrics:          0.37s (  0.2%)
+           Visualizations:  11.91s (  5.4%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          221.19s
+Epoch 11: Train Loss=0.4687, Accuracy=86.74%
+         Val Loss=0.3843, Accuracy=88.87%
+         Top-3: 96.30%, Top-5: 97.94%, Top-10: 99.10%
+         Mean Per-Class Precision: 84.52%
+         MMD Loss=0.0000, Regular Loss=0.4687
+         DANN Loss=0.0000, Regular Loss=0.4687
+         CORAL Loss=0.0000, Regular Loss=0.4687
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_11.html
+         t-SNE visualization saved to plots/tsne_epoch_11.html
+
+         Timing breakdown:
+           Training:       164.49s ( 70.2%)
+           Validation:      54.02s ( 23.1%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.60s (  5.0%)
+           Checkpointing:    0.11s (  0.0%)
+           Total:          234.32s
+Epoch 12: Train Loss=0.4634, Accuracy=86.85%
+         Val Loss=0.3920, Accuracy=88.73%
+         Top-3: 96.33%, Top-5: 97.99%, Top-10: 99.13%
+         Mean Per-Class Precision: 84.77%
+         MMD Loss=0.0000, Regular Loss=0.4634
+         DANN Loss=0.0000, Regular Loss=0.4634
+         CORAL Loss=0.0000, Regular Loss=0.4634
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_12.html
+         t-SNE visualization saved to plots/tsne_epoch_12.html
+
+         Timing breakdown:
+           Training:       170.26s ( 72.4%)
+           Validation:      49.51s ( 21.0%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.69s (  5.0%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          235.27s
+Epoch 13: Train Loss=0.4609, Accuracy=86.94%
+         Val Loss=0.3816, Accuracy=88.84%
+         Top-3: 96.50%, Top-5: 98.08%, Top-10: 99.12%
+         Mean Per-Class Precision: 83.97%
+         MMD Loss=0.0000, Regular Loss=0.4609
+         DANN Loss=0.0000, Regular Loss=0.4609
+         CORAL Loss=0.0000, Regular Loss=0.4609
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_13.html
+         t-SNE visualization saved to plots/tsne_epoch_13.html
+
+         Timing breakdown:
+           Training:       165.59s ( 71.3%)
+           Validation:      51.45s ( 22.1%)
+           Metrics:          0.38s (  0.2%)
+           Visualizations:  11.50s (  5.0%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          232.33s
+Epoch 14: Train Loss=0.4585, Accuracy=87.00%
+         Val Loss=0.3773, Accuracy=89.10%
+         Top-3: 96.57%, Top-5: 98.14%, Top-10: 99.17%
+         Mean Per-Class Precision: 84.70%
+         MMD Loss=0.0000, Regular Loss=0.4585
+         DANN Loss=0.0000, Regular Loss=0.4585
+         CORAL Loss=0.0000, Regular Loss=0.4585
+         *** New best model saved! Val Acc: 89.10% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_14.html
+         t-SNE visualization saved to plots/tsne_epoch_14.html
+
+         Timing breakdown:
+           Training:       171.51s ( 72.8%)
+           Validation:      48.43s ( 20.6%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.60s (  4.9%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          235.51s
+Epoch 15: Train Loss=0.4524, Accuracy=87.21%
+         Val Loss=0.3718, Accuracy=89.15%
+         Top-3: 96.46%, Top-5: 98.13%, Top-10: 99.22%
+         Mean Per-Class Precision: 84.20%
+         MMD Loss=0.0000, Regular Loss=0.4524
+         DANN Loss=0.0000, Regular Loss=0.4524
+         CORAL Loss=0.0000, Regular Loss=0.4524
+         *** New best model saved! Val Acc: 89.15% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_15.html
+         t-SNE visualization saved to plots/tsne_epoch_15.html
+
+         Timing breakdown:
+           Training:       164.41s ( 70.5%)
+           Validation:      52.79s ( 22.6%)
+           Metrics:          0.42s (  0.2%)
+           Visualizations:  11.93s (  5.1%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:          233.24s
+Epoch 16: Train Loss=0.4518, Accuracy=87.17%
+         Val Loss=0.3839, Accuracy=88.90%
+         Top-3: 96.46%, Top-5: 98.11%, Top-10: 99.17%
+         Mean Per-Class Precision: 83.72%
+         MMD Loss=0.0000, Regular Loss=0.4518
+         DANN Loss=0.0000, Regular Loss=0.4518
+         CORAL Loss=0.0000, Regular Loss=0.4518
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_16.html
+         t-SNE visualization saved to plots/tsne_epoch_16.html
+
+         Timing breakdown:
+           Training:       164.00s ( 70.7%)
+           Validation:      52.58s ( 22.7%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.44s (  4.9%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          232.07s
+Epoch 17: Train Loss=0.4475, Accuracy=87.31%
+         Val Loss=0.3696, Accuracy=89.38%
+         Top-3: 96.55%, Top-5: 98.03%, Top-10: 99.15%
+         Mean Per-Class Precision: 84.56%
+         MMD Loss=0.0000, Regular Loss=0.4475
+         DANN Loss=0.0000, Regular Loss=0.4475
+         CORAL Loss=0.0000, Regular Loss=0.4475
+         *** New best model saved! Val Acc: 89.38% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_17.html
+         t-SNE visualization saved to plots/tsne_epoch_17.html
+
+         Timing breakdown:
+           Training:       160.21s ( 70.6%)
+           Validation:      50.68s ( 22.3%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.70s (  5.2%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          226.88s
+Epoch 18: Train Loss=0.4417, Accuracy=87.49%
+         Val Loss=0.3777, Accuracy=88.91%
+         Top-3: 96.54%, Top-5: 98.11%, Top-10: 99.23%
+         Mean Per-Class Precision: 84.10%
+         MMD Loss=0.0000, Regular Loss=0.4417
+         DANN Loss=0.0000, Regular Loss=0.4417
+         CORAL Loss=0.0000, Regular Loss=0.4417
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_18.html
+         t-SNE visualization saved to plots/tsne_epoch_18.html
+
+         Timing breakdown:
+           Training:       158.71s ( 69.8%)
+           Validation:      53.41s ( 23.5%)
+           Metrics:          0.38s (  0.2%)
+           Visualizations:  11.53s (  5.1%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          227.46s
+Epoch 19: Train Loss=0.4418, Accuracy=87.39%
+         Val Loss=0.3824, Accuracy=89.00%
+         Top-3: 96.43%, Top-5: 98.06%, Top-10: 99.16%
+         Mean Per-Class Precision: 83.17%
+         MMD Loss=0.0000, Regular Loss=0.4418
+         DANN Loss=0.0000, Regular Loss=0.4418
+         CORAL Loss=0.0000, Regular Loss=0.4418
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_19.html
+         t-SNE visualization saved to plots/tsne_epoch_19.html
+
+         Timing breakdown:
+           Training:       161.59s ( 71.5%)
+           Validation:      48.11s ( 21.3%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  12.33s (  5.5%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          226.07s
+Epoch 20: Train Loss=0.4387, Accuracy=87.53%
+         Val Loss=0.3540, Accuracy=89.73%
+         Top-3: 96.65%, Top-5: 98.19%, Top-10: 99.24%
+         Mean Per-Class Precision: 84.73%
+         MMD Loss=0.0000, Regular Loss=0.4387
+         DANN Loss=0.0000, Regular Loss=0.4387
+         CORAL Loss=0.0000, Regular Loss=0.4387
+         *** New best model saved! Val Acc: 89.73% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_20.html
+         t-SNE visualization saved to plots/tsne_epoch_20.html
+
+         Timing breakdown:
+           Training:       145.79s ( 69.3%)
+           Validation:      48.22s ( 22.9%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  12.14s (  5.8%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          210.26s
+Epoch 21: Train Loss=0.4341, Accuracy=87.66%
+         Val Loss=0.3727, Accuracy=89.16%
+         Top-3: 96.64%, Top-5: 98.13%, Top-10: 99.14%
+         Mean Per-Class Precision: 83.92%
+         MMD Loss=0.0000, Regular Loss=0.4341
+         DANN Loss=0.0000, Regular Loss=0.4341
+         CORAL Loss=0.0000, Regular Loss=0.4341
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_21.html
+         t-SNE visualization saved to plots/tsne_epoch_21.html
+
+         Timing breakdown:
+           Training:       151.85s ( 69.5%)
+           Validation:      50.86s ( 23.3%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  12.21s (  5.6%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          218.63s
+Epoch 22: Train Loss=0.4309, Accuracy=87.76%
+         Val Loss=0.3638, Accuracy=89.49%
+         Top-3: 96.64%, Top-5: 98.17%, Top-10: 99.22%
+         Mean Per-Class Precision: 85.40%
+         MMD Loss=0.0000, Regular Loss=0.4309
+         DANN Loss=0.0000, Regular Loss=0.4309
+         CORAL Loss=0.0000, Regular Loss=0.4309
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_22.html
+         t-SNE visualization saved to plots/tsne_epoch_22.html
+
+         Timing breakdown:
+           Training:       155.69s ( 69.0%)
+           Validation:      53.99s ( 23.9%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  12.09s (  5.4%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          225.57s
+Epoch 23: Train Loss=0.4296, Accuracy=87.84%
+         Val Loss=0.3454, Accuracy=89.95%
+         Top-3: 96.90%, Top-5: 98.37%, Top-10: 99.26%
+         Mean Per-Class Precision: 84.69%
+         MMD Loss=0.0000, Regular Loss=0.4296
+         DANN Loss=0.0000, Regular Loss=0.4296
+         CORAL Loss=0.0000, Regular Loss=0.4296
+         *** New best model saved! Val Acc: 89.95% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_23.html
+         t-SNE visualization saved to plots/tsne_epoch_23.html
+
+         Timing breakdown:
+           Training:       161.11s ( 70.2%)
+           Validation:      52.36s ( 22.8%)
+           Metrics:          0.41s (  0.2%)
+           Visualizations:  11.90s (  5.2%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:          229.53s
+Epoch 24: Train Loss=0.4251, Accuracy=87.86%
+         Val Loss=0.3380, Accuracy=90.22%
+         Top-3: 96.77%, Top-5: 98.26%, Top-10: 99.26%
+         Mean Per-Class Precision: 84.37%
+         MMD Loss=0.0000, Regular Loss=0.4251
+         DANN Loss=0.0000, Regular Loss=0.4251
+         CORAL Loss=0.0000, Regular Loss=0.4251
+         *** New best model saved! Val Acc: 90.22% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_24.html
+         t-SNE visualization saved to plots/tsne_epoch_24.html
+
+         Timing breakdown:
+           Training:       167.63s ( 72.1%)
+           Validation:      49.21s ( 21.2%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.67s (  5.0%)
+           Checkpointing:    0.11s (  0.0%)
+           Total:          232.62s
+Epoch 25: Train Loss=0.4245, Accuracy=87.90%
+         Val Loss=0.3443, Accuracy=90.03%
+         Top-3: 96.88%, Top-5: 98.34%, Top-10: 99.29%
+         Mean Per-Class Precision: 84.63%
+         MMD Loss=0.0000, Regular Loss=0.4245
+         DANN Loss=0.0000, Regular Loss=0.4245
+         CORAL Loss=0.0000, Regular Loss=0.4245
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_25.html
+         t-SNE visualization saved to plots/tsne_epoch_25.html
+
+         Timing breakdown:
+           Training:       165.82s ( 70.4%)
+           Validation:      54.17s ( 23.0%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.42s (  4.8%)
+           Checkpointing:    0.11s (  0.0%)
+           Total:          235.65s
+Epoch 26: Train Loss=0.4212, Accuracy=87.98%
+         Val Loss=0.3445, Accuracy=89.92%
+         Top-3: 96.91%, Top-5: 98.34%, Top-10: 99.31%
+         Mean Per-Class Precision: 84.18%
+         MMD Loss=0.0000, Regular Loss=0.4212
+         DANN Loss=0.0000, Regular Loss=0.4212
+         CORAL Loss=0.0000, Regular Loss=0.4212
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_26.html
+         t-SNE visualization saved to plots/tsne_epoch_26.html
+
+         Timing breakdown:
+           Training:       157.66s ( 70.0%)
+           Validation:      51.89s ( 23.0%)
+           Metrics:          0.42s (  0.2%)
+           Visualizations:  11.93s (  5.3%)
+           Checkpointing:    0.11s (  0.0%)
+           Total:          225.37s
+Epoch 27: Train Loss=0.4135, Accuracy=88.17%
+         Val Loss=0.3628, Accuracy=89.51%
+         Top-3: 96.69%, Top-5: 98.22%, Top-10: 99.27%
+         Mean Per-Class Precision: 85.16%
+         MMD Loss=0.0000, Regular Loss=0.4135
+         DANN Loss=0.0000, Regular Loss=0.4135
+         CORAL Loss=0.0000, Regular Loss=0.4135
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_27.html
+         t-SNE visualization saved to plots/tsne_epoch_27.html
+
+         Timing breakdown:
+           Training:       168.56s ( 71.5%)
+           Validation:      51.78s ( 22.0%)
+           Metrics:          0.42s (  0.2%)
+           Visualizations:  11.57s (  4.9%)
+           Checkpointing:    0.11s (  0.0%)
+           Total:          235.89s
+Epoch 28: Train Loss=0.4126, Accuracy=88.22%
+         Val Loss=0.3428, Accuracy=90.07%
+         Top-3: 96.91%, Top-5: 98.34%, Top-10: 99.28%
+         Mean Per-Class Precision: 86.17%
+         MMD Loss=0.0000, Regular Loss=0.4126
+         DANN Loss=0.0000, Regular Loss=0.4126
+         CORAL Loss=0.0000, Regular Loss=0.4126
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_28.html
+         t-SNE visualization saved to plots/tsne_epoch_28.html
+
+         Timing breakdown:
+           Training:       165.15s ( 70.6%)
+           Validation:      53.58s ( 22.9%)
+           Metrics:          0.38s (  0.2%)
+           Visualizations:  11.39s (  4.9%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:          233.90s
+Epoch 29: Train Loss=0.4060, Accuracy=88.35%
+         Val Loss=0.3502, Accuracy=89.76%
+         Top-3: 96.81%, Top-5: 98.26%, Top-10: 99.27%
+         Mean Per-Class Precision: 84.37%
+         MMD Loss=0.0000, Regular Loss=0.4060
+         DANN Loss=0.0000, Regular Loss=0.4060
+         CORAL Loss=0.0000, Regular Loss=0.4060
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_29.html
+         t-SNE visualization saved to plots/tsne_epoch_29.html
+
+         Timing breakdown:
+           Training:       160.45s ( 69.5%)
+           Validation:      54.51s ( 23.6%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.98s (  5.2%)
+           Checkpointing:    0.14s (  0.1%)
+           Total:          230.75s
+Epoch 30: Train Loss=0.4050, Accuracy=88.44%
+         Val Loss=0.3392, Accuracy=90.03%
+         Top-3: 96.87%, Top-5: 98.36%, Top-10: 99.30%
+         Mean Per-Class Precision: 85.10%
+         MMD Loss=0.0000, Regular Loss=0.4050
+         DANN Loss=0.0000, Regular Loss=0.4050
+         CORAL Loss=0.0000, Regular Loss=0.4050
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_30.html
+         t-SNE visualization saved to plots/tsne_epoch_30.html
+
+         Timing breakdown:
+           Training:       160.01s ( 69.1%)
+           Validation:      55.16s ( 23.8%)
+           Metrics:          0.42s (  0.2%)
+           Visualizations:  12.27s (  5.3%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          231.60s
+Epoch 31: Train Loss=0.4015, Accuracy=88.51%
+         Val Loss=0.3440, Accuracy=89.89%
+         Top-3: 96.91%, Top-5: 98.34%, Top-10: 99.30%
+         Mean Per-Class Precision: 85.37%
+         MMD Loss=0.0000, Regular Loss=0.4015
+         DANN Loss=0.0000, Regular Loss=0.4015
+         CORAL Loss=0.0000, Regular Loss=0.4015
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_31.html
+         t-SNE visualization saved to plots/tsne_epoch_31.html
+
+         Timing breakdown:
+           Training:       160.34s ( 69.9%)
+           Validation:      53.27s ( 23.2%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.80s (  5.1%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          229.39s
+Epoch 32: Train Loss=0.3986, Accuracy=88.59%
+         Val Loss=0.3284, Accuracy=90.43%
+         Top-3: 97.01%, Top-5: 98.38%, Top-10: 99.31%
+         Mean Per-Class Precision: 84.57%
+         MMD Loss=0.0000, Regular Loss=0.3986
+         DANN Loss=0.0000, Regular Loss=0.3986
+         CORAL Loss=0.0000, Regular Loss=0.3986
+         *** New best model saved! Val Acc: 90.43% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_32.html
+         t-SNE visualization saved to plots/tsne_epoch_32.html
+
+         Timing breakdown:
+           Training:       152.31s ( 69.4%)
+           Validation:      51.04s ( 23.3%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.60s (  5.3%)
+           Checkpointing:    0.14s (  0.1%)
+           Total:          219.43s
+Epoch 33: Train Loss=0.3925, Accuracy=88.74%
+         Val Loss=0.3288, Accuracy=90.39%
+         Top-3: 97.06%, Top-5: 98.41%, Top-10: 99.32%
+         Mean Per-Class Precision: 85.68%
+         MMD Loss=0.0000, Regular Loss=0.3925
+         DANN Loss=0.0000, Regular Loss=0.3925
+         CORAL Loss=0.0000, Regular Loss=0.3925
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_33.html
+         t-SNE visualization saved to plots/tsne_epoch_33.html
+
+         Timing breakdown:
+           Training:       164.15s ( 71.1%)
+           Validation:      51.43s ( 22.3%)
+           Metrics:          0.38s (  0.2%)
+           Visualizations:  11.36s (  4.9%)
+           Checkpointing:    0.14s (  0.1%)
+           Total:          230.76s
+Epoch 34: Train Loss=0.3918, Accuracy=88.77%
+         Val Loss=0.3256, Accuracy=90.52%
+         Top-3: 97.12%, Top-5: 98.43%, Top-10: 99.35%
+         Mean Per-Class Precision: 86.10%
+         MMD Loss=0.0000, Regular Loss=0.3918
+         DANN Loss=0.0000, Regular Loss=0.3918
+         CORAL Loss=0.0000, Regular Loss=0.3918
+         *** New best model saved! Val Acc: 90.52% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_34.html
+         t-SNE visualization saved to plots/tsne_epoch_34.html
+
+         Timing breakdown:
+           Training:       169.34s ( 70.9%)
+           Validation:      54.16s ( 22.7%)
+           Metrics:          0.38s (  0.2%)
+           Visualizations:  11.18s (  4.7%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          238.69s
+Epoch 35: Train Loss=0.3881, Accuracy=88.87%
+         Val Loss=0.3114, Accuracy=90.79%
+         Top-3: 97.29%, Top-5: 98.58%, Top-10: 99.37%
+         Mean Per-Class Precision: 85.95%
+         MMD Loss=0.0000, Regular Loss=0.3881
+         DANN Loss=0.0000, Regular Loss=0.3881
+         CORAL Loss=0.0000, Regular Loss=0.3881
+         *** New best model saved! Val Acc: 90.79% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_35.html
+         t-SNE visualization saved to plots/tsne_epoch_35.html
+
+         Timing breakdown:
+           Training:       160.42s ( 71.2%)
+           Validation:      49.51s ( 22.0%)
+           Metrics:          0.38s (  0.2%)
+           Visualizations:  11.37s (  5.0%)
+           Checkpointing:    0.11s (  0.0%)
+           Total:          225.18s
+Epoch 36: Train Loss=0.3861, Accuracy=88.94%
+         Val Loss=0.3123, Accuracy=90.74%
+         Top-3: 97.20%, Top-5: 98.51%, Top-10: 99.36%
+         Mean Per-Class Precision: 86.75%
+         MMD Loss=0.0000, Regular Loss=0.3861
+         DANN Loss=0.0000, Regular Loss=0.3861
+         CORAL Loss=0.0000, Regular Loss=0.3861
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_36.html
+         t-SNE visualization saved to plots/tsne_epoch_36.html
+
+         Timing breakdown:
+           Training:       168.24s ( 72.7%)
+           Validation:      48.33s ( 20.9%)
+           Metrics:          0.37s (  0.2%)
+           Visualizations:  11.32s (  4.9%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          231.49s
+Epoch 37: Train Loss=0.3791, Accuracy=89.10%
+         Val Loss=0.3162, Accuracy=90.77%
+         Top-3: 97.16%, Top-5: 98.54%, Top-10: 99.37%
+         Mean Per-Class Precision: 85.66%
+         MMD Loss=0.0000, Regular Loss=0.3791
+         DANN Loss=0.0000, Regular Loss=0.3791
+         CORAL Loss=0.0000, Regular Loss=0.3791
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_37.html
+         t-SNE visualization saved to plots/tsne_epoch_37.html
+
+         Timing breakdown:
+           Training:       163.23s ( 72.1%)
+           Validation:      47.94s ( 21.2%)
+           Metrics:          0.38s (  0.2%)
+           Visualizations:  11.52s (  5.1%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          226.26s
+Epoch 38: Train Loss=0.3780, Accuracy=89.09%
+         Val Loss=0.3141, Accuracy=90.74%
+         Top-3: 97.25%, Top-5: 98.50%, Top-10: 99.37%
+         Mean Per-Class Precision: 86.56%
+         MMD Loss=0.0000, Regular Loss=0.3780
+         DANN Loss=0.0000, Regular Loss=0.3780
+         CORAL Loss=0.0000, Regular Loss=0.3780
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_38.html
+         t-SNE visualization saved to plots/tsne_epoch_38.html
+
+         Timing breakdown:
+           Training:       165.74s ( 70.7%)
+           Validation:      53.23s ( 22.7%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.93s (  5.1%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          234.58s
+Epoch 39: Train Loss=0.3750, Accuracy=89.22%
+         Val Loss=0.3100, Accuracy=90.85%
+         Top-3: 97.22%, Top-5: 98.54%, Top-10: 99.31%
+         Mean Per-Class Precision: 85.34%
+         MMD Loss=0.0000, Regular Loss=0.3750
+         DANN Loss=0.0000, Regular Loss=0.3750
+         CORAL Loss=0.0000, Regular Loss=0.3750
+         *** New best model saved! Val Acc: 90.85% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_39.html
+         t-SNE visualization saved to plots/tsne_epoch_39.html
+
+         Timing breakdown:
+           Training:       158.41s ( 70.0%)
+           Validation:      51.91s ( 22.9%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.98s (  5.3%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          226.44s
+Epoch 40: Train Loss=0.3721, Accuracy=89.27%
+         Val Loss=0.3197, Accuracy=90.58%
+         Top-3: 97.24%, Top-5: 98.55%, Top-10: 99.38%
+         Mean Per-Class Precision: 86.32%
+         MMD Loss=0.0000, Regular Loss=0.3721
+         DANN Loss=0.0000, Regular Loss=0.3721
+         CORAL Loss=0.0000, Regular Loss=0.3721
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_40.html
+         t-SNE visualization saved to plots/tsne_epoch_40.html
+
+         Timing breakdown:
+           Training:       163.50s ( 71.6%)
+           Validation:      48.84s ( 21.4%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  12.19s (  5.3%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          228.30s
+Epoch 41: Train Loss=0.3656, Accuracy=89.47%
+         Val Loss=0.3091, Accuracy=90.82%
+         Top-3: 97.36%, Top-5: 98.60%, Top-10: 99.41%
+         Mean Per-Class Precision: 87.13%
+         MMD Loss=0.0000, Regular Loss=0.3656
+         DANN Loss=0.0000, Regular Loss=0.3656
+         CORAL Loss=0.0000, Regular Loss=0.3656
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_41.html
+         t-SNE visualization saved to plots/tsne_epoch_41.html
+
+         Timing breakdown:
+           Training:       162.25s ( 70.4%)
+           Validation:      52.21s ( 22.7%)
+           Metrics:          0.41s (  0.2%)
+           Visualizations:  11.91s (  5.2%)
+           Checkpointing:    0.11s (  0.0%)
+           Total:          230.32s
+Epoch 42: Train Loss=0.3627, Accuracy=89.53%
+         Val Loss=0.2928, Accuracy=91.25%
+         Top-3: 97.47%, Top-5: 98.68%, Top-10: 99.42%
+         Mean Per-Class Precision: 86.77%
+         MMD Loss=0.0000, Regular Loss=0.3627
+         DANN Loss=0.0000, Regular Loss=0.3627
+         CORAL Loss=0.0000, Regular Loss=0.3627
+         *** New best model saved! Val Acc: 91.25% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_42.html
+         t-SNE visualization saved to plots/tsne_epoch_42.html
+
+         Timing breakdown:
+           Training:       155.14s ( 69.2%)
+           Validation:      52.84s ( 23.6%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.97s (  5.3%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          224.31s
+Epoch 43: Train Loss=0.3608, Accuracy=89.62%
+         Val Loss=0.2940, Accuracy=91.27%
+         Top-3: 97.45%, Top-5: 98.70%, Top-10: 99.47%
+         Mean Per-Class Precision: 87.11%
+         MMD Loss=0.0000, Regular Loss=0.3608
+         DANN Loss=0.0000, Regular Loss=0.3608
+         CORAL Loss=0.0000, Regular Loss=0.3608
+         *** New best model saved! Val Acc: 91.27% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_43.html
+         t-SNE visualization saved to plots/tsne_epoch_43.html
+
+         Timing breakdown:
+           Training:       161.80s ( 71.5%)
+           Validation:      48.85s ( 21.6%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.57s (  5.1%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          226.24s
+Epoch 44: Train Loss=0.3542, Accuracy=89.75%
+         Val Loss=0.3127, Accuracy=90.70%
+         Top-3: 97.26%, Top-5: 98.61%, Top-10: 99.42%
+         Mean Per-Class Precision: 86.24%
+         MMD Loss=0.0000, Regular Loss=0.3542
+         DANN Loss=0.0000, Regular Loss=0.3542
+         CORAL Loss=0.0000, Regular Loss=0.3542
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_44.html
+         t-SNE visualization saved to plots/tsne_epoch_44.html
+
+         Timing breakdown:
+           Training:       165.26s ( 70.4%)
+           Validation:      54.11s ( 23.0%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.60s (  4.9%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          234.77s
+Epoch 45: Train Loss=0.3511, Accuracy=89.87%
+         Val Loss=0.2894, Accuracy=91.52%
+         Top-3: 97.43%, Top-5: 98.66%, Top-10: 99.44%
+         Mean Per-Class Precision: 87.07%
+         MMD Loss=0.0000, Regular Loss=0.3511
+         DANN Loss=0.0000, Regular Loss=0.3511
+         CORAL Loss=0.0000, Regular Loss=0.3511
+         *** New best model saved! Val Acc: 91.52% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_45.html
+         t-SNE visualization saved to plots/tsne_epoch_45.html
+
+         Timing breakdown:
+           Training:       163.04s ( 71.6%)
+           Validation:      48.11s ( 21.1%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.89s (  5.2%)
+           Checkpointing:    0.34s (  0.1%)
+           Total:          227.76s
+Epoch 46: Train Loss=0.3463, Accuracy=90.01%
+         Val Loss=0.2881, Accuracy=91.51%
+         Top-3: 97.57%, Top-5: 98.70%, Top-10: 99.44%
+         Mean Per-Class Precision: 86.61%
+         MMD Loss=0.0000, Regular Loss=0.3463
+         DANN Loss=0.0000, Regular Loss=0.3463
+         CORAL Loss=0.0000, Regular Loss=0.3463
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_46.html
+         t-SNE visualization saved to plots/tsne_epoch_46.html
+
+         Timing breakdown:
+           Training:       162.49s ( 70.5%)
+           Validation:      52.18s ( 22.6%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.91s (  5.2%)
+           Checkpointing:    0.11s (  0.0%)
+           Total:          230.40s
+Epoch 47: Train Loss=0.3437, Accuracy=90.05%
+         Val Loss=0.2830, Accuracy=91.68%
+         Top-3: 97.55%, Top-5: 98.72%, Top-10: 99.48%
+         Mean Per-Class Precision: 87.45%
+         MMD Loss=0.0000, Regular Loss=0.3437
+         DANN Loss=0.0000, Regular Loss=0.3437
+         CORAL Loss=0.0000, Regular Loss=0.3437
+         *** New best model saved! Val Acc: 91.68% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_47.html
+         t-SNE visualization saved to plots/tsne_epoch_47.html
+
+         Timing breakdown:
+           Training:       162.13s ( 69.8%)
+           Validation:      54.62s ( 23.5%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.48s (  4.9%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          232.29s
+Epoch 48: Train Loss=0.3385, Accuracy=90.17%
+         Val Loss=0.2845, Accuracy=91.46%
+         Top-3: 97.54%, Top-5: 98.74%, Top-10: 99.47%
+         Mean Per-Class Precision: 87.42%
+         MMD Loss=0.0000, Regular Loss=0.3385
+         DANN Loss=0.0000, Regular Loss=0.3385
+         CORAL Loss=0.0000, Regular Loss=0.3385
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_48.html
+         t-SNE visualization saved to plots/tsne_epoch_48.html
+
+         Timing breakdown:
+           Training:       168.48s ( 70.9%)
+           Validation:      53.81s ( 22.6%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.73s (  4.9%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          237.71s
+Epoch 49: Train Loss=0.3349, Accuracy=90.30%
+         Val Loss=0.2784, Accuracy=91.73%
+         Top-3: 97.59%, Top-5: 98.77%, Top-10: 99.50%
+         Mean Per-Class Precision: 87.52%
+         MMD Loss=0.0000, Regular Loss=0.3349
+         DANN Loss=0.0000, Regular Loss=0.3349
+         CORAL Loss=0.0000, Regular Loss=0.3349
+         *** New best model saved! Val Acc: 91.73% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_49.html
+         t-SNE visualization saved to plots/tsne_epoch_49.html
+
+         Timing breakdown:
+           Training:       165.19s ( 71.0%)
+           Validation:      51.25s ( 22.0%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.91s (  5.1%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          232.57s
+Epoch 50: Train Loss=0.3302, Accuracy=90.45%
+         Val Loss=0.2679, Accuracy=92.04%
+         Top-3: 97.71%, Top-5: 98.83%, Top-10: 99.52%
+         Mean Per-Class Precision: 87.26%
+         MMD Loss=0.0000, Regular Loss=0.3302
+         DANN Loss=0.0000, Regular Loss=0.3302
+         CORAL Loss=0.0000, Regular Loss=0.3302
+         *** New best model saved! Val Acc: 92.04% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_50.html
+         t-SNE visualization saved to plots/tsne_epoch_50.html
+
+         Timing breakdown:
+           Training:       166.17s ( 69.9%)
+           Validation:      54.95s ( 23.1%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  12.39s (  5.2%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          237.61s
+Epoch 51: Train Loss=0.3236, Accuracy=90.58%
+         Val Loss=0.2684, Accuracy=92.00%
+         Top-3: 97.76%, Top-5: 98.85%, Top-10: 99.51%
+         Mean Per-Class Precision: 87.62%
+         MMD Loss=0.0000, Regular Loss=0.3236
+         DANN Loss=0.0000, Regular Loss=0.3236
+         CORAL Loss=0.0000, Regular Loss=0.3236
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_51.html
+         t-SNE visualization saved to plots/tsne_epoch_51.html
+
+         Timing breakdown:
+           Training:       172.91s ( 70.8%)
+           Validation:      54.75s ( 22.4%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.86s (  4.9%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:          244.17s
+Epoch 52: Train Loss=0.3212, Accuracy=90.68%
+         Val Loss=0.2641, Accuracy=92.16%
+         Top-3: 97.71%, Top-5: 98.78%, Top-10: 99.49%
+         Mean Per-Class Precision: 87.44%
+         MMD Loss=0.0000, Regular Loss=0.3212
+         DANN Loss=0.0000, Regular Loss=0.3212
+         CORAL Loss=0.0000, Regular Loss=0.3212
+         *** New best model saved! Val Acc: 92.16% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_52.html
+         t-SNE visualization saved to plots/tsne_epoch_52.html
+
+         Timing breakdown:
+           Training:       165.87s ( 70.2%)
+           Validation:      54.45s ( 23.0%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.83s (  5.0%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          236.32s
+Epoch 53: Train Loss=0.3177, Accuracy=90.75%
+         Val Loss=0.2697, Accuracy=92.05%
+         Top-3: 97.75%, Top-5: 98.87%, Top-10: 99.52%
+         Mean Per-Class Precision: 87.48%
+         MMD Loss=0.0000, Regular Loss=0.3177
+         DANN Loss=0.0000, Regular Loss=0.3177
+         CORAL Loss=0.0000, Regular Loss=0.3177
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_53.html
+         t-SNE visualization saved to plots/tsne_epoch_53.html
+
+         Timing breakdown:
+           Training:       168.63s ( 71.9%)
+           Validation:      50.11s ( 21.4%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.80s (  5.0%)
+           Checkpointing:    0.15s (  0.1%)
+           Total:          234.44s
+Epoch 54: Train Loss=0.3152, Accuracy=90.84%
+         Val Loss=0.2547, Accuracy=92.41%
+         Top-3: 97.80%, Top-5: 98.90%, Top-10: 99.55%
+         Mean Per-Class Precision: 87.70%
+         MMD Loss=0.0000, Regular Loss=0.3152
+         DANN Loss=0.0000, Regular Loss=0.3152
+         CORAL Loss=0.0000, Regular Loss=0.3152
+         *** New best model saved! Val Acc: 92.41% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_54.html
+         t-SNE visualization saved to plots/tsne_epoch_54.html
+
+         Timing breakdown:
+           Training:       169.45s ( 70.8%)
+           Validation:      53.14s ( 22.2%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.91s (  5.0%)
+           Checkpointing:    0.28s (  0.1%)
+           Total:          239.35s
+Epoch 55: Train Loss=0.3051, Accuracy=91.12%
+         Val Loss=0.2532, Accuracy=92.35%
+         Top-3: 97.95%, Top-5: 98.95%, Top-10: 99.56%
+         Mean Per-Class Precision: 88.53%
+         MMD Loss=0.0000, Regular Loss=0.3051
+         DANN Loss=0.0000, Regular Loss=0.3051
+         CORAL Loss=0.0000, Regular Loss=0.3051
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_55.html
+         t-SNE visualization saved to plots/tsne_epoch_55.html
+
+         Timing breakdown:
+           Training:       173.38s ( 72.3%)
+           Validation:      50.64s ( 21.1%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.83s (  4.9%)
+           Checkpointing:    0.16s (  0.1%)
+           Total:          239.86s
+Epoch 56: Train Loss=0.3066, Accuracy=91.08%
+         Val Loss=0.2464, Accuracy=92.62%
+         Top-3: 97.98%, Top-5: 98.97%, Top-10: 99.57%
+         Mean Per-Class Precision: 88.48%
+         MMD Loss=0.0000, Regular Loss=0.3066
+         DANN Loss=0.0000, Regular Loss=0.3066
+         CORAL Loss=0.0000, Regular Loss=0.3066
+         *** New best model saved! Val Acc: 92.62% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_56.html
+         t-SNE visualization saved to plots/tsne_epoch_56.html
+
+         Timing breakdown:
+           Training:       171.71s ( 71.6%)
+           Validation:      52.06s ( 21.7%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.68s (  4.9%)
+           Checkpointing:    0.11s (  0.0%)
+           Total:          239.75s
+Epoch 57: Train Loss=0.3014, Accuracy=91.17%
+         Val Loss=0.2396, Accuracy=92.74%
+         Top-3: 98.00%, Top-5: 98.94%, Top-10: 99.57%
+         Mean Per-Class Precision: 88.57%
+         MMD Loss=0.0000, Regular Loss=0.3014
+         DANN Loss=0.0000, Regular Loss=0.3014
+         CORAL Loss=0.0000, Regular Loss=0.3014
+         *** New best model saved! Val Acc: 92.74% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_57.html
+         t-SNE visualization saved to plots/tsne_epoch_57.html
+
+         Timing breakdown:
+           Training:       167.24s ( 70.6%)
+           Validation:      53.53s ( 22.6%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  12.06s (  5.1%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          237.04s
+Epoch 58: Train Loss=0.2952, Accuracy=91.39%
+         Val Loss=0.2461, Accuracy=92.70%
+         Top-3: 98.01%, Top-5: 98.96%, Top-10: 99.57%
+         Mean Per-Class Precision: 88.41%
+         MMD Loss=0.0000, Regular Loss=0.2952
+         DANN Loss=0.0000, Regular Loss=0.2952
+         CORAL Loss=0.0000, Regular Loss=0.2952
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_58.html
+         t-SNE visualization saved to plots/tsne_epoch_58.html
+
+         Timing breakdown:
+           Training:       166.68s ( 70.8%)
+           Validation:      52.75s ( 22.4%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  12.14s (  5.2%)
+           Checkpointing:    0.21s (  0.1%)
+           Total:          235.46s
+Epoch 59: Train Loss=0.2924, Accuracy=91.48%
+         Val Loss=0.2388, Accuracy=92.91%
+         Top-3: 98.07%, Top-5: 99.01%, Top-10: 99.58%
+         Mean Per-Class Precision: 88.25%
+         MMD Loss=0.0000, Regular Loss=0.2924
+         DANN Loss=0.0000, Regular Loss=0.2924
+         CORAL Loss=0.0000, Regular Loss=0.2924
+         *** New best model saved! Val Acc: 92.91% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_59.html
+         t-SNE visualization saved to plots/tsne_epoch_59.html
+
+         Timing breakdown:
+           Training:       167.19s ( 70.5%)
+           Validation:      54.12s ( 22.8%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.70s (  4.9%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          237.27s
+Epoch 60: Train Loss=0.2873, Accuracy=91.60%
+         Val Loss=0.2302, Accuracy=93.08%
+         Top-3: 98.10%, Top-5: 99.04%, Top-10: 99.61%
+         Mean Per-Class Precision: 89.22%
+         MMD Loss=0.0000, Regular Loss=0.2873
+         DANN Loss=0.0000, Regular Loss=0.2873
+         CORAL Loss=0.0000, Regular Loss=0.2873
+         *** New best model saved! Val Acc: 93.08% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_60.html
+         t-SNE visualization saved to plots/tsne_epoch_60.html
+
+         Timing breakdown:
+           Training:       169.30s ( 71.4%)
+           Validation:      51.75s ( 21.8%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.90s (  5.0%)
+           Checkpointing:    0.14s (  0.1%)
+           Total:          237.19s
+Epoch 61: Train Loss=0.2813, Accuracy=91.77%
+         Val Loss=0.2271, Accuracy=93.15%
+         Top-3: 98.14%, Top-5: 99.04%, Top-10: 99.63%
+         Mean Per-Class Precision: 89.74%
+         MMD Loss=0.0000, Regular Loss=0.2813
+         DANN Loss=0.0000, Regular Loss=0.2813
+         CORAL Loss=0.0000, Regular Loss=0.2813
+         *** New best model saved! Val Acc: 93.15% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_61.html
+         t-SNE visualization saved to plots/tsne_epoch_61.html
+
+         Timing breakdown:
+           Training:       165.10s ( 69.9%)
+           Validation:      54.39s ( 23.0%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  12.17s (  5.2%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          236.22s
+Epoch 62: Train Loss=0.2787, Accuracy=91.84%
+         Val Loss=0.2286, Accuracy=93.12%
+         Top-3: 98.13%, Top-5: 99.05%, Top-10: 99.63%
+         Mean Per-Class Precision: 88.07%
+         MMD Loss=0.0000, Regular Loss=0.2787
+         DANN Loss=0.0000, Regular Loss=0.2787
+         CORAL Loss=0.0000, Regular Loss=0.2787
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_62.html
+         t-SNE visualization saved to plots/tsne_epoch_62.html
+
+         Timing breakdown:
+           Training:       168.94s ( 71.4%)
+           Validation:      51.84s ( 21.9%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.82s (  5.0%)
+           Checkpointing:    0.15s (  0.1%)
+           Total:          236.57s
+Epoch 63: Train Loss=0.2747, Accuracy=91.93%
+         Val Loss=0.2289, Accuracy=93.08%
+         Top-3: 98.10%, Top-5: 99.04%, Top-10: 99.61%
+         Mean Per-Class Precision: 89.40%
+         MMD Loss=0.0000, Regular Loss=0.2747
+         DANN Loss=0.0000, Regular Loss=0.2747
+         CORAL Loss=0.0000, Regular Loss=0.2747
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_63.html
+         t-SNE visualization saved to plots/tsne_epoch_63.html
+
+         Timing breakdown:
+           Training:       164.57s ( 69.9%)
+           Validation:      54.86s ( 23.3%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.70s (  5.0%)
+           Checkpointing:    0.24s (  0.1%)
+           Total:          235.34s
+Epoch 64: Train Loss=0.2713, Accuracy=92.05%
+         Val Loss=0.2160, Accuracy=93.49%
+         Top-3: 98.28%, Top-5: 99.14%, Top-10: 99.64%
+         Mean Per-Class Precision: 89.15%
+         MMD Loss=0.0000, Regular Loss=0.2713
+         DANN Loss=0.0000, Regular Loss=0.2713
+         CORAL Loss=0.0000, Regular Loss=0.2713
+         *** New best model saved! Val Acc: 93.49% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_64.html
+         t-SNE visualization saved to plots/tsne_epoch_64.html
+
+         Timing breakdown:
+           Training:       169.53s ( 71.4%)
+           Validation:      52.02s ( 21.9%)
+           Metrics:          0.38s (  0.2%)
+           Visualizations:  11.60s (  4.9%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          237.36s
+Epoch 65: Train Loss=0.2647, Accuracy=92.23%
+         Val Loss=0.2089, Accuracy=93.71%
+         Top-3: 98.32%, Top-5: 99.15%, Top-10: 99.66%
+         Mean Per-Class Precision: 89.92%
+         MMD Loss=0.0000, Regular Loss=0.2647
+         DANN Loss=0.0000, Regular Loss=0.2647
+         CORAL Loss=0.0000, Regular Loss=0.2647
+         *** New best model saved! Val Acc: 93.71% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_65.html
+         t-SNE visualization saved to plots/tsne_epoch_65.html
+
+         Timing breakdown:
+           Training:       164.22s ( 70.5%)
+           Validation:      52.37s ( 22.5%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.93s (  5.1%)
+           Checkpointing:    0.20s (  0.1%)
+           Total:          232.88s
+Epoch 66: Train Loss=0.2599, Accuracy=92.34%
+         Val Loss=0.2139, Accuracy=93.55%
+         Top-3: 98.32%, Top-5: 99.13%, Top-10: 99.63%
+         Mean Per-Class Precision: 89.58%
+         MMD Loss=0.0000, Regular Loss=0.2599
+         DANN Loss=0.0000, Regular Loss=0.2599
+         CORAL Loss=0.0000, Regular Loss=0.2599
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_66.html
+         t-SNE visualization saved to plots/tsne_epoch_66.html
+
+         Timing breakdown:
+           Training:       160.33s ( 70.2%)
+           Validation:      52.66s ( 23.0%)
+           Metrics:          0.38s (  0.2%)
+           Visualizations:  11.68s (  5.1%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          228.55s
+Epoch 67: Train Loss=0.2570, Accuracy=92.43%
+         Val Loss=0.2038, Accuracy=93.86%
+         Top-3: 98.36%, Top-5: 99.18%, Top-10: 99.68%
+         Mean Per-Class Precision: 89.33%
+         MMD Loss=0.0000, Regular Loss=0.2570
+         DANN Loss=0.0000, Regular Loss=0.2570
+         CORAL Loss=0.0000, Regular Loss=0.2570
+         *** New best model saved! Val Acc: 93.86% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_67.html
+         t-SNE visualization saved to plots/tsne_epoch_67.html
+
+         Timing breakdown:
+           Training:       167.00s ( 71.3%)
+           Validation:      51.53s ( 22.0%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.35s (  4.8%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:          234.14s
+Epoch 68: Train Loss=0.2509, Accuracy=92.60%
+         Val Loss=0.2017, Accuracy=93.92%
+         Top-3: 98.43%, Top-5: 99.22%, Top-10: 99.68%
+         Mean Per-Class Precision: 89.97%
+         MMD Loss=0.0000, Regular Loss=0.2509
+         DANN Loss=0.0000, Regular Loss=0.2509
+         CORAL Loss=0.0000, Regular Loss=0.2509
+         *** New best model saved! Val Acc: 93.92% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_68.html
+         t-SNE visualization saved to plots/tsne_epoch_68.html
+
+         Timing breakdown:
+           Training:       161.25s ( 69.9%)
+           Validation:      53.86s ( 23.4%)
+           Metrics:          0.38s (  0.2%)
+           Visualizations:  11.51s (  5.0%)
+           Checkpointing:    0.14s (  0.1%)
+           Total:          230.55s
+Epoch 69: Train Loss=0.2463, Accuracy=92.72%
+         Val Loss=0.2003, Accuracy=94.00%
+         Top-3: 98.40%, Top-5: 99.21%, Top-10: 99.69%
+         Mean Per-Class Precision: 89.78%
+         MMD Loss=0.0000, Regular Loss=0.2463
+         DANN Loss=0.0000, Regular Loss=0.2463
+         CORAL Loss=0.0000, Regular Loss=0.2463
+         *** New best model saved! Val Acc: 94.00% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_69.html
+         t-SNE visualization saved to plots/tsne_epoch_69.html
+
+         Timing breakdown:
+           Training:       161.10s ( 71.2%)
+           Validation:      49.04s ( 21.7%)
+           Metrics:          0.42s (  0.2%)
+           Visualizations:  11.85s (  5.2%)
+           Checkpointing:    0.12s (  0.1%)
+           Total:          226.22s
+Epoch 70: Train Loss=0.2420, Accuracy=92.88%
+         Val Loss=0.1961, Accuracy=94.14%
+         Top-3: 98.42%, Top-5: 99.23%, Top-10: 99.69%
+         Mean Per-Class Precision: 90.59%
+         MMD Loss=0.0000, Regular Loss=0.2420
+         DANN Loss=0.0000, Regular Loss=0.2420
+         CORAL Loss=0.0000, Regular Loss=0.2420
+         *** New best model saved! Val Acc: 94.14% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_70.html
+         t-SNE visualization saved to plots/tsne_epoch_70.html
+
+         Timing breakdown:
+           Training:       161.85s ( 69.5%)
+           Validation:      54.24s ( 23.3%)
+           Metrics:          0.42s (  0.2%)
+           Visualizations:  12.66s (  5.4%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          232.85s
+Epoch 71: Train Loss=0.2365, Accuracy=93.02%
+         Val Loss=0.1981, Accuracy=93.96%
+         Top-3: 98.48%, Top-5: 99.26%, Top-10: 99.71%
+         Mean Per-Class Precision: 89.95%
+         MMD Loss=0.0000, Regular Loss=0.2365
+         DANN Loss=0.0000, Regular Loss=0.2365
+         CORAL Loss=0.0000, Regular Loss=0.2365
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_71.html
+         t-SNE visualization saved to plots/tsne_epoch_71.html
+
+         Timing breakdown:
+           Training:       167.08s ( 69.8%)
+           Validation:      55.49s ( 23.2%)
+           Metrics:          0.42s (  0.2%)
+           Visualizations:  12.59s (  5.3%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          239.46s
+Epoch 72: Train Loss=0.2323, Accuracy=93.10%
+         Val Loss=0.1878, Accuracy=94.26%
+         Top-3: 98.56%, Top-5: 99.29%, Top-10: 99.72%
+         Mean Per-Class Precision: 90.23%
+         MMD Loss=0.0000, Regular Loss=0.2323
+         DANN Loss=0.0000, Regular Loss=0.2323
+         CORAL Loss=0.0000, Regular Loss=0.2323
+         *** New best model saved! Val Acc: 94.26% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_72.html
+         t-SNE visualization saved to plots/tsne_epoch_72.html
+
+         Timing breakdown:
+           Training:       164.31s ( 70.1%)
+           Validation:      53.78s ( 23.0%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  11.73s (  5.0%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          234.31s
+Epoch 73: Train Loss=0.2294, Accuracy=93.25%
+         Val Loss=0.1854, Accuracy=94.34%
+         Top-3: 98.56%, Top-5: 99.28%, Top-10: 99.71%
+         Mean Per-Class Precision: 89.69%
+         MMD Loss=0.0000, Regular Loss=0.2294
+         DANN Loss=0.0000, Regular Loss=0.2294
+         CORAL Loss=0.0000, Regular Loss=0.2294
+         *** New best model saved! Val Acc: 94.34% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_73.html
+         t-SNE visualization saved to plots/tsne_epoch_73.html
+
+         Timing breakdown:
+           Training:       166.79s ( 69.9%)
+           Validation:      55.52s ( 23.3%)
+           Metrics:          0.41s (  0.2%)
+           Visualizations:  11.99s (  5.0%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          238.66s
+Epoch 74: Train Loss=0.2229, Accuracy=93.43%
+         Val Loss=0.1774, Accuracy=94.59%
+         Top-3: 98.64%, Top-5: 99.30%, Top-10: 99.73%
+         Mean Per-Class Precision: 90.46%
+         MMD Loss=0.0000, Regular Loss=0.2229
+         DANN Loss=0.0000, Regular Loss=0.2229
+         CORAL Loss=0.0000, Regular Loss=0.2229
+         *** New best model saved! Val Acc: 94.59% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_74.html
+         t-SNE visualization saved to plots/tsne_epoch_74.html
+
+         Timing breakdown:
+           Training:       165.59s ( 69.6%)
+           Validation:      56.07s ( 23.6%)
+           Metrics:          0.41s (  0.2%)
+           Visualizations:  11.93s (  5.0%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          237.93s
+Epoch 75: Train Loss=0.2186, Accuracy=93.55%
+         Val Loss=0.1711, Accuracy=94.83%
+         Top-3: 98.69%, Top-5: 99.36%, Top-10: 99.75%
+         Mean Per-Class Precision: 90.85%
+         MMD Loss=0.0000, Regular Loss=0.2186
+         DANN Loss=0.0000, Regular Loss=0.2186
+         CORAL Loss=0.0000, Regular Loss=0.2186
+         *** New best model saved! Val Acc: 94.83% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_75.html
+         t-SNE visualization saved to plots/tsne_epoch_75.html
+
+         Timing breakdown:
+           Training:       173.72s ( 70.9%)
+           Validation:      53.97s ( 22.0%)
+           Metrics:          0.42s (  0.2%)
+           Visualizations:  12.64s (  5.2%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          244.86s
+Epoch 76: Train Loss=0.2130, Accuracy=93.68%
+         Val Loss=0.1708, Accuracy=94.75%
+         Top-3: 98.70%, Top-5: 99.35%, Top-10: 99.75%
+         Mean Per-Class Precision: 90.60%
+         MMD Loss=0.0000, Regular Loss=0.2130
+         DANN Loss=0.0000, Regular Loss=0.2130
+         CORAL Loss=0.0000, Regular Loss=0.2130
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_76.html
+         t-SNE visualization saved to plots/tsne_epoch_76.html
+
+         Timing breakdown:
+           Training:       157.63s ( 65.9%)
+           Validation:      53.14s ( 22.2%)
+           Metrics:          0.41s (  0.2%)
+           Visualizations:  23.72s (  9.9%)
+           Checkpointing:    0.15s (  0.1%)
+           Total:          239.20s
+Epoch 77: Train Loss=0.2109, Accuracy=93.73%
+         Val Loss=0.1655, Accuracy=95.01%
+         Top-3: 98.74%, Top-5: 99.36%, Top-10: 99.75%
+         Mean Per-Class Precision: 90.50%
+         MMD Loss=0.0000, Regular Loss=0.2109
+         DANN Loss=0.0000, Regular Loss=0.2109
+         CORAL Loss=0.0000, Regular Loss=0.2109
+         *** New best model saved! Val Acc: 95.01% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_77.html
+         t-SNE visualization saved to plots/tsne_epoch_77.html
+
+         Timing breakdown:
+           Training:       161.36s ( 65.2%)
+           Validation:      53.96s ( 21.8%)
+           Metrics:          0.42s (  0.2%)
+           Visualizations:  27.87s ( 11.3%)
+           Checkpointing:    0.14s (  0.1%)
+           Total:          247.34s
+Epoch 78: Train Loss=0.2060, Accuracy=93.87%
+         Val Loss=0.1622, Accuracy=95.10%
+         Top-3: 98.79%, Top-5: 99.39%, Top-10: 99.76%
+         Mean Per-Class Precision: 91.38%
+         MMD Loss=0.0000, Regular Loss=0.2060
+         DANN Loss=0.0000, Regular Loss=0.2060
+         CORAL Loss=0.0000, Regular Loss=0.2060
+         *** New best model saved! Val Acc: 95.10% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_78.html
+         t-SNE visualization saved to plots/tsne_epoch_78.html
+
+         Timing breakdown:
+           Training:       168.58s ( 70.4%)
+           Validation:      53.61s ( 22.4%)
+           Metrics:          0.41s (  0.2%)
+           Visualizations:  12.84s (  5.4%)
+           Checkpointing:    0.33s (  0.1%)
+           Total:          239.52s
+Epoch 79: Train Loss=0.2011, Accuracy=94.02%
+         Val Loss=0.1590, Accuracy=95.15%
+         Top-3: 98.80%, Top-5: 99.40%, Top-10: 99.77%
+         Mean Per-Class Precision: 90.93%
+         MMD Loss=0.0000, Regular Loss=0.2011
+         DANN Loss=0.0000, Regular Loss=0.2011
+         CORAL Loss=0.0000, Regular Loss=0.2011
+         *** New best model saved! Val Acc: 95.15% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_79.html
+         t-SNE visualization saved to plots/tsne_epoch_79.html
+
+         Timing breakdown:
+           Training:       164.12s ( 70.9%)
+           Validation:      51.49s ( 22.2%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.75s (  5.1%)
+           Checkpointing:    0.14s (  0.1%)
+           Total:          231.45s
+Epoch 80: Train Loss=0.1964, Accuracy=94.16%
+         Val Loss=0.1549, Accuracy=95.27%
+         Top-3: 98.87%, Top-5: 99.44%, Top-10: 99.77%
+         Mean Per-Class Precision: 91.44%
+         MMD Loss=0.0000, Regular Loss=0.1964
+         DANN Loss=0.0000, Regular Loss=0.1964
+         CORAL Loss=0.0000, Regular Loss=0.1964
+         *** New best model saved! Val Acc: 95.27% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_80.html
+         t-SNE visualization saved to plots/tsne_epoch_80.html
+
+         Timing breakdown:
+           Training:       168.84s ( 70.1%)
+           Validation:      55.05s ( 22.9%)
+           Metrics:          0.41s (  0.2%)
+           Visualizations:  12.42s (  5.2%)
+           Checkpointing:    0.43s (  0.2%)
+           Total:          240.91s
+Epoch 81: Train Loss=0.1921, Accuracy=94.29%
+         Val Loss=0.1529, Accuracy=95.31%
+         Top-3: 98.85%, Top-5: 99.44%, Top-10: 99.79%
+         Mean Per-Class Precision: 91.31%
+         MMD Loss=0.0000, Regular Loss=0.1921
+         DANN Loss=0.0000, Regular Loss=0.1921
+         CORAL Loss=0.0000, Regular Loss=0.1921
+         *** New best model saved! Val Acc: 95.31% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_81.html
+         t-SNE visualization saved to plots/tsne_epoch_81.html
+
+         Timing breakdown:
+           Training:       163.04s ( 69.8%)
+           Validation:      54.04s ( 23.1%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.91s (  5.1%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          233.50s
+Epoch 82: Train Loss=0.1885, Accuracy=94.39%
+         Val Loss=0.1470, Accuracy=95.55%
+         Top-3: 98.90%, Top-5: 99.47%, Top-10: 99.80%
+         Mean Per-Class Precision: 91.73%
+         MMD Loss=0.0000, Regular Loss=0.1885
+         DANN Loss=0.0000, Regular Loss=0.1885
+         CORAL Loss=0.0000, Regular Loss=0.1885
+         *** New best model saved! Val Acc: 95.55% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_82.html
+         t-SNE visualization saved to plots/tsne_epoch_82.html
+
+         Timing breakdown:
+           Training:       160.02s ( 70.3%)
+           Validation:      50.32s ( 22.1%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  12.96s (  5.7%)
+           Checkpointing:    0.11s (  0.0%)
+           Total:          227.60s
+Epoch 83: Train Loss=0.1853, Accuracy=94.48%
+         Val Loss=0.1441, Accuracy=95.63%
+         Top-3: 98.94%, Top-5: 99.49%, Top-10: 99.79%
+         Mean Per-Class Precision: 91.86%
+         MMD Loss=0.0000, Regular Loss=0.1853
+         DANN Loss=0.0000, Regular Loss=0.1853
+         CORAL Loss=0.0000, Regular Loss=0.1853
+         *** New best model saved! Val Acc: 95.63% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_83.html
+         t-SNE visualization saved to plots/tsne_epoch_83.html
+
+         Timing breakdown:
+           Training:       154.37s ( 68.8%)
+           Validation:      52.17s ( 23.2%)
+           Metrics:          0.42s (  0.2%)
+           Visualizations:  13.25s (  5.9%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          224.46s
+Epoch 84: Train Loss=0.1810, Accuracy=94.64%
+         Val Loss=0.1429, Accuracy=95.65%
+         Top-3: 98.92%, Top-5: 99.49%, Top-10: 99.81%
+         Mean Per-Class Precision: 91.43%
+         MMD Loss=0.0000, Regular Loss=0.1810
+         DANN Loss=0.0000, Regular Loss=0.1810
+         CORAL Loss=0.0000, Regular Loss=0.1810
+         *** New best model saved! Val Acc: 95.65% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_84.html
+         t-SNE visualization saved to plots/tsne_epoch_84.html
+
+         Timing breakdown:
+           Training:       156.84s ( 69.0%)
+           Validation:      52.78s ( 23.2%)
+           Metrics:          0.43s (  0.2%)
+           Visualizations:  13.17s (  5.8%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          227.18s
+Epoch 85: Train Loss=0.1779, Accuracy=94.69%
+         Val Loss=0.1368, Accuracy=95.84%
+         Top-3: 99.03%, Top-5: 99.51%, Top-10: 99.81%
+         Mean Per-Class Precision: 91.97%
+         MMD Loss=0.0000, Regular Loss=0.1779
+         DANN Loss=0.0000, Regular Loss=0.1779
+         CORAL Loss=0.0000, Regular Loss=0.1779
+         *** New best model saved! Val Acc: 95.84% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_85.html
+         t-SNE visualization saved to plots/tsne_epoch_85.html
+
+         Timing breakdown:
+           Training:       154.97s ( 69.2%)
+           Validation:      51.63s ( 23.1%)
+           Metrics:          0.41s (  0.2%)
+           Visualizations:  12.34s (  5.5%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          223.87s
+Epoch 86: Train Loss=0.1712, Accuracy=94.91%
+         Val Loss=0.1352, Accuracy=95.86%
+         Top-3: 99.02%, Top-5: 99.53%, Top-10: 99.82%
+         Mean Per-Class Precision: 91.39%
+         MMD Loss=0.0000, Regular Loss=0.1712
+         DANN Loss=0.0000, Regular Loss=0.1712
+         CORAL Loss=0.0000, Regular Loss=0.1712
+         *** New best model saved! Val Acc: 95.86% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_86.html
+         t-SNE visualization saved to plots/tsne_epoch_86.html
+
+         Timing breakdown:
+           Training:       160.53s ( 70.1%)
+           Validation:      52.44s ( 22.9%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.82s (  5.2%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          229.00s
+Epoch 87: Train Loss=0.1692, Accuracy=94.97%
+         Val Loss=0.1322, Accuracy=95.97%
+         Top-3: 99.05%, Top-5: 99.55%, Top-10: 99.83%
+         Mean Per-Class Precision: 91.58%
+         MMD Loss=0.0000, Regular Loss=0.1692
+         DANN Loss=0.0000, Regular Loss=0.1692
+         CORAL Loss=0.0000, Regular Loss=0.1692
+         *** New best model saved! Val Acc: 95.97% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_87.html
+         t-SNE visualization saved to plots/tsne_epoch_87.html
+
+         Timing breakdown:
+           Training:       170.09s ( 70.7%)
+           Validation:      52.92s ( 22.0%)
+           Metrics:          0.41s (  0.2%)
+           Visualizations:  12.96s (  5.4%)
+           Checkpointing:    0.33s (  0.1%)
+           Total:          240.44s
+Epoch 88: Train Loss=0.1682, Accuracy=94.96%
+         Val Loss=0.1298, Accuracy=96.00%
+         Top-3: 99.07%, Top-5: 99.54%, Top-10: 99.83%
+         Mean Per-Class Precision: 92.11%
+         MMD Loss=0.0000, Regular Loss=0.1682
+         DANN Loss=0.0000, Regular Loss=0.1682
+         CORAL Loss=0.0000, Regular Loss=0.1682
+         *** New best model saved! Val Acc: 96.00% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_88.html
+         t-SNE visualization saved to plots/tsne_epoch_88.html
+
+         Timing breakdown:
+           Training:       162.02s ( 70.8%)
+           Validation:      50.65s ( 22.1%)
+           Metrics:          0.41s (  0.2%)
+           Visualizations:  11.76s (  5.1%)
+           Checkpointing:    0.15s (  0.1%)
+           Total:          228.83s
+Epoch 89: Train Loss=0.1617, Accuracy=95.18%
+         Val Loss=0.1278, Accuracy=96.06%
+         Top-3: 99.07%, Top-5: 99.55%, Top-10: 99.83%
+         Mean Per-Class Precision: 92.24%
+         MMD Loss=0.0000, Regular Loss=0.1617
+         DANN Loss=0.0000, Regular Loss=0.1617
+         CORAL Loss=0.0000, Regular Loss=0.1617
+         *** New best model saved! Val Acc: 96.06% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_89.html
+         t-SNE visualization saved to plots/tsne_epoch_89.html
+
+         Timing breakdown:
+           Training:       158.57s ( 70.7%)
+           Validation:      49.53s ( 22.1%)
+           Metrics:          0.41s (  0.2%)
+           Visualizations:  11.92s (  5.3%)
+           Checkpointing:    0.14s (  0.1%)
+           Total:          224.29s
+Epoch 90: Train Loss=0.1604, Accuracy=95.18%
+         Val Loss=0.1261, Accuracy=96.12%
+         Top-3: 99.09%, Top-5: 99.56%, Top-10: 99.83%
+         Mean Per-Class Precision: 92.32%
+         MMD Loss=0.0000, Regular Loss=0.1604
+         DANN Loss=0.0000, Regular Loss=0.1604
+         CORAL Loss=0.0000, Regular Loss=0.1604
+         *** New best model saved! Val Acc: 96.12% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_90.html
+         t-SNE visualization saved to plots/tsne_epoch_90.html
+
+         Timing breakdown:
+           Training:       155.52s ( 68.4%)
+           Validation:      55.35s ( 24.3%)
+           Metrics:          0.41s (  0.2%)
+           Visualizations:  12.23s (  5.4%)
+           Checkpointing:    0.15s (  0.1%)
+           Total:          227.41s
+Epoch 91: Train Loss=0.1582, Accuracy=95.27%
+         Val Loss=0.1230, Accuracy=96.24%
+         Top-3: 99.12%, Top-5: 99.57%, Top-10: 99.84%
+         Mean Per-Class Precision: 92.49%
+         MMD Loss=0.0000, Regular Loss=0.1582
+         DANN Loss=0.0000, Regular Loss=0.1582
+         CORAL Loss=0.0000, Regular Loss=0.1582
+         *** New best model saved! Val Acc: 96.24% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_91.html
+         t-SNE visualization saved to plots/tsne_epoch_91.html
+
+         Timing breakdown:
+           Training:       158.60s ( 68.2%)
+           Validation:      57.40s ( 24.7%)
+           Metrics:          0.41s (  0.2%)
+           Visualizations:  12.11s (  5.2%)
+           Checkpointing:    0.11s (  0.0%)
+           Total:          232.62s
+Epoch 92: Train Loss=0.1558, Accuracy=95.34%
+         Val Loss=0.1219, Accuracy=96.29%
+         Top-3: 99.12%, Top-5: 99.58%, Top-10: 99.84%
+         Mean Per-Class Precision: 92.72%
+         MMD Loss=0.0000, Regular Loss=0.1558
+         DANN Loss=0.0000, Regular Loss=0.1558
+         CORAL Loss=0.0000, Regular Loss=0.1558
+         *** New best model saved! Val Acc: 96.29% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_92.html
+         t-SNE visualization saved to plots/tsne_epoch_92.html
+
+         Timing breakdown:
+           Training:       153.43s ( 69.4%)
+           Validation:      50.90s ( 23.0%)
+           Metrics:          0.41s (  0.2%)
+           Visualizations:  12.02s (  5.4%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          220.99s
+Epoch 93: Train Loss=0.1537, Accuracy=95.42%
+         Val Loss=0.1199, Accuracy=96.37%
+         Top-3: 99.15%, Top-5: 99.58%, Top-10: 99.84%
+         Mean Per-Class Precision: 92.53%
+         MMD Loss=0.0000, Regular Loss=0.1537
+         DANN Loss=0.0000, Regular Loss=0.1537
+         CORAL Loss=0.0000, Regular Loss=0.1537
+         *** New best model saved! Val Acc: 96.37% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_93.html
+         t-SNE visualization saved to plots/tsne_epoch_93.html
+
+         Timing breakdown:
+           Training:       160.05s ( 69.9%)
+           Validation:      52.95s ( 23.1%)
+           Metrics:          0.41s (  0.2%)
+           Visualizations:  11.83s (  5.2%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          228.99s
+Epoch 94: Train Loss=0.1498, Accuracy=95.54%
+         Val Loss=0.1181, Accuracy=96.42%
+         Top-3: 99.15%, Top-5: 99.60%, Top-10: 99.85%
+         Mean Per-Class Precision: 92.67%
+         MMD Loss=0.0000, Regular Loss=0.1498
+         DANN Loss=0.0000, Regular Loss=0.1498
+         CORAL Loss=0.0000, Regular Loss=0.1498
+         *** New best model saved! Val Acc: 96.42% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_94.html
+         t-SNE visualization saved to plots/tsne_epoch_94.html
+
+         Timing breakdown:
+           Training:       147.89s ( 68.0%)
+           Validation:      53.08s ( 24.4%)
+           Metrics:          0.41s (  0.2%)
+           Visualizations:  12.00s (  5.5%)
+           Checkpointing:    0.13s (  0.1%)
+           Total:          217.48s
+Epoch 95: Train Loss=0.1500, Accuracy=95.53%
+         Val Loss=0.1170, Accuracy=96.45%
+         Top-3: 99.16%, Top-5: 99.60%, Top-10: 99.85%
+         Mean Per-Class Precision: 92.77%
+         MMD Loss=0.0000, Regular Loss=0.1500
+         DANN Loss=0.0000, Regular Loss=0.1500
+         CORAL Loss=0.0000, Regular Loss=0.1500
+         *** New best model saved! Val Acc: 96.45% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_95.html
+         t-SNE visualization saved to plots/tsne_epoch_95.html
+
+         Timing breakdown:
+           Training:       160.39s ( 69.9%)
+           Validation:      52.50s ( 22.9%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  12.35s (  5.4%)
+           Checkpointing:    0.11s (  0.0%)
+           Total:          229.46s
+Epoch 96: Train Loss=0.1484, Accuracy=95.54%
+         Val Loss=0.1162, Accuracy=96.49%
+         Top-3: 99.18%, Top-5: 99.60%, Top-10: 99.85%
+         Mean Per-Class Precision: 92.56%
+         MMD Loss=0.0000, Regular Loss=0.1484
+         DANN Loss=0.0000, Regular Loss=0.1484
+         CORAL Loss=0.0000, Regular Loss=0.1484
+         *** New best model saved! Val Acc: 96.49% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_96.html
+         t-SNE visualization saved to plots/tsne_epoch_96.html
+
+         Timing breakdown:
+           Training:       164.95s ( 69.9%)
+           Validation:      54.23s ( 23.0%)
+           Metrics:          0.40s (  0.2%)
+           Visualizations:  12.42s (  5.3%)
+           Checkpointing:    0.11s (  0.0%)
+           Total:          236.11s
+Epoch 97: Train Loss=0.1474, Accuracy=95.60%
+         Val Loss=0.1156, Accuracy=96.48%
+         Top-3: 99.18%, Top-5: 99.61%, Top-10: 99.85%
+         Mean Per-Class Precision: 92.73%
+         MMD Loss=0.0000, Regular Loss=0.1474
+         DANN Loss=0.0000, Regular Loss=0.1474
+         CORAL Loss=0.0000, Regular Loss=0.1474
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_97.html
+         t-SNE visualization saved to plots/tsne_epoch_97.html
+
+         Timing breakdown:
+           Training:       165.40s ( 70.1%)
+           Validation:      54.85s ( 23.2%)
+           Metrics:          0.38s (  0.2%)
+           Visualizations:  11.72s (  5.0%)
+           Checkpointing:    0.11s (  0.0%)
+           Total:          235.92s
+Epoch 98: Train Loss=0.1471, Accuracy=95.61%
+         Val Loss=0.1155, Accuracy=96.51%
+         Top-3: 99.17%, Top-5: 99.60%, Top-10: 99.85%
+         Mean Per-Class Precision: 92.62%
+         MMD Loss=0.0000, Regular Loss=0.1471
+         DANN Loss=0.0000, Regular Loss=0.1471
+         CORAL Loss=0.0000, Regular Loss=0.1471
+         *** New best model saved! Val Acc: 96.51% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_98.html
+         t-SNE visualization saved to plots/tsne_epoch_98.html
+
+         Timing breakdown:
+           Training:       157.52s ( 70.2%)
+           Validation:      50.94s ( 22.7%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.89s (  5.3%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          224.49s
+Epoch 99: Train Loss=0.1466, Accuracy=95.63%
+         Val Loss=0.1150, Accuracy=96.49%
+         Top-3: 99.19%, Top-5: 99.61%, Top-10: 99.85%
+         Mean Per-Class Precision: 92.76%
+         MMD Loss=0.0000, Regular Loss=0.1466
+         DANN Loss=0.0000, Regular Loss=0.1466
+         CORAL Loss=0.0000, Regular Loss=0.1466
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_99.html
+         t-SNE visualization saved to plots/tsne_epoch_99.html
+
+         Timing breakdown:
+           Training:       163.02s ( 70.3%)
+           Validation:      53.16s ( 22.9%)
+           Metrics:          0.41s (  0.2%)
+           Visualizations:  11.72s (  5.1%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          231.81s
+Epoch 100: Train Loss=0.1451, Accuracy=95.66%
+         Val Loss=0.1149, Accuracy=96.51%
+         Top-3: 99.18%, Top-5: 99.61%, Top-10: 99.85%
+         Mean Per-Class Precision: 92.79%
+         MMD Loss=0.0000, Regular Loss=0.1451
+         DANN Loss=0.0000, Regular Loss=0.1451
+         CORAL Loss=0.0000, Regular Loss=0.1451
+         *** New best model saved! Val Acc: 96.51% ***
+Computing t-SNE with 5000 samples...
+t-SNE visualization saved to exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/plots/tsne_epoch_100.html
+         t-SNE visualization saved to plots/tsne_epoch_100.html
+
+         Timing breakdown:
+           Training:       161.64s ( 70.1%)
+           Validation:      52.25s ( 22.7%)
+           Metrics:          0.39s (  0.2%)
+           Visualizations:  11.93s (  5.2%)
+           Checkpointing:    0.10s (  0.0%)
+           Total:          230.57s
+Training completed.
+
+Best model saved at epoch 100 with validation accuracy: 96.51%
+TensorBoard logs saved to: exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/tensorboard
+To view logs, run: tensorboard --logdir exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33/tensorboard
+
+✓ Completed training for WEEK-2022-33
+  Results saved to: exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33
+
+================================================================================
+TRAINING COMPLETE
+================================================================================
+Successfully trained on 1 weeks
+
+Results:
+  WEEK-2022-33: exps/../talk_assets/v3/exps/weekly_retrain_valtrain/WEEK-2022-33
+================================================================================
+
+=== Wed Nov 25 08:22:20 PM IST 2026 exit 0: WEEK-2022-33 ===

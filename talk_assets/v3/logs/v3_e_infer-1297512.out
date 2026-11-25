@@ -1,0 +1,36 @@
+=== Wed Nov 25 05:51:21 PM IST 2026 node=n-303 job=1297512 restart=0 gpu=NVIDIA GeForce RTX 3090 git=9964be76 :: scripts/inference/run_dann_diagonal_lastepoch.py --experiment_dir talk_assets/v3/data/e_expdir --dataset_root /home/anatbr/dataset/CESNET-TLS-Year22_v2 --source_week 01 --output_dir talk_assets/v3/data/e_dann_l0_lastepoch --batch_size 64 --num_workers 2 --data_sample_frac 0.1 --seed 42 --num_jobs 2 --job_id 1
+DANN forward-transfer DIAGONAL inference
+  experiment_dir: talk_assets/v3/data/e_expdir
+  source_week:    WEEK-2022-01
+  output_dir:     talk_assets/v3/data/e_dann_l0_lastepoch
+  180 classes
+  Job 1/2: WEEK-2022-27 – WEEK-2022-52
+  WEEK-2022-27: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-27/weights/best_model.pth, skipping
+  WEEK-2022-28: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-28/weights/best_model.pth, skipping
+  WEEK-2022-29: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-29/weights/best_model.pth, skipping
+  WEEK-2022-30: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-30/weights/best_model.pth, skipping
+  WEEK-2022-31: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-31/weights/best_model.pth, skipping
+  WEEK-2022-32: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-32/weights/best_model.pth, skipping
+  WEEK-2022-33: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-33/weights/best_model.pth, skipping
+  WEEK-2022-34: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-34/weights/best_model.pth, skipping
+  WEEK-2022-35: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-35/weights/best_model.pth, skipping
+  WEEK-2022-36: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-36/weights/best_model.pth, skipping
+  WEEK-2022-37: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-37/weights/best_model.pth, skipping
+  WEEK-2022-38: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-38/weights/best_model.pth, skipping
+  WEEK-2022-39: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-39/weights/best_model.pth, skipping
+  WEEK-2022-40: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-40/weights/best_model.pth, skipping
+  WEEK-2022-41: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-41/weights/best_model.pth, skipping
+  WEEK-2022-42: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-42/weights/best_model.pth, skipping
+  WEEK-2022-43: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-43/weights/best_model.pth, skipping
+  WEEK-2022-44: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-44/weights/best_model.pth, skipping
+  WEEK-2022-45: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-45/weights/best_model.pth, skipping
+  WEEK-2022-46: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-46/weights/best_model.pth, skipping
+  WEEK-2022-47: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-47/weights/best_model.pth, skipping
+  WEEK-2022-48: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-48/weights/best_model.pth, skipping
+  WEEK-2022-49: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-49/weights/best_model.pth, skipping
+  WEEK-2022-50: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-50/weights/best_model.pth, skipping
+  WEEK-2022-51: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-51/weights/best_model.pth, skipping
+  WEEK-2022-52: no DANN checkpoint at talk_assets/v3/data/e_expdir/WEEK-2022-01_val_WEEK-2022-52/weights/best_model.pth, skipping
+
+Done.
+=== done Wed Nov 25 05:52:06 PM IST 2026 rc=0

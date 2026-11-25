@@ -1,0 +1,263 @@
+{
+ "intermediates": {
+  "WR2": {
+   "der_bytes": 1295,
+   "subject": "CN=WR2,O=Google Trust Services,C=US",
+   "issuer": "CN=GTS Root R1,O=Google Trust Services LLC,C=US",
+   "key": "RSA-2048",
+   "source": "https://pki.goog/repo/certs/wr2.der"
+  },
+  "WE2": {
+   "der_bytes": 657,
+   "subject": "CN=WE2,O=Google Trust Services,C=US",
+   "issuer": "CN=GlobalSign,O=GlobalSign,OU=GlobalSign ECC Root CA - R4",
+   "key": "EC-secp256r1",
+   "source": "https://pki.goog/repo/certs/we2.der"
+  }
+ },
+ "leaf_precerts": [
+  {
+   "crt_sh_id": 16651191400,
+   "url": "https://crt.sh/?id=16651191400",
+   "der_bytes": 871,
+   "n_san": 1,
+   "precertificate": true,
+   "not_before": "2025-02-10T08:52:15+00:00",
+   "issuer_cn": "WR2",
+   "leaf_key": "EC",
+   "name": "www.google.com",
+   "date": "10 Feb"
+  },
+  {
+   "crt_sh_id": 16651185720,
+   "url": "https://crt.sh/?id=16651185720",
+   "der_bytes": 1074,
+   "n_san": 1,
+   "precertificate": true,
+   "not_before": "2025-02-10T08:52:16+00:00",
+   "issuer_cn": "WR2",
+   "leaf_key": "RSA",
+   "name": "www.google.com",
+   "date": "10 Feb"
+  },
+  {
+   "crt_sh_id": 16651193552,
+   "url": "https://crt.sh/?id=16651193552",
+   "der_bytes": 883,
+   "n_san": 1,
+   "precertificate": true,
+   "not_before": "2025-02-10T08:52:21+00:00",
+   "issuer_cn": "WE2",
+   "leaf_key": "RSA",
+   "name": "www.google.com",
+   "date": "10 Feb"
+  },
+  {
+   "crt_sh_id": 16651208744,
+   "url": "https://crt.sh/?id=16651208744",
+   "der_bytes": 678,
+   "n_san": 1,
+   "precertificate": true,
+   "not_before": "2025-02-10T08:52:21+00:00",
+   "issuer_cn": "WE2",
+   "leaf_key": "EC",
+   "name": "www.google.com",
+   "date": "10 Feb"
+  },
+  {
+   "crt_sh_id": 16794433385,
+   "url": "https://crt.sh/?id=16794433385",
+   "der_bytes": 872,
+   "n_san": 1,
+   "precertificate": true,
+   "not_before": "2025-02-17T08:38:46+00:00",
+   "issuer_cn": "WR2",
+   "leaf_key": "EC",
+   "name": "www.google.com",
+   "date": "17 Feb"
+  },
+  {
+   "crt_sh_id": 16794432731,
+   "url": "https://crt.sh/?id=16794432731",
+   "der_bytes": 1074,
+   "n_san": 1,
+   "precertificate": true,
+   "not_before": "2025-02-17T08:38:46+00:00",
+   "issuer_cn": "WR2",
+   "leaf_key": "RSA",
+   "name": "www.google.com",
+   "date": "17 Feb"
+  },
+  {
+   "crt_sh_id": 16796284776,
+   "url": "https://crt.sh/?id=16796284776",
+   "der_bytes": 679,
+   "n_san": 1,
+   "precertificate": true,
+   "not_before": "2025-02-17T08:38:52+00:00",
+   "issuer_cn": "WE2",
+   "leaf_key": "EC",
+   "name": "www.google.com",
+   "date": "17 Feb"
+  },
+  {
+   "crt_sh_id": 16787461929,
+   "url": "https://crt.sh/?id=16787461929",
+   "der_bytes": 881,
+   "n_san": 1,
+   "precertificate": true,
+   "not_before": "2025-02-17T08:38:53+00:00",
+   "issuer_cn": "WE2",
+   "leaf_key": "RSA",
+   "name": "www.google.com",
+   "date": "17 Feb"
+  },
+  {
+   "crt_sh_id": 16651208862,
+   "url": "https://crt.sh/?id=16651208862",
+   "der_bytes": 904,
+   "n_san": 3,
+   "precertificate": true,
+   "not_before": "2025-02-10T08:51:32+00:00",
+   "issuer_cn": "WR2",
+   "leaf_key": "EC",
+   "name": "*.gstatic.com",
+   "date": "10 Feb"
+  },
+  {
+   "crt_sh_id": 16661403333,
+   "url": "https://crt.sh/?id=16661403333",
+   "der_bytes": 1107,
+   "n_san": 3,
+   "precertificate": true,
+   "not_before": "2025-02-10T08:51:32+00:00",
+   "issuer_cn": "WR2",
+   "leaf_key": "RSA",
+   "name": "*.gstatic.com",
+   "date": "10 Feb"
+  },
+  {
+   "crt_sh_id": 16652368436,
+   "url": "https://crt.sh/?id=16652368436",
+   "der_bytes": 914,
+   "n_san": 3,
+   "precertificate": true,
+   "not_before": "2025-02-10T08:51:38+00:00",
+   "issuer_cn": "WE2",
+   "leaf_key": "RSA",
+   "name": "*.gstatic.com",
+   "date": "10 Feb"
+  },
+  {
+   "crt_sh_id": 16651191111,
+   "url": "https://crt.sh/?id=16651191111",
+   "der_bytes": 711,
+   "n_san": 3,
+   "precertificate": true,
+   "not_before": "2025-02-10T08:51:39+00:00",
+   "issuer_cn": "WE2",
+   "leaf_key": "EC",
+   "name": "*.gstatic.com",
+   "date": "10 Feb"
+  },
+  {
+   "crt_sh_id": 16787455926,
+   "url": "https://crt.sh/?id=16787455926",
+   "der_bytes": 1107,
+   "n_san": 3,
+   "precertificate": true,
+   "not_before": "2025-02-17T08:38:01+00:00",
+   "issuer_cn": "WR2",
+   "leaf_key": "RSA",
+   "name": "*.gstatic.com",
+   "date": "17 Feb"
+  },
+  {
+   "crt_sh_id": 16787457655,
+   "url": "https://crt.sh/?id=16787457655",
+   "der_bytes": 904,
+   "n_san": 3,
+   "precertificate": true,
+   "not_before": "2025-02-17T08:38:01+00:00",
+   "issuer_cn": "WR2",
+   "leaf_key": "EC",
+   "name": "*.gstatic.com",
+   "date": "17 Feb"
+  },
+  {
+   "crt_sh_id": 16796282893,
+   "url": "https://crt.sh/?id=16796282893",
+   "der_bytes": 711,
+   "n_san": 3,
+   "precertificate": true,
+   "not_before": "2025-02-17T08:38:07+00:00",
+   "issuer_cn": "WE2",
+   "leaf_key": "EC",
+   "name": "*.gstatic.com",
+   "date": "17 Feb"
+  },
+  {
+   "crt_sh_id": 16788256139,
+   "url": "https://crt.sh/?id=16788256139",
+   "der_bytes": 914,
+   "n_san": 3,
+   "precertificate": true,
+   "not_before": "2025-02-17T08:38:07+00:00",
+   "issuer_cn": "WE2",
+   "leaf_key": "RSA",
+   "name": "*.gstatic.com",
+   "date": "17 Feb"
+  }
+ ],
+ "hypothetical_chain_bytes": {
+  "*.gstatic.com | EC-leaf | via WE2": 1368,
+  "*.gstatic.com | RSA-leaf | via WE2": 1571,
+  "*.gstatic.com | EC-leaf | via WR2": 2199,
+  "*.gstatic.com | RSA-leaf | via WR2": 2402,
+  "www.google.com | EC-leaf | via WE2": 1336,
+  "www.google.com | RSA-leaf | via WE2": 1538,
+  "www.google.com | EC-leaf | via WR2": 2167,
+  "www.google.com | RSA-leaf | via WR2": 2369
+ },
+ "note": "leaf + intermediate, precertificate sizes (the final certificate adds the same SCT list to every variant); CT does not record which variant a server sends",
+ "leaf_size_10_vs_17_feb": {
+  "*.gstatic.com | WE2 | EC-leaf": {
+   "10 Feb": 711,
+   "17 Feb": 711
+  },
+  "*.gstatic.com | WE2 | RSA-leaf": {
+   "10 Feb": 914,
+   "17 Feb": 914
+  },
+  "*.gstatic.com | WR2 | EC-leaf": {
+   "10 Feb": 904,
+   "17 Feb": 904
+  },
+  "*.gstatic.com | WR2 | RSA-leaf": {
+   "10 Feb": 1107,
+   "17 Feb": 1107
+  },
+  "www.google.com | WE2 | EC-leaf": {
+   "10 Feb": 678,
+   "17 Feb": 679
+  },
+  "www.google.com | WE2 | RSA-leaf": {
+   "10 Feb": 883,
+   "17 Feb": 881
+  },
+  "www.google.com | WR2 | EC-leaf": {
+   "10 Feb": 871,
+   "17 Feb": 872
+  },
+  "www.google.com | WR2 | RSA-leaf": {
+   "10 Feb": 1074,
+   "17 Feb": 1074
+  }
+ },
+ "wr2_to_we2_saving": {
+  "www.google.com EC-leaf": 831,
+  "www.google.com RSA-leaf": 831,
+  "*.gstatic.com EC-leaf": 831,
+  "*.gstatic.com RSA-leaf": 831
+ }
+}
