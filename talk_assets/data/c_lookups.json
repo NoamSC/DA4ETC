@@ -1,0 +1,328 @@
+{
+ "tls": {
+  "C1": {
+   "n": 62,
+   "n_finite": 62,
+   "median": 1.6964614234474107,
+   "q1": 0.46596833446546604,
+   "q3": 7.032003068742117,
+   "iqr_width": 6.566034734276651,
+   "n_le_1wk": 23,
+   "share_le_1wk": 0.3709677419354839,
+   "n_le_2wk": 33,
+   "max": 22.05154587135978
+  },
+  "C1_all_degraded": {
+   "n": 116,
+   "n_finite": 116,
+   "median": 5.295643112523977,
+   "q1": 0.7827526128559927,
+   "q3": 16.435164267940117,
+   "iqr_width": 15.652411655084125,
+   "n_le_1wk": 33,
+   "share_le_1wk": 0.28448275862068967,
+   "n_le_2wk": 44,
+   "max": 192.71548749201932
+  },
+  "C2": {
+   "degraded": 116,
+   "step": 62,
+   "share": 0.5344827586206896,
+   "lost_step": 36.97813823522649,
+   "lost_all": 57.46126795181399,
+   "lost_share": 0.643531539649207
+  },
+  "C6": {
+   "n_step_weeks": 24,
+   "weeks": {
+    "20": 1,
+    "22": 1,
+    "23": 1,
+    "25": 1,
+    "26": 4,
+    "27": 5,
+    "28": 3,
+    "29": 6,
+    "30": 2,
+    "32": 3,
+    "33": 3,
+    "34": 7,
+    "35": 4,
+    "36": 1,
+    "38": 2,
+    "39": 2,
+    "40": 5,
+    "41": 1,
+    "42": 3,
+    "44": 1,
+    "47": 2,
+    "48": 2,
+    "49": 1,
+    "50": 1
+   },
+   "max_count": 7,
+   "max_weeks": [
+    34
+   ],
+   "apps": {
+    "20": [
+     "sumava-camdata"
+    ],
+    "22": [
+     "adobe-notifications"
+    ],
+    "23": [
+     "ulozto"
+    ],
+    "25": [
+     "eset-esa"
+    ],
+    "26": [
+     "eset-ts",
+     "google-drive",
+     "microsoft-update",
+     "xiaomi-tracking"
+    ],
+    "27": [
+     "ctu-felmail",
+     "docker-registry",
+     "dopravni-info",
+     "mlp-search",
+     "zotero"
+    ],
+    "28": [
+     "font-awesome",
+     "skype",
+     "snapchat"
+    ],
+    "29": [
+     "google-translate",
+     "riot-games",
+     "steam",
+     "sukl-erecept",
+     "tiktok",
+     "xbox-live"
+    ],
+    "30": [
+     "apple-ocsp",
+     "obalky-knih"
+    ],
+    "32": [
+     "alza-cdn",
+     "duckduckgo",
+     "microsoft-push"
+    ],
+    "33": [
+     "chrome-remotedesktop",
+     "gmail",
+     "google-www"
+    ],
+    "34": [
+     "airbank-ib",
+     "apple-location",
+     "bitdefender-gravityzone",
+     "eset-edf",
+     "google-authentication",
+     "google-fonts",
+     "seznam-email"
+    ],
+    "35": [
+     "adobe-updater",
+     "gitlab",
+     "microsoft-weather",
+     "unpkg"
+    ],
+    "36": [
+     "hicloud-logservice"
+    ],
+    "38": [
+     "bitdefender-nimbus",
+     "google-play"
+    ],
+    "39": [
+     "cesnet-gerrit",
+     "cesnet-nerd"
+    ],
+    "40": [
+     "booking-com",
+     "cesnet-kalendar",
+     "chmi",
+     "facebook-web",
+     "mcafee-ccs"
+    ],
+    "41": [
+     "mozilla-telemetry"
+    ],
+    "42": [
+     "alza-bnr",
+     "alza-logapi",
+     "alza-webapi"
+    ],
+    "44": [
+     "firefox-settings"
+    ],
+    "47": [
+     "aukro-backend",
+     "mozilla-token"
+    ],
+    "48": [
+     "autodesk",
+     "docker-authentication"
+    ],
+    "49": [
+     "hicloud-conncheck"
+    ],
+    "50": [
+     "accuweather"
+    ]
+   }
+  },
+  "C4": {
+   "forward_weeks": 36,
+   "n_weeks_degraded": {
+    "min": 15,
+    "median": 36.0,
+    "max": 36
+   },
+   "n_weeks_step": {
+    "min": 15,
+    "median": 36.0
+   }
+  },
+  "C5": {
+   "apps": 180,
+   "ref_finite": 180,
+   "ref_nan": 0,
+   "ge_min_weeks": 174,
+   "fittable": 174,
+   "fittable_but_lt_min_weeks_names": [
+    "adobe-search",
+    "cesnet-perun",
+    "ctu-kosapi",
+    "opera-weather",
+    "redmine",
+    "vscode-update"
+   ],
+   "removed_22june_artifact": [
+    "amazon-prime",
+    "bing",
+    "cesnet-filesender",
+    "ctu-idp2",
+    "datova-schranka",
+    "doh",
+    "eset-edtd",
+    "katastr-nahlizeni",
+    "microsoft-settings",
+    "opera-sitecheck",
+    "signageos",
+    "teams",
+    "teamviewer-client",
+    "uzis-ocko",
+    "vsb-sso"
+   ],
+   "removed_week50": [
+    "facebook-graph",
+    "github",
+    "instagram",
+    "opera-autoupdate",
+    "seznam-search",
+    "whatsapp"
+   ],
+   "tracked": 153,
+   "min_weeks": 15,
+   "min_flows": 30
+  }
+ },
+ "quic": {
+  "C1": {
+   "n": 28,
+   "n_finite": 28,
+   "median": 0.36753930391609413,
+   "q1": 0.08294951740213378,
+   "q3": 1.5177381287057343,
+   "iqr_width": 1.4347886113036006,
+   "n_le_1wk": 19,
+   "share_le_1wk": 0.6785714285714286,
+   "n_le_2wk": 22,
+   "max": 17.268894525197556
+  },
+  "C1_all_degraded": {
+   "n": 33,
+   "n_finite": 33,
+   "median": 0.5559050021092895,
+   "q1": 0.08367032508727935,
+   "q3": 2.354702392007889,
+   "iqr_width": 2.2710320669206094,
+   "n_le_1wk": 21,
+   "share_le_1wk": 0.6363636363636364,
+   "n_le_2wk": 24,
+   "max": 30.597565739823207
+  },
+  "C2": {
+   "degraded": 33,
+   "step": 28,
+   "share": 0.8484848484848485,
+   "lost_step": 12.650915685924668,
+   "lost_all": 14.840365741183179,
+   "lost_share": 0.8524665703364294
+  },
+  "C3": {
+   "rule": "apps whose (gated) step changepoint is 2025-W08 removed from every count (p1 QUIC_wo_cluster)",
+   "removed": 18,
+   "removed_apps": [
+    "dns-doh",
+    "firebase-crashlytics",
+    "google-ads",
+    "google-authentication",
+    "google-autofill",
+    "google-calendar",
+    "google-docs",
+    "google-drive",
+    "google-fonts",
+    "google-gstatic",
+    "google-imasdk",
+    "google-photos",
+    "google-play",
+    "google-safebrowsing",
+    "google-translate",
+    "google-usercontent",
+    "google-www",
+    "youtube"
+   ],
+   "degraded": 15,
+   "step": 10,
+   "share": 0.6666666666666666,
+   "lost_step": 4.793839598722712,
+   "lost_all": 6.983289653981222,
+   "lost_share": 0.6864729713724119
+  },
+  "C6_step_weeks": {
+   "2024-W45": 2,
+   "2024-W51": 1,
+   "2025-W06": 1,
+   "2025-W08": 18,
+   "2025-W09": 1,
+   "2025-W12": 2,
+   "2025-W14": 1,
+   "2025-W20": 2
+  },
+  "C4": {
+   "forward_weeks": 30,
+   "n_weeks_degraded": {
+    "min": 26,
+    "median": 30.0,
+    "max": 30
+   }
+  },
+  "C5": {
+   "apps": 50,
+   "tracked": 50
+  },
+  "C3_p1_json": {
+   "degraded": 15,
+   "step": 10,
+   "share": 0.6666666666666666,
+   "lost": 0.6864729713724119
+  }
+ }
+}

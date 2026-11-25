@@ -1,0 +1,26 @@
+{
+ "source_script": "scripts/anatomy/p30_hero_candidates.py fig_hero",
+ "reference": "figs/anatomy/paper/fig_hero.png",
+ "savefig_kwargs": {
+  "dpi": "300",
+  "facecolor": "white"
+ },
+ "rerender_identical_to_reference": true,
+ "size_hook": [
+  2100,
+  1080
+ ],
+ "size_reference": [
+  2100,
+  1080
+ ],
+ "size_equal": true,
+ "dpi_savefig": 300,
+ "hook_nonwhite_px": 147466,
+ "hook_nonwhite_identical_share": 0.9751264698303338,
+ "legend_labels": [
+  "weekly F1 of the static model",
+  "fitted step",
+  "macro-F1, all applications"
+ ]
+}

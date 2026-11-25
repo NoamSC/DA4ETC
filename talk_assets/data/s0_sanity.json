@@ -1,0 +1,82 @@
+{
+ "tls_table2": {
+  "eligible": 153,
+  "degraded": 116,
+  "step": 62,
+  "share": 0.5344827586206896,
+  "lost_f1_in_steps": 0.643531539649207,
+  "json": 0.5344827586206896
+ },
+ "quic_table2": {
+  "eligible": 50,
+  "degraded": 33,
+  "step": 28,
+  "share": 0.8484848484848485
+ },
+ "tls_cache_vs_raw_maxabs": {
+  "17": 0.0,
+  "30": 0.0,
+  "52": 0.0
+ },
+ "tls_static_fq": 0.6246205241946265,
+ "tls_dann_fq": 0.6463148879270714,
+ "tls_dirs": {
+  "static": "results/inference/cesnet_mm_repro_w16_vanilla",
+  "dann": "results/inference_repro/dann_fwd_w16_lastepoch_diagonal"
+ },
+ "tls_static_json": 0.6246205241946265,
+ "quic_static_last12": 0.6546614444438172,
+ "quic_static_json": 0.6546614444438172,
+ "quic_fq_weeks": [
+  "2025-W10",
+  "2025-W12",
+  "2025-W13",
+  "2025-W14",
+  "2025-W15",
+  "2025-W16",
+  "2025-W17",
+  "2025-W18",
+  "2025-W19",
+  "2025-W20",
+  "2025-W21",
+  "2025-W22"
+ ],
+ "check": {
+  "tls_deg": {
+   "paper": 116,
+   "recomputed": 116,
+   "ok": true
+  },
+  "tls_share": {
+   "paper": 0.53,
+   "recomputed": 0.53,
+   "ok": true
+  },
+  "quic_deg": {
+   "paper": 33,
+   "recomputed": 33,
+   "ok": true
+  },
+  "quic_share": {
+   "paper": 0.85,
+   "recomputed": 0.85,
+   "ok": true
+  },
+  "tls_static": {
+   "paper": 0.625,
+   "recomputed": 0.625,
+   "ok": true
+  },
+  "quic_static": {
+   "paper": 0.655,
+   "recomputed": 0.655,
+   "ok": true
+  },
+  "tls_dann": {
+   "paper": 0.646,
+   "recomputed": 0.646,
+   "ok": true
+  }
+ },
+ "all_ok": true
+}

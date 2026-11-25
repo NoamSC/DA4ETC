@@ -1,0 +1,122 @@
+{
+ "tls_isolation": {
+  "weeks": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38,
+   39,
+   40,
+   41,
+   42,
+   43,
+   44,
+   45,
+   46,
+   47,
+   48,
+   49,
+   50,
+   51,
+   52
+  ],
+  "max_abs_f1": 0.0,
+  "max_abs_ntrue": 0,
+  "f1_nan_mismatch": 0,
+  "ref_max_abs": 0.0,
+  "ref_nan": 0,
+  "ok": true
+ },
+ "quic_panel": {
+  "weeks_cache": 53,
+  "weeks_infer": 53,
+  "same_weeks": true,
+  "max_abs_count": 0,
+  "infer_newer_than_panel": [],
+  "ok": true
+ },
+ "maintenance": {
+  "methods": {
+   "static (no update)": {
+    "weeks": 36,
+    "max_abs": 0.0
+   },
+   "AdaBN": {
+    "weeks": 36,
+    "max_abs": 0.0
+   },
+   "TENT": {
+    "weeks": 36,
+    "max_abs": 0.0
+   },
+   "CoTTA": {
+    "weeks": 36,
+    "max_abs": 0.0
+   },
+   "Self-training": {
+    "weeks": 36,
+    "max_abs": 0.0
+   },
+   "UniAlign": {
+    "weeks": 36,
+    "max_abs": 0.0
+   },
+   "DroidEvolver++": {
+    "weeks": 36,
+    "max_abs": 0.0
+   },
+   "Proteus": {
+    "weeks": 35,
+    "max_abs": 0.0
+   },
+   "DANN": {
+    "weeks": 36,
+    "max_abs": 0.0
+   }
+  },
+  "ok": true
+ },
+ "p14": {
+  "max_abs": {
+   "static": 0.0,
+   "tent": 0.0,
+   "cotta": 0.0
+  },
+  "ok": true
+ },
+ "all_ok": true
+}

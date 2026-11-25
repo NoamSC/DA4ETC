@@ -1,0 +1,80 @@
+{
+ "tls_w16_static": {
+  "41": {
+   "n": 320829,
+   "same_rows": true,
+   "pred_agree": 0.9994077842090334,
+   "same_embedding_indices": true
+  },
+  "52": {
+   "n": 36342,
+   "same_rows": true,
+   "pred_agree": 0.9990094105993066,
+   "same_embedding_indices": true
+  }
+ },
+ "tls_w01_static": {
+  "5": {
+   "n": 217281,
+   "same_rows": true,
+   "pred_agree": 0.9998389182671288,
+   "same_embedding_indices": true
+  },
+  "12": {
+   "n": 431877,
+   "same_rows": true,
+   "pred_agree": 0.9999930535777548,
+   "same_embedding_indices": true
+  }
+ },
+ "tls_w01_dann": {
+  "5": {
+   "n": 217281,
+   "same_rows": true,
+   "pred_agree": 1.0,
+   "same_embedding_indices": null
+  },
+  "12": {
+   "n": 431877,
+   "same_rows": true,
+   "pred_agree": 1.0,
+   "same_embedding_indices": null
+  }
+ },
+ "quic_source": {
+  "2024-W42": {
+   "n": 1677004,
+   "same_rows": true,
+   "pred_agree": 1.0,
+   "same_embedding_indices": true
+  },
+  "2025-W22": {
+   "n": 1015709,
+   "same_rows": true,
+   "pred_agree": 1.0,
+   "same_embedding_indices": true
+  }
+ },
+ "macro_f1_effect": {
+  "tls_w16_static w41": {
+   "eval_rows_macro_f1_stored": 0.67392,
+   "rerun": 0.67407,
+   "all_rows_diff": -2e-05
+  },
+  "tls_w16_static w52": {
+   "eval_rows_macro_f1_stored": 0.53304,
+   "rerun": 0.53213,
+   "all_rows_diff": -4e-05
+  },
+  "tls_w01_static w5": {
+   "eval_rows_macro_f1_stored": 0.87557,
+   "rerun": 0.87551,
+   "all_rows_diff": -9e-05
+  },
+  "tls_w01_static w12": {
+   "eval_rows_macro_f1_stored": 0.60953,
+   "rerun": 0.60953,
+   "all_rows_diff": -0.0
+  }
+ }
+}

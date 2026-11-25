@@ -1,0 +1,9 @@
+# large or regenerable run outputs (paths in REPORT.md)
+data/b1_dann_w01_lastepoch/
+data/b2_runs/
+data/b2_root*/
+data/b1_expdir/
+data/a4_download/
+data/a5_redirected_writes/
+data/a1_fig_hero_rerender*.png
+dist/
