@@ -63,6 +63,8 @@ probably has one more figure before it. The numbers match either way.
 | B1 week-10 DANN | done | media/fig_week10_dann.png, data/b1_week10_dann.json |
 | B2 TTA batching | done | data/b2_score.json, data/b2_runs/ |
 | B3 oracle sweep | done (all 9 grid points; your OK) | data/b2_score.json (c_, d_ runs) |
+| B1 control (lambda 0, week 1) | not run: ~10-90 GPU-h estimate, over the 2 GPU-h limit | B1 section |
+| B4 TLS TENT/CoTTA batch 256 | done (1.7 GPU-h) | data/b4_tls_tta_score.json, data/b4_tls_tta/ |
 | C1-C7 look-ups | done | data/c_lookups.json (+ code citations below) |
 | C8 labels | done (first pass) | labels.csv |
 
@@ -261,11 +263,44 @@ the 41-52 mean is 0.639 vs 0.625. Do not put these numbers on the hook slide as 
   - lr sweep: 1295363-1295366 (killable, ~1.7 GPU-h);
   - DANN: 1295414-1295424, 1295520-1295531, 1295580-1295585 (H100 / killable, all COMPLETED). H200 job 1295413 hung
     in data loading, was cancelled and its weeks rerun. 6.0 GPU-h including the cancelled job.
-- Total GPU time for all talk jobs: 12.0 GPU-h (B1 1.7, B2 incl. AdaBN control 2.2, B3 lr 1.7, B3 DANN 6.0, checks 0.4).
+- Total GPU time for all talk jobs: 13.7 GPU-h (B1 1.7, B2 incl. AdaBN control 2.2, B3 lr 1.7, B3 DANN 6.0, B4 1.7,
+  checks 0.4).
 - Commands:
   - `sbatch ... talk_assets/scripts/b2_tta_quic.py --method tent|cotta --bs 64 --lr 1e-4|1e-5 --weeks last12`;
   - `sbatch ... talk_assets/scripts/b3_dann_quic.py --lam 0.1|0.3|1.0 --weeks <weeks>`;
   - `$PY talk_assets/scripts/b2_score.py`.
+
+### B1 control (lambda = 0, week-1 source, weeks 2-20): not run
+- What it needs: DANN from scratch per target week on the current backbone (50 epochs x 10% rows), 19 trainings.
+- Measured cost of the same recipe: the 15-16 Nov week-16 lambda-0 control (`results/anatomy/logs/tls_dann_l0-*.out`)
+  took 3.3-5.3 h per target week on RTX 3090 and 1.1 h on an A6000.
+- Estimate: ~20-90 GPU-h on killable, ~10 GPU-h on H100. Over the 2 GPU-h limit, so not run.
+- Cheaper, partial option: only weeks 9 and 11 (one before and one after the event), ~2-10 GPU-h. A two-week control
+  is weak evidence; I did not run it either.
+
+### B4. TENT and CoTTA on CESNET-TLS-Year22 at batch 256 (weeks 41-52 vs static 0.625)
+- Same model, rows and order as the paper's TLS runs (`exps/cesnet_mm_repro_w16_nw2`, 10% test sample, seed-42 shuffle,
+  reset every week, lr 1e-3). Only the batch size changes, 64 -> 256 (4x fewer updates per week).
+- Scored as Fig. 8: evaluation rows, 180 apps, from prediction files. The row order is asserted identical to static's.
+
+| run | weeks 41-52 (vs static 0.625) | weeks below static |
+|---|---|---|
+| TENT, paper (batch 64) | 0.595 (-0.030) | 12 of 12 |
+| TENT, batch 256 | 0.618 (-0.007) | 9 of 12 (the other 3 above by at most 0.003) |
+| CoTTA, paper (batch 64) | 0.557 (-0.067) | 12 of 12 |
+| CoTTA, batch 256 | 0.614 (-0.010) | 10 of 12 (the other 2 above by at most 0.005) |
+| AdaBN, paper (batch 256) | 0.628 (+0.003) | 3 of 12 |
+
+- The paper's TLS numbers reproduce from the raw predictions (0.595 / 0.557 / 0.628, = NUMBERS A5b).
+- Same pattern as QUIC (B2): at batch 256 the gap shrinks by 78% (TENT) and 84% (CoTTA). The mean stays below static, but
+  only by 0.007 / 0.010, close to AdaBN's level.
+- Jobs: TENT 1295682, 1295684, 1295686 (0.85 GPU-h); CoTTA 1295683, 1295685, 1295687 (0.87 GPU-h).
+  Estimate before running: ~0.6 + ~1-2 GPU-h.
+- Commands:
+  - the paper runs' `run_inference.py` arguments (`slurm_files/run_inference_tent.slurm`,
+    `slurm_files/repro/cotta_w16.slurm`) with `--batch_size 256 --output_dir talk_assets/data/b4_tls_tta/<m>_bs256
+    --num_jobs 13 --job_id 10|11|12` (shards = weeks 41-44, 45-48, 49-52);
+  - then `$PY talk_assets/scripts/b4_tls_tta_score.py`.
 
 ### C1. Transition time of step apps (logistic 10-90% width, weeks)
 `trans_weeks_10_90 = ln(81) * |w|` of the 4-parameter logistic fit (`scripts/analysis/e4_step_vs_ramp_sweep.py:39, 63-71`;
@@ -374,6 +409,12 @@ The 1.70 / 0.37 medians equal p25/p1 `median_width_step`. Widths below one week 
   - Batch-64 BN statistics alone (AdaBN) cost 0.04.
 - **B3:** best of each grid, picked on target labels: TENT 0.602 (lr 1e-5), CoTTA 0.591 (lr 1e-5), DANN 0.643
   (lambda 1.0) vs static 0.655. None beats static; DANN's lambda changes it by at most 0.005.
+  - DANN by lambda: 0.1 -> 0.638 (-0.016); 0.3 -> 0.639 (-0.015); 1.0 -> 0.643 (-0.012). The paper's lambda-1 run is
+    0.638 (-0.017).
+- **B4 (TLS, weeks 41-52, static 0.625):** at batch 256, TENT 0.618 (-0.007) and CoTTA 0.614 (-0.010). At the paper's
+  batch 64: 0.595 (-0.030) and 0.557 (-0.067). Smaller gap, still below static on average (9 and 10 of 12 weeks).
+- **B1 control (lambda 0, week 1):** not run, ~10-90 GPU-h. The only lambda-0 evidence for week 1 is the old backbone:
+  alignment +0.058 of +0.064 accuracy.
 - **C1:** steps are fast.
   - Median transition 1.7 weeks on TLS (IQR 0.5-7.0) and 0.4 weeks on QUIC (IQR 0.1-1.5).
   - 23 of 62 TLS and 19 of 28 QUIC step apps finish within one week.
@@ -385,8 +426,9 @@ The 1.70 / 0.37 medians equal p25/p1 `median_width_step`. Widths below one week 
    - The paper's QUIC gaps (-0.256 / -0.270) hold only for its setting (batch 64, lr 1e-3).
    - With 4x larger batches (-0.059 / -0.090) or lr 1e-5 (-0.053 / -0.063), most of the gap goes.
    - "Fall below the static model" holds in every setting and every week.
-   - TLS uses the same batch 64 and lr and was not rerun, so its TENT/CoTTA numbers may be similarly setting-specific.
-   - Suggest: state batch size and lr in Sec. 6, or add the batch-256 / lr rows as a sensitivity line.
+   - TLS shows the same (B4): -0.030 / -0.067 at batch 64 become -0.007 / -0.010 at batch 256.
+   - Suggest: state batch size and lr in Sec. 6, or add the batch-256 / lr rows as a sensitivity line. On TLS at batch
+     256, TENT and CoTTA come within 0.01 of static.
 2. **Footnote 10:**
    - It rests on an archived old-backbone accuracy evaluation.
    - On the current backbone and metric the same pattern holds (B1: -0.009 before week 10, +0.064 after), so the footnote
