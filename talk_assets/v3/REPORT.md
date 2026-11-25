@@ -1,5 +1,7 @@
 # Talk assets v3 (talk Sun 29 Nov 2026)
 
+Commit: `b4f30567` (talk_assets/v3; local branch imc27, not pushed). Repo HEAD before: `9964be76`.
+
 Setup for every item: mm-CESNET-v2, training weeks CESNET-TLS-Year22 week 16 and CESNET-QUICEXT-25 2024-W41.
 
 Scoring, as in the paper's figures:
