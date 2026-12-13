@@ -1,0 +1,907 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Beamer Presentation
+% Understanding Model Degradation in Encrypted Traffic Classification
+% (same theme as the HRM deck; 16:9 to match the opening video)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[11pt,aspectratio=169]{beamer}
+\graphicspath{{media/}} % directory for pictures
+\usetheme{Boadilla}
+\usecolortheme{whale}
+\usefonttheme{default}
+\usepackage{palatino}
+\usepackage[maxcitenames=2,maxbibnames=1,doi=false,url=false,isbn=false,eprint=false]{biblatex}
+\renewcommand*{\bibfont}{\fontsize{4.7pt}{5.5pt}\selectfont}
+\AtEveryBibitem{\clearfield{pages}\clearfield{month}\clearfield{volume}\clearfield{number}\clearlist{publisher}\clearlist{location}\clearname{editor}\clearfield{series}\clearfield{eventtitle}\clearfield{venue}\clearfield{eventdate}\clearfield{note}\clearfield{issn}\clearfield{edition}}
+\setlength{\bibitemsep}{0.1em}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{multicol}
+\usetikzlibrary{positioning,arrows.meta,decorations.pathreplacing,calc}
+\usepackage[absolute,overlay]{textpos}
+\setlength{\TPHorizModule}{1mm}
+\setlength{\TPVertModule}{1mm}
+
+\useinnertheme{circles}
+\useoutertheme{miniframes}
+\setbeamertemplate{navigation symbols}{}
+
+% --------- Palette (matches the paper's figures) ----------
+\definecolor{accent}{HTML}{EE6A3A}
+\definecolor{good}{HTML}{1AA67A}
+\definecolor{flowup}{HTML}{2A7BD5}
+\definecolor{muted}{HTML}{6B7280}
+\setbeamercolor{alerted text}{fg=accent!85!black}
+
+% --------- References ----------
+% references.bib = the paper's refs_downloaded.bib + SEROA (liu2026seroa)
+\addbibresource{references.bib}
+% --------------------------------
+
+% --------- Helpers ----------
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+% Red TODO marker for numbers/claims to check before the talk
+\newcommand{\todo}[1]{\textcolor{red!70!black}{\textbf{[TODO: #1]}}}
+% Include media/<file> if it exists, otherwise a red placeholder with the spec.
+% #1 = width, #2 = file, #3 = spec. Drop the file into media/ and the placeholder disappears.
+\newcommand{\figorTODO}[3][0.8\linewidth]{%
+  \IfFileExists{media/#2}{\includegraphics[width=#1]{#2}}{%
+    \fcolorbox{red!60!black}{red!4}{\parbox[c][0.36\textheight][c]{\dimexpr#1-2\fboxsep-2\fboxrule\relax}{\centering\scriptsize
+      \textbf{TODO figure:} \texttt{\detokenize{#2}}\\[0.5em]#3}}}}
+% Reference line pinned just above the footer (same place on every slide)
+\newcommand{\refs}[1]{%
+  \begin{textblock}{152}(4,84.1){\tiny\textcolor{muted}{Refs: #1}\par}\end{textblock}}
+% Big-number stat box
+\newcommand{\stat}[2]{%
+  \begin{beamercolorbox}[rounded=true,wd=\linewidth,sep=5pt]{block body}
+    {\Large\bfseries\color{structure}#1}\par\smallskip
+    {\small #2}
+  \end{beamercolorbox}\vspace{5pt}}
+% Decay-evidence box: #1 = number, #2 = context, #3 = bib key
+\newcommand{\decay}[3]{%
+  \begin{beamercolorbox}[rounded=true,wd=\linewidth,sep=4pt]{block body}
+    \parbox[c][2.05cm][c]{\linewidth}{\centering
+    {\large\bfseries\boldmath\color{structure}#1}\par\medskip
+    {\footnotesize #2}\par\smallskip
+    {\scriptsize\color{muted}\textcite{#3}}}
+  \end{beamercolorbox}\vspace{7pt}}
+% Buffer frame: #1 = title, #2 = big question
+\newcommand{\bufferframe}[2]{%
+  \begin{frame}
+    \frametitle{#1}
+    \bigq
+    \vfill
+    \begin{minipage}{0.72\textwidth}\raggedright
+      {\LARGE\bfseries\color{structure} #2\par}
+    \end{minipage}
+    \vfill
+  \end{frame}}
+% Colored square, to match a figure's legend
+\newcommand{\sq}[1]{\textcolor[HTML]{#1}{\rule{0.8em}{0.8em}}}
+% Big faded question mark for the audience-question slides
+\newcommand{\bigq}{%
+  \begin{textblock}{32}(128,24){\fontsize{150}{150}\selectfont\bfseries\textcolor{structure!12}{?}\par}\end{textblock}}
+% Audience-question frame: [#1] = short title, #2 = question, #3 = options / prompt
+\newcommand{\askframe}[3][]{%
+  \begin{frame}
+    \frametitle{Your Turn: #1}
+    \bigq
+    \vfill
+    \begin{minipage}{0.7\textwidth}\raggedright
+      {\LARGE\bfseries\color{structure} #2\par}
+      \vspace{1.2em}
+      {\large #3\par}
+    \end{minipage}
+    \vfill
+  \end{frame}}
+% -------------------------------------
+
+\title[Why ETC Models Decay]{Understanding Model Degradation in\\Encrypted Traffic Classification}
+\subtitle{A Year-Long Empirical Study}
+\author[Noam Shaked Cohen]{Noam Shaked Cohen\\[0.3em]{\small Advisor: Prof.\ Anat Bremler-Barr}}
+\institute[TAU]{Tel Aviv University}
+\date{November 29, 2026}
+
+\begin{document}
+
+% The opening video (scripts/opener.py) plays before this slide.
+\begin{frame}
+    \titlepage
+\end{frame}
+
+% =========================================
+% 0) Motivation
+% =========================================
+
+\section{Introduction}
+
+\begin{frame}
+    \frametitle{Encrypted Traffic Classification}
+    {\large\bfseries\color{structure} Name the app behind each encrypted flow, from packet sizes and timing.\par}
+    \vspace{0.3em}
+    \centering
+    \begin{tikzpicture}[font=\small,
+        ar/.style={-{Stealth[length=2.4mm]}, thick, black!55},
+        app/.style={draw=black!45, rounded corners, fill=good!12, minimum width=3.0cm, minimum height=0.75cm, align=center},
+        why/.style={draw=structure!45, rounded corners, fill=structure!6, text width=3.9cm, minimum height=1.0cm, align=center, inner sep=3pt}]
+        % Zoom: video both ways, similar sizes, regular timing
+        % Netflix: small request up, bursts of full-size packets down, idle gaps (on-off)
+        % Windows Update: one request, then a continuous run of full-size packets down
+        \foreach \y/\pat in {
+            1.25/{0.15/0.42,0.45/-0.48,0.75/0.40,1.05/-0.50,1.35/0.44,1.65/-0.46,1.95/0.41,2.25/-0.49,2.55/0.43,2.85/-0.47},
+            0/{0.15/0.12,0.38/-0.85,0.55/-0.85,0.72/-0.85,0.89/-0.85,1.62/0.12,1.85/-0.85,2.02/-0.85,2.19/-0.85,2.36/-0.85},
+            -1.25/{0.15/0.18,0.38/-0.85,0.56/-0.85,0.74/-0.85,0.92/-0.85,1.10/-0.85,1.28/-0.85,1.46/-0.85,1.64/-0.85,1.82/-0.85,2.00/-0.85,2.18/-0.85,2.36/-0.85,2.54/-0.85,2.72/-0.85,2.90/-0.85}} {
+            \draw[black!35] (0,\y) -- (3.1,\y);
+            \foreach \x/\h in \pat {
+                \pgfmathsetmacro{\hh}{0.6*\h}
+                \ifdim \h pt>0pt \fill[flowup] ({\x-0.065},\y) rectangle ({\x+0.065},{\y+\hh});
+                \else \fill[accent] ({\x-0.065},\y) rectangle ({\x+0.065},{\y+\hh}); \fi
+            }
+        }
+        \node[font=\scriptsize, text=muted] at (1.55,1.95) {encrypted flows};
+        \node[draw=black!55, rounded corners, fill=accent!12, minimum width=2.6cm, minimum height=1.2cm] (m) at (5.9,0) {ETC model};
+        \foreach \y in {1.25,0,-1.25} \draw[ar] (3.3,\y) -- (m.west);
+        \node[app] (a1) at (10.6,1.25) {Zoom};
+        \node[app] (a2) at (10.6,0) {Netflix};
+        \node[app] (a3) at (10.6,-1.25) {Windows Update};
+        \node[font=\scriptsize, text=muted] at (10.6,1.95) {app};
+        \foreach \t in {a1,a2,a3} \draw[ar] (m.east) -- (\t.west);
+        \node[font=\scriptsize, text=muted] at (5.9,-2.05) {why operators need it};
+        \node[why] at (1.55,-2.8) {\textbf{Quality of service}\\[-1pt]{\scriptsize prioritize calls over downloads}};
+        \node[why] at (5.9,-2.8) {\textbf{Security}\\[-1pt]{\scriptsize block or flag apps and threats}};
+        \node[why] at (10.6,-2.8) {\textbf{Planning}\\[-1pt]{\scriptsize capacity and troubleshooting}};
+    \end{tikzpicture}
+    % SAY: the payload is encrypted (TLS 1.3, QUIC), so the model learns from packet sizes, directions and timing.
+    % SAY: flows are illustrative: a call sends video both ways, steadily; streaming downloads in bursts; an update is one long download.
+\end{frame}
+
+\begin{frame}
+    \frametitle{Not Just Us: Classifiers Decay in the Wild}
+    \begin{columns}[t]
+        \column{0.235\textwidth}
+        \decay{94\% $\rightarrow$ $\sim$55\%}{ISP traffic, 2 years}{malekghaini2022data}
+        \decay{96\% $\rightarrow$ 91\%}{TLS services, 8 weeks}{hynek2024cesnet}
+        \column{0.235\textwidth}
+        \decay{74\% $\rightarrow$ 41\%}{phone apps, 6 months}{taylor2018appscanner}
+        \decay{$\sim$100\% $\rightarrow$ $<$40\%}{IoT devices, 2 weeks}{kolcun2021revisiting}
+        \column{0.235\textwidth}
+        \decay{87\% $\rightarrow$ 78\%}{QUIC services, 1 week}{luxemburk2023encrypted}
+        \decay{83\% $\rightarrow$ 69\%}{websites, 4 weeks}{trevisan2023attacking}
+        \column{0.235\textwidth}
+        \decay{92\% $\rightarrow$ 60\%}{6 apps, months}{chen2025drift}
+        \decay{$>$90\% $\rightarrow$ $\sim$75\%}{random $\rightarrow$ time split}{liu2026seroa}
+    \end{columns}
+    % SAY: all in % (accuracy or F1, as each paper reports it); before -> after.
+    % SAY: Malekghaini: 94.5% at baseline, 41.1% decay after ~2 years (paper does not say relative or absolute; either way ~53-56%).
+    % SAY: Hynek: average accuracy 1 week vs. 8 weeks after training. Kolcun: near-perfect F1, below 40% in the second week (CNN).
+    % SAY: Luxemburk: LightGBM 87.34% -> 77.89%, one Google certificate change. Trevisan: 25th-percentile F1 over sites.
+\end{frame}
+
+\begin{frame}
+    \frametitle{The Question}
+    \vfill
+    \centering
+    {\LARGE\bfseries\color{structure} How do we keep a deployed classifier\\[0.25em] accurate over time?\par}
+    \vspace{1.4em}
+    {\large\color{muted} Today, models are retrained on labels taken from the SNI.\par}
+    \vspace{0.3em}
+    {\large\bfseries\color{accent!85!black} ECH encrypts the SNI.\par}
+    \vfill
+    \refs{\textcite{rescorla2026ech}}
+\end{frame}
+
+\begin{frame}
+    \frametitle{SNI Labels and ECH}
+    \centering
+    \begin{tikzpicture}[font=\small,
+        fld/.style={draw=black!70, rounded corners=3pt, minimum height=2.1em, inner sep=5pt, text width=7.6cm},
+        lab/.style={rounded corners=3pt, minimum height=2.1em, inner sep=6pt, font=\ttfamily\small, minimum width=3.4cm}]
+        \node[fld] (c1) at (0,0) {\textbf{ClientHello}\hfill\texttt{SNI = registry-1.docker.io}};
+        \node[lab, fill=good!15, text=good!70!black, right=1.9cm of c1] (l1) {docker-registry};
+        \draw[-{Stealth[length=2.5mm]}, very thick, good] (c1) -- node[above, font=\scriptsize]{free label} (l1);
+        \node[fld] (c2) at (0,-1.25) {\textbf{ClientHello + ECH}\hfill\texttt{SNI =} \textcolor{black!55}{\rule[-0.15em]{2.6cm}{0.85em}}};
+        \node[lab, fill=black!6, text=black!35] at (l1 |- c2) (l2) {?};
+        \draw[-{Stealth[length=2.5mm]}, very thick, black!25] (c2) -- node[above, font=\scriptsize, text=accent!85!black]{no label} (l2);
+    \end{tikzpicture}
+
+    \vspace{1em}\raggedright
+    \begin{itemize}
+        \item Large public datasets (CESNET) are labeled from the SNI.
+    \end{itemize}
+    \vspace{0.6em}
+    \centering
+    {\Large\bfseries\color{accent!85!black} No labels: the decay is silent.\par}
+    \vspace{0.3em}
+    {\large The model still names an app for every flow.\\ Nothing tells the operator which apps it now gets wrong.\par}
+    % SAY: the outer handshake shows only the provider's front end.
+    % SAY: measuring accuracy needs labels; without the SNI there is no ground truth, so the decay cannot even be seen.
+    % IF ASKED "detect it without labels?": a confidence-drop detector helps on QUIC; on TLS it never fires (backup).
+\end{frame}
+
+\begin{frame}
+    \frametitle{Our Contributions}
+    \vfill
+    \begin{enumerate}
+        \setlength{\itemsep}{1.3em}
+        \item \textbf{Label-free adaptation over time:} 11 methods, a year of real TLS and QUIC traffic.
+        \item \textbf{Anatomy of the decay:} per-app jumps, and what changed at each jump.
+        \item \textbf{Labels from a lab:} weekly lab recordings close 54--88\% of the gap (emulated).
+    \end{enumerate}
+    \vfill
+    % SAY: 54-88% of the gap between a static model and weekly retraining with every label, depending on the recording budget.
+\end{frame}
+
+% =========================================
+% 1) Data & Setup
+% =========================================
+
+\section{Data}
+
+\begin{frame}
+    \frametitle{Two Long-Running Backbone Datasets}
+    \begin{itemize}
+        \item Traffic that is \textbf{real}, \textbf{labeled per app}, and \textbf{months long}: to our knowledge, only two public datasets qualify.
+        \item Both from CESNET, the Czech national research \& education backbone.
+    \end{itemize}
+    \vspace{0.8em}
+    \centering
+    \begin{tabular}{@{}lll@{}}
+        \toprule
+                        & \textbf{CESNET-TLS-Year22} & \textbf{CESNET-QUICEXT-25} \\
+        \midrule
+        Protocol        & TLS over TCP & QUIC \\
+        Period studied  & all of 2022 & Oct 2024 -- May 2025 ($\sim$8 months) \\
+        Apps            & 180, labeled by SNI & 50, authors' SNI $\rightarrow$ app map \\
+        Training week   & week 16 of 2022 & 2024-W41 \\
+        \bottomrule
+    \end{tabular}
+    \refs{\textcite{hynek2024cesnet,mucke2025waiting}}
+\end{frame}
+
+\begin{frame}
+    \frametitle{What the Model Sees}
+    \centering
+    \includegraphics[width=0.74\linewidth]{fig_intuition_flow.png}
+    \vspace{0.2em}
+    \begin{itemize}
+        \item Per flow: the first packets' \textbf{sizes}, \textbf{directions} and \textbf{time gaps}, plus flow statistics.
+        \item No payload or SNI.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Observed Degradation}
+    \centering
+    \includegraphics[width=0.66\linewidth]{fig_static_decay.png}
+
+    \vspace{0.1em}
+    \onslide<2->{{\Large\bfseries\color{accent!85!black} We see this curve only because CESNET still has SNI labels.\\[0.15em] With ECH, nobody sees it.\par}}
+    % SAY: trained on one week, then frozen. Scored every week after. Macro-F1: every app counts equally.
+    % SAY on <2>: an operator running this model today would get no warning: the drop is silent.
+\end{frame}
+
+\section{Domain Adaptation}
+
+% SAY: give the room ~20 s; collect "retrain", "domain adaptation", "active learning".
+\bufferframe{Solutions}{So what can we do?}
+
+% =========================================
+% 2) Domain Adaptation
+% =========================================
+
+
+\begin{frame}
+    \frametitle{Domain Adaptation}
+    \begin{columns}[c]
+        \column{0.44\textwidth}
+        \begin{itemize}
+            \item Labeled \textbf{source}, unlabeled \textbf{target}: same classes, different inputs.
+            \item MNIST $\rightarrow$ MNIST-M: the same digits on colored photo backgrounds.
+            \item DANN: 52\% $\rightarrow$ 77\% accuracy (source-only vs.\ DANN).
+        \end{itemize}
+        \column{0.52\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{fig_mnistm.png}
+    \end{columns}
+    \refs{\textcite{ganin2016dann}}
+\end{frame}
+
+\begin{frame}
+    \frametitle{DANN}
+    \centering
+    \resizebox{0.76\linewidth}{!}{%
+    \begin{tikzpicture}[font=\small,
+        box/.style={draw=black!70, rounded corners, fill=structure!8, minimum height=2.4em, align=center, inner sep=5pt},
+        ar/.style={-{Stealth[length=2.5mm]}, thick}]
+        \node[box, fill=black!5] (x) {flows\\[-1pt]{\scriptsize training week (labeled)}\\[-1pt]{\scriptsize this week (unlabeled)}};
+        \node[box, right=0.9cm of x] (F) {feature\\extractor $F$};
+        \node[box, above right=0.25cm and 1.6cm of F] (C) {app classifier $C$};
+        \node[box, below right=0.25cm and 1.6cm of F, fill=accent!10] (D) {domain classifier $D$\\[-1pt]{\scriptsize ``training week or this week?''}};
+        \draw[ar] (x) -- (F);
+        \draw[ar] (F.east) -- (C.west);
+        \draw[ar] (F.east) -- node[below left=-2pt, font=\scriptsize, text=accent!85!black] {GRL: $\times(-\lambda)$} (D.west);
+        \node[right=0.3cm of C, font=\scriptsize, align=left] {loss on training-week\\labels only};
+        \node[right=0.3cm of D, font=\scriptsize, align=left] {$F$ learns to\\fool $D$};
+    \end{tikzpicture}}
+    \vspace{-0.3em}
+    \[
+      \min_{F,\,C}\;\max_{D}\;\;
+      \mathcal{L}_{\text{app}}\big(C(F(x_s)),\,y_s\big)\;-\;\lambda\,\mathcal{L}_{\text{dom}}\big(D(F(x)),\,d\big)
+    \]
+    \vspace{-0.6em}
+    \begin{block}{The idea}
+        Make the training week and this week \textbf{indistinguishable} in feature space.
+    \end{block}
+    \refs{\textcite{ganin2016dann}}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Domain Adaptation for Traffic: What Was Tested}
+    \vspace{0.3em}
+    \begin{columns}[t]
+        \column{0.47\textwidth}
+        \begin{beamercolorbox}[rounded=true,wd=\linewidth,sep=7pt]{block body}
+            \parbox[t][1.9cm][t]{\dimexpr\linewidth-14pt\relax}{\raggedright {\bfseries\color{structure} UniAlign}\par\medskip
+            \small\textbf{Shift:} lab datasets, one factor swapped (TLS cipher suite, Android version, or capture day)}
+        \end{beamercolorbox}
+        \column{0.47\textwidth}
+        \begin{beamercolorbox}[rounded=true,wd=\linewidth,sep=7pt]{block body}
+            \parbox[t][1.9cm][t]{\dimexpr\linewidth-14pt\relax}{\raggedright {\bfseries\color{structure} Self-evolving (pseudo-labels)}\par\medskip
+            \small\textbf{Shift:} real network, but only 6 apps, not split by date}
+        \end{beamercolorbox}
+    \end{columns}
+    \vspace{1.2em}
+    \begin{block}{}
+        \centering No method was evaluated on a temporal shift.
+    \end{block}
+    \refs{\textcite{wang2026unialign,chen2025drift}}
+    % SAY if asked: reported gains were about +2 F1 points (UniAlign) and +9% F1 on same-stage data (self-evolving).
+\end{frame}
+
+
+\begin{frame}
+    \frametitle{Reality: Adaptation $\approx$ Static (or Worse)}
+    \centering
+    \includegraphics[width=\linewidth]{fig_maintenance_wide.png}
+
+    \vspace{0.4em}
+    11 methods: none gains more than 0.02 macro-F1 over static; several fall below it.
+    \todo{weekly oracle, both datasets (agent item A)}
+
+    \vspace{0.5em}
+    \textbf{\color{structure}Why does a well-proven tool do nothing here?}
+    \refs{\textcite{li2018adabn,wang2021tent,wang2022cotta,ganin2016dann}}
+    % SAY: the best is DANN on TLS (+0.02). The 11 = the 8 plotted + LAME, SAR, SHOT (backup).
+    % SAY: oracle = weekly retraining with every flow labeled (TLS, last weeks only).
+    % TODO (agent, TODO_agent.md item A): weekly oracle on both datasets, every week; redraw this figure.
+\end{frame}
+
+% =========================================
+% 3) Anatomy of decay
+% =========================================
+
+\section{Anatomy of the Drift}
+
+\begin{frame}
+    \frametitle{Disentangling Feature Drift from Label-Distribution Drift}
+    \centering
+    \includegraphics[height=0.84\textheight]{fig_decomp_slide.png}
+    % SAY: first suspect, the app mix changed (label shift breaks alignment). Ruled out.
+    % SAY: replay each week's errors at the training week's mix: isolates feature drift (and vice versa).
+    % SAY: feature drift reproduces nearly all of the loss; the mix barely matters (even x10^4).
+\end{frame}
+
+% Overlay 1 = the question on the gray line; overlay 2 = the per-app reveal on the same canvas (1650x1350 px, checked).
+\begin{frame}
+    \frametitle{The Degradation}
+    \begin{columns}[c]
+        \column{0.52\textwidth}
+        \centering
+        \only<1>{\includegraphics[height=0.8\textheight]{fig_hook_macro_slide.png}}%
+        \only<2>{\includegraphics[height=0.8\textheight]{fig_hero_slide.png}}
+        \column{0.45\textwidth}
+        \only<1>{%
+          {\large\bfseries\color{structure} Gray: the average over all apps. What does \textbf{one} app's line look like?\par}}%
+        \only<2>{%
+          \centering
+          {\fontsize{44}{48}\selectfont\bfseries\color{structure} 53--85\%\par}
+          \vspace{0.6em}
+          {\Large of degraded apps drop\\[0.15em] in \textbf{one step}\par}}
+    \end{columns}
+    % SAY on <2>: TLS 53% (62 of 116 degraded apps), QUIC 85% (28 of 33). Different weeks; they stay down.
+    % SAY on <2>: a step = fits better than a line (BIC) and drops >= 0.10 F1. Median 1.7 weeks (TLS) / 0.4 weeks (QUIC) from top to bottom.
+    % SAY on <2>: "Remember 'steadily worse' in the video? It only looks steady on average."
+    % NOTE: the gray line here is the mean F1 over apps with defined F1; it is not the Fig. 8 macro-F1. Don't quote numbers off it.
+\end{frame}
+
+\begin{frame}
+    \frametitle{Jumps in Different Weeks Add Up to a Slope}
+    \begin{columns}[c]
+        \column{0.6\textwidth}
+        \centering
+        \includegraphics[height=0.74\textheight]{fig_stepmap_slide.png}
+        \column{0.37\textwidth}
+        \small
+        \begin{tabular}{@{}lcc@{}}
+            \toprule
+            & \textbf{TLS} & \textbf{QUIC} \\
+            \midrule
+            degraded apps & 116 & 33 \\
+            with a step & \textbf{53\%} & \textbf{85\%} \\
+            shuffled weeks & 9\% & 11\% \\
+            lost F1 in steps & 64\% & 85\% \\
+            median drop time & 1.7 wk & 0.4 wk \\
+            \bottomrule
+        \end{tabular}
+        \vspace{0.8em}
+        \begin{itemize}
+            \item TLS: steps spread over the year, so the average looks smooth.
+            \item QUIC: one big week, all Google. Without it, 10 of 15 degraded apps still step.
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+% =========================================
+% 4) Why apps jump
+% =========================================
+
+\section{Case Studies}
+
+\begin{frame}
+    \frametitle{Where the Loss Comes From}
+    \begin{columns}[c]
+        \column{0.56\textwidth}
+        \centering
+        \only<1>{\includegraphics[width=\linewidth]{fig_causes_2x2.png}\\[0.2em]
+            {\small\color{muted} share of the F1 lost in steps, from the apps' own flows}}%
+        \only<2>{\includegraphics[width=1.05\linewidth]{fig_causes_self.png}}
+        \column{0.42\textwidth}
+        \only<1>{%
+        {\large\bfseries\color{structure} The app's own flows:\\ new client? new host?\par}
+        \vspace{0.6em}
+        \begin{itemize}
+            \setlength{\itemsep}{0.6em}
+            \item \textbf{Client}: its TLS fingerprint. \textbf{Host}: the server's network (AS).
+            \item \textbf{New}: at least 3$\times$ more common after the step.
+            \item Largest: \textbf{same client, same host}: the traffic itself changed.
+        \end{itemize}}%
+        \only<2>{%
+        {\large\bfseries\color{structure} The rest is collateral\par}
+        \vspace{0.6em}
+        \begin{itemize}
+            \setlength{\itemsep}{0.6em}
+            \item \textbf{The app changed}: its own flows are no longer recognized.
+            \item \textbf{Collateral} (30--37\%): other apps' changed flows are now called this app.
+        \end{itemize}}
+    \end{columns}
+    % SAY: we compare the 3 weeks before vs. after each step. TLS = 62 step apps (artifact steps set aside), QUIC = 28.
+    % SAY on <1>: the four cells add up to the app's own share (61% TLS, 57% QUIC); the rest is on the next step.
+    % SAY on <1>: same client & host: setting only the server's packet sizes reproduces most of the loss in 21 of 24 testable TLS apps.
+    % SAY on <1>: host = the server's AS number (e.g., Amazon AS16509), not a single IP. On QUIC no step app moved host.
+    % SAY on <2>: each app's drop splits exactly into a recall part (own flows missed) and a precision part (others' flows taken).
+    % SAY if asked: apps on a shared network jump in the same week 2.97x as often as expected by chance.
+    % SAY if asked: the paper's classes (47% same client & network, 25% collateral) also require a server-side test; these splits use none, so they differ.
+    % Numbers: talk/data/causes_split.json (talk/scripts/causes_split.py).
+\end{frame}
+
+
+\begin{frame}
+    \frametitle{Example 1: Google, 17 Feb 2025}
+    {\large\bfseries\color{structure} One change on Google's servers: 18 Google apps drop in the same week.\par}
+    \vspace{0.6em}
+    \begin{columns}[t]
+        \column{0.38\textwidth}
+        \centering
+        {\small\color{muted} F1 of google-calendar, one of the 18}\\[0.3em]
+        \includegraphics[width=\linewidth]{fig_google_f1.png}
+        \column{0.59\textwidth}
+        \centering
+        \onslide<2->{%
+        {\small\color{muted} What changed: the bytes Google's servers send}\\[0.2em]
+        \includegraphics[height=0.5\textheight]{fig_feb17_hourly.png}\\[0.1em]
+        {\small The change happened within a single hour.\\ For comparison, Cloudflare is unchanged.\par}}
+    \end{columns}
+    \refs{\textcite{mucke2025waiting}}
+    % SAY: the 18 (all step in 2025-W08): dns-doh, firebase-crashlytics, google-ads, -authentication, -autofill, -calendar, -docs, -drive, -fonts, -gstatic, -imasdk, -photos, -play, -safebrowsing, -translate, -usercontent, -www, youtube.
+    % SAY on <2>: ~800 B less in the first 10 server packets. Full handshakes shrink; resumed handshakes (no certificate sent) do not; Cloudflare does not; clients' bytes do not.
+    % IF ASKED why: likely a smaller certificate chain, which sets the size of QUIC's first server flight. No public record.
+    % IF ASKED proof it is the cause: within google-ads, recall falls only on the hostnames that changed and holds on the rest.
+    % IF ASKED precedent: Nov 2022, Google's certificate grew (two names added); 12 of 27 Google services lost >20% recall (Luxemburk et al.).
+    % IF ASKED: MAWI (Japan) shows no change through 21 Feb, only 4 days of data after the event.
+\end{frame}
+
+\begin{frame}
+    \frametitle{Example 2: docker-registry}
+    {\large\bfseries\color{structure} Same servers, same clients: one server packet changed, and F1 fell to $\sim$0.\par}
+    \vspace{0.6em}
+    \begin{columns}[t]
+        \column{0.34\textwidth}
+        \centering
+        {\small\color{muted} Its F1 (TLS, 2022)}\\[0.3em]
+        \includegraphics[width=\linewidth]{fig_docker_f1.png}
+        \column{0.63\textwidth}
+        \centering
+        \onslide<2->{%
+        {\small\color{muted} Packet sizes of all its flows, before vs.\ after the step}\\[0.2em]
+        \includegraphics[height=0.68\textheight]{fig_docker_violins.png}}
+    \end{columns}
+    % SAY: same network, hostname and clients. Client packets unchanged; the first server packet goes from 1,448 B (84% of flows) to 96 B (98%).
+    % SAY: each shape is the size distribution of that packet over all ~18-19k flows; wider = more flows. Not one flow, the whole app moved.
+    % SAY: this is the video's example. Other apps fall because the server moves (firefox-settings, backup).
+\end{frame}
+
+\begin{frame}
+    \frametitle{Example 3: firefox-settings}
+    {\large\bfseries\color{structure} Its server moved to a new hosting provider, and F1 fell to $\sim$0.\par}
+    \vspace{0.4em}
+    \centering
+    \includegraphics[height=0.6\textheight]{fig_case_firefox.png}
+
+    \vspace{0.2em}
+    Same clients before and after: the drop follows the server (AS16509 = Amazon).
+    % SAY: within a few weeks its flows move from Amazon (AS16509) to another provider.
+    % SAY: in the overlap week, flows to Amazon are still recognized and flows to the new provider are not.
+    % SAY: this is the "same client, new host" cell (5% of the TLS loss); examples 1 and 2 are "same client, same host".
+\end{frame}
+
+% =========================================
+% 5) Back to the puzzle (still under "Causes")
+% =========================================
+
+\begin{frame}
+    \frametitle{Why Alignment Can't Fix a Jump}
+    \centering
+    \includegraphics[height=0.82\textheight]{fig_toy_dann.png}
+    % fig_toy_dann.png is an illustration (synthetic points), not data
+    % SAY: our hypothesis: one app is a sliver of the traffic, so D barely notices, and DANN tracks the static model.
+    % SAY: even if aligned, no label says the moved flows are docker-registry, not zotero.
+    % SAY: nudging the shared features costs the apps that did not change.
+    % IF ASKED "the QUIC Google week moved 18 apps, no sliver -- why no gain?": the shift was still class-specific;
+    %   without labels, alignment can match the moved Google flows to the wrong apps.
+\end{frame}
+
+\begin{frame}
+    \frametitle{When Every App Moves at Once, DANN Helps}
+    \centering
+    \includegraphics[height=0.6\textheight]{fig_week10_dann.png}
+    \vspace{0.2em}
+    \begin{block}{}
+        \centering Global alignment helps when \textbf{every class moves together}. Here, drift comes one app at a time.
+    \end{block}
+    % SAY: week 10 of 2022: CESNET deployed a new version of its flow exporter (ipfixprobe), which skips retransmitted packets in packet sequences. Every app's inputs moved at once.
+    % SAY: model trained on week 1. Before week 10, DANN is 0.009 below static; after it, 0.064 above (0.670 vs. 0.606), in every week.
+\end{frame}
+
+% =========================================
+% 6) What to do: labels
+% =========================================
+
+\section{Lab Labels}
+
+\bufferframe{Solutions, Revisited}{Label-free methods cannot fix drift that arrives one app at a time. So what can we do?}
+
+\begin{frame}
+    \frametitle{Labels from a Lab, Every Week}
+    {\large\bfseries\color{structure} Record every app in a lab each week, and retrain on these labels.\par}
+    \vspace{0.6em}
+    \centering
+    \includegraphics[height=0.6\textheight]{fig_lab_loop.png}
+
+    \vspace{0.4em}
+    Why it can work: a lab client sees the same new server replies as users.
+    \refs{\textcite{saerens2002sld}}
+    % SAY: each week, a few short sessions of every app. Bank them with the training week's flows, fine-tune, and correct to the training week's app mix.
+    % SAY: equal budget per app; steering labels to "changed" apps does not help.
+    % SAY: caveat: the lab must reach the same servers as the users.
+\end{frame}
+
+\begin{frame}
+    \frametitle{Correcting for the App Mix}
+    \begin{columns}[c]
+        \column{0.4\textwidth}
+        \centering
+        \includegraphics[height=0.74\textheight]{fig_prior.png}
+        \column{0.56\textwidth}
+        \begin{itemize}
+            \item Lab label mix $\neq$ live traffic mix.
+            \item Reweight to the training mix: +0.01--0.04.
+            \item BBSE or even the true mix: little more.
+        \end{itemize}
+    \end{columns}
+    \refs{\textcite{saerens2002sld,lipton2018bbse}}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Lab Labels Close Half the Gap (Emulated)}
+    \centering
+    \includegraphics[height=0.7\textheight]{fig_repair_slide.png}
+
+    \vspace{0.3em}
+    5 flows per app per week ($\approx$\,900 labels) close about half the gap; DANN closes $\sim$7\%.
+    % SAY: adaptation never got to half the gap; a small weekly lab budget does. Under 2 device-days a week.
+    % SAY: DANN on QUIC falls below static. Gap = static model vs. weekly retraining with every flow labeled.
+    % IF ASKED: free labels from server IPs close 63% vs. 88% for lab labels at the same count, and go missing at 19% of steps vs. 8% of other weeks (backup).
+\end{frame}
+
+\begin{frame}
+    \frametitle{Limitations and Open Questions}
+    \vfill
+    \begin{itemize}
+        \setlength{\itemsep}{1.1em}
+        \item \textbf{Emulated lab:} the ``lab'' sessions are drawn from real users' flows.
+        \item Does lab traffic look like users' traffic on the same network?
+        \item Can we build smart labs whose traffic is close to human traffic?
+    \end{itemize}
+    \vfill
+    % SAY: on clients never recorded, 49.8% of the gap vs. 54.8% overall.
+    % IF ASKED: large budgets are optimistic, their sessions mix hundreds of real clients (median 317 at the 88% point).
+    % IF ASKED: server-IP labels are optimistic, ECH puts more servers behind shared IPs.
+    % IF ASKED: Trevisan: trained on a crawler, tested on campus users: precision 0.2-0.5 on most of 6 sites; >0.8 on 5 of 6 when trained on users.
+\end{frame}
+
+% =========================================
+% Closing
+% =========================================
+
+\section{Conclusion}
+
+\begin{frame}
+    \frametitle{Take-Home Messages}
+    \begin{enumerate}
+        \setlength{\itemsep}{0.9em}
+        \item \textbf{Decay is a sum of jumps}, one app at a time (53--85\% of degraded apps).
+        \item \textbf{Servers change their replies}: the largest share of the loss.
+        \item \textbf{Label-free adaptation assumes a shared shift}, so it does not fix per-app jumps.
+        \item \textbf{\color{accent!85!black}With ECH, the decay is silent}: no free labels, no way to see which apps fail.
+        \item \textbf{Labels from a lab}: a small weekly budget closes half the gap (emulated).
+    \end{enumerate}
+    \vfill
+    \centering{\Large\bfseries\color{structure} Thank you! Questions?}
+    % SAY: 53% of degraded apps on TLS, 85% on QUIC; on TLS, jumps carry 64% of the lost F1.
+    % SAY: servers change their replies with the same clients and the same hosting providers.
+\end{frame}
+
+\begin{frame}
+    \frametitle{References}
+    \vspace{-0.4em}
+    \begin{multicols}{2}
+    \printbibliography[heading=none]
+    \end{multicols}
+\end{frame}
+
+% =========================================
+% Backup slides
+% =========================================
+
+\appendix
+\section{Backup}
+
+\begin{frame}
+    \frametitle{Backup: Adaptation Hurts Apps That Never Changed}
+    \begin{columns}[c]
+        \column{0.4\textwidth}
+        \centering
+        \includegraphics[height=0.74\textheight]{fig_adaptation.png}
+        \column{0.56\textwidth}
+        \small
+        \begin{itemize}
+            \setlength{\itemsep}{0.6em}
+            \item Stable apps ($\le 0.15$ F1 lost): 37 TLS, 17 QUIC.
+            \item TLS: \textbf{every} method lowers their F1.
+            \item QUIC: 5 methods lose more than controls.
+        \end{itemize}
+    \end{columns}
+    % SAY: QUIC, more than controls: AdaBN, TENT, CoTTA, DroidEvolver++, Proteus. About as much as controls: self-training, UniAlign, DANN.
+\end{frame}
+
+\begin{frame}
+    \frametitle{Backup: Step or Ramp? How We Decide}
+    \centering
+    \includegraphics[width=0.86\linewidth]{fig_examples_tls.png}
+
+    \raggedright
+    \begin{itemize}
+        \item A \textbf{step} (two levels) must beat a \textbf{ramp} (a line) by BIC and drop $\ge 0.10$ F1.
+        \item Controls: shuffled weeks, noisy ramps, bootstrap, cutoffs, FS-Net, fixed clients.
+    \end{itemize}
+    \refs{\textcite{schwarz1978estimating}}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Backup: Week 10 Moved Every App}
+    \begin{columns}[c]
+        \column{0.46\textwidth}
+        \centering
+        \includegraphics[height=0.66\textheight]{fig_week10.png}
+        \column{0.5\textwidth}
+        \small
+        \begin{itemize}
+            \setlength{\itemsep}{0.6em}
+            \item Exporter update skips retransmissions.
+            \item 173 of 175 apps lose F1 (week-1 model).
+            \item 62\% lose $\ge 0.10$ (other weeks: $\le$ 19\%).
+            \item Feature drift, not the app mix.
+        \end{itemize}
+    \end{columns}
+    \refs{\textcite{hynek2024cesnet}}
+    % SAY: 9 Mar 2022. The exporter (ipfixprobe) was updated to stop data loss during a DDoS surge.
+    % SAY (paper footnote, accuracy): DANN - static = +0.016 in weeks 2-9, +0.070 in weeks 10-20; with lambda = 0, +0.058 of the +0.064 remains.
+\end{frame}
+
+\begin{frame}
+    \frametitle{Backup: What Is New vs.\ Prior Drift Studies on CESNET}
+    \centering\small
+    \begin{tabular}{@{}L{0.3\textwidth}L{0.62\textwidth}@{}}
+        \toprule
+        \textbf{Prior work} & \textbf{What it shows} \\
+        \midrule
+        Hynek et al.\ 2024 & year-long decay driven by events (peering link, exporter update, holidays) \\[2pt]
+        Jan\v{c}i\v{c}ka et al.\ 2024 & feature drift is heterogeneous across apps \\[2pt]
+        Soukup et al.\ 2025 & 83 of 159 classes drift at least once, 54 never; recurring drift driven by 1st/4th packet-size features, \emph{attributed} to certificate changes (citing Luxemburk et al.) \\[2pt]
+        Luxemburk et al.\ 2023 & one Google certificate change (Nov 2022) drops 12 of 27 Google services on CESNET-QUIC22 \\
+        \midrule
+        \textbf{This work} & per-app \textbf{step vs.\ ramp} with null controls; average = sum of steps; lost F1 split by \textbf{cause}, \emph{measured} with clients and hosting provider fixed (21 of 24); two protocols \\
+        \bottomrule
+    \end{tabular}
+    \refs{\textcite{hynek2024cesnet,jancicka2024noms,cesnetdrift2025,luxemburk2023encrypted}}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Backup: Were the Adaptation Methods Tuned?}
+    \begin{columns}[c]
+        \column{0.5\textwidth}
+        \centering\small
+        \begin{tabular}{@{}lcc@{}}
+            \toprule
+            \textbf{QUIC, last 12 weeks} & \textbf{TENT} & \textbf{CoTTA} \\
+            \midrule
+            paper: batch 64, lr $10^{-3}$ & 0.399 & 0.384 \\
+            batch 256 & 0.596 & 0.564 \\
+            lr $10^{-4}$ & 0.509 & 0.491 \\
+            lr $10^{-5}$ (best, oracle) & 0.602 & 0.591 \\
+            \midrule
+            \multicolumn{3}{@{}l}{AdaBN: 0.618 (batch 64), 0.642 (batch 256)} \\
+            \multicolumn{3}{@{}l}{DANN $\lambda$ 0.1: 0.638 \quad $\lambda$ 0.3, 1.0: \todo{running}} \\
+            \multicolumn{3}{@{}l}{\textbf{static: 0.655}} \\
+            \bottomrule
+        \end{tabular}
+        \column{0.47\textwidth}
+        \small
+        \begin{itemize}
+            \setlength{\itemsep}{0.6em}
+            \item Paper: batch 64, reset every week.
+            \item Tuning shrinks the gap by up to $\sim$4/5.
+            \item All stay \textbf{below static}, even the oracle.
+        \end{itemize}
+    \end{columns}
+    % SAY: seeded shuffle within each week. The oracle grid is picked on target labels, an upper bound for these methods.
+    % SAY: gap to static: TENT 0.256 -> 0.053 at lr 1e-5 (79%); CoTTA 0.271 -> 0.064 (76%).
+\end{frame}
+
+\begin{frame}
+    \frametitle{Backup: Measurement Artifacts}
+    \centering
+    \includegraphics[width=0.76\linewidth]{fig_june22.png}
+
+    \raggedright\small
+    \begin{itemize}
+        \item 22 June 2022: three links resume exporting packet histograms.
+        \item 15 of the 20 apps with a step in weeks 25--26 are exposed; their steps are set aside.
+        \item A label-free scan finds one more change (Dec 2022); no other step cluster matches one.
+    \end{itemize}
+    % SAY: confirmed with the dataset authors. The Dec 2022 change's steps are set aside too.
+\end{frame}
+
+\begin{frame}
+    \frametitle{Backup: Is It Robust?}
+    \centering\small
+    \begin{tabular}{@{}lcc@{}}
+        \toprule
+        \textbf{Setting} & \textbf{Degraded} & \textbf{With a step} \\
+        \midrule
+        TLS, mm-CESNET-v2, week 16 (no artifacts) & 116 & 53\% \\
+        TLS, mm-CESNET-v2, week 16 (all steps) & 137 & 61\% \\
+        TLS, FS-Net, week 16 (all steps) & 146 & 60\% \\
+        TLS, mm-CESNET-v2, week 1 (no week-10 steps) & 94 & 60\% \\
+        TLS, fixed clients only & 117 & 51\% \\
+        QUIC, mm-CESNET-v2, 2024-W41 & 33 & 85\% \\
+        QUIC, mm-CESNET-v2, 2024-W33 & 43 & 74\% \\
+        \bottomrule
+    \end{tabular}
+
+    \vspace{0.8em}\raggedright\small
+    \begin{itemize}
+        \item Cutoffs 0.10--0.25: 48--62\% (TLS), 81--88\% (QUIC).
+        \item Steps almost never revert: 3 of 62 (TLS), 0 of 28 (QUIC).
+        \item Apps on the same hosting provider jump in the same week $2.97\times$ as often as by chance.
+    \end{itemize}
+    \refs{\textcite{liu2019fsnet}}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Backup: Label-Free Change Detection}
+    \centering
+    \includegraphics[width=0.72\linewidth]{fig_detector.png}
+
+    \raggedright\small
+    \begin{itemize}
+        \item A drop in confidence flags apps in their step week more often than chance.
+        \item QUIC: recording only when it fires nearly matches weekly recording, with $\sim$1/6 of the labels.
+        \item TLS: it never fires.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Backup: What a Lab Budget Costs (TLS)}
+    \centering
+    \begin{tabular}{@{}lccc@{}}
+        \toprule
+        \textbf{Flows $\times$ sessions} & \textbf{Labels / week} & \textbf{One client, one day} & \textbf{Device-hours / week} \\
+        \midrule
+        5 $\times$ 1    & 890  & 74\%  & 15--39 \\
+        25 $\times$ 1   & 4.4k & 30\%  & 73--189 \\
+        100 $\times$ 1  & 17k  & 6\%   & 276--717 \\
+        1000 $\times$ 4 & 196k & 0.9\% & 3.3k--7.6k \\
+        \bottomrule
+    \end{tabular}
+
+    \vspace{0.8em}\raggedright
+    \begin{itemize}
+        \item Only the smallest budgets are realistic for a lab.
+        \item The 88\% point (1000 $\times$ 4) spans a median of 317 clients per session.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Backup: Can a Lab Generate Every Label?}
+    \begin{columns}[t]
+        \column{0.47\textwidth}
+        \centering\small
+        \begin{tabular}{@{}lcc@{}}
+            \toprule
+            \textbf{Label kind} & \textbf{TLS} & \textbf{QUIC} \\
+            \midrule
+            user-facing app or site & 84 & 24 \\
+            background service of an app & 55 & 9 \\
+            OS / telemetry / update & 26 & 4 \\
+            third-party (ads, CDN, SDKs) & 15 & 13 \\
+            \bottomrule
+        \end{tabular}
+        \column{0.5\textwidth}
+        \centering\small
+        \begin{tabular}{@{}lcc@{}}
+            \toprule
+            \textbf{Lab can script it?} & \textbf{TLS} & \textbf{QUIC} \\
+            \midrule
+            yes, as is & 98 & 38 \\
+            yes, with accounts & 31 & 2 \\
+            yes, with a device or license & 19 & 1 \\
+            partly & 32 & 9 \\
+            \bottomrule
+        \end{tabular}
+    \end{columns}
+    \vspace{0.8em}
+    \begin{itemize}\small
+        \item A lab client knows the real server name, so its own flows are labeled.
+        \item Assumes the operator's own lab, with accounts (institutional, bank, eID).
+        \item ``Partly'': the lab can trigger it, not its content or timing (ads, updates, push).
+    \end{itemize}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Backup: Why Not Server IPs or DNS?}
+    \begin{itemize}
+        \setlength{\itemsep}{0.35em}
+        \item \textbf{Exact server IPs}: 59\% of flows, precision 0.98, 147 of 180 apps.
+        \item Retraining on them closes 63\% of the gap (lab: 88\%); /24 prefixes close 12--25\%.
+        \item Missing at 19\% of steps vs.\ 8\% of other weeks: when needed most.
+        \item ECH puts more servers behind shared front ends, so these are upper bounds.
+        \item \textbf{DNS} (our view): a backbone sees no resolver logs, and DoH/DoT hide the queries.
+    \end{itemize}
+    \refs{\textcite{hajda2026fragile,trevisan2023attacking}}
+    % SAY: a DNS -> IP map falls back to IP labels. ECH is concentrated behind a few large front ends, so SNI labels vanish provider by provider.
+\end{frame}
+
+\end{document}

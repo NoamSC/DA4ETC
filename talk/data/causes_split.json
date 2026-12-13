@@ -1,0 +1,62 @@
+{
+ "TLS": {
+  "n_apps": 83,
+  "n_too_few_flows": 4,
+  "total_drop": 48.37427990846269,
+  "share_of_all": {
+   "U": 0.4598642160221065,
+   "C": 0.08185082878020418,
+   "E": 0.03851358200036996,
+   "B": 0.01752292278016604,
+   "collateral": 0.35223757985484294,
+   "too_few_flows": 0.05001087056231034
+  },
+  "own_change": 0.5977515495828466,
+  "share_of_own": {
+   "same client, same host": 0.7693233356618353,
+   "new client, same host": 0.13693118627183065,
+   "same client, new host": 0.06443075225358673,
+   "new client, new host": 0.029314725812747414
+  }
+ },
+ "TLS_wo": {
+  "n_apps": 62,
+  "n_too_few_flows": 1,
+  "total_drop": 36.97813823522649,
+  "share_of_all": {
+   "U": 0.4455939326230511,
+   "C": 0.09000277991023041,
+   "E": 0.04968012588931413,
+   "B": 0.022404140078254454,
+   "collateral": 0.3653536513050125,
+   "too_few_flows": 0.02696537019413745
+  },
+  "own_change": 0.6076809785008501,
+  "share_of_own": {
+   "same client, same host": 0.7332695088174916,
+   "new client, same host": 0.1481086015433088,
+   "same client, new host": 0.08175363002454854,
+   "new client, new host": 0.036868259614650935
+  }
+ },
+ "QUIC": {
+  "n_apps": 28,
+  "n_too_few_flows": 3,
+  "total_drop": 12.65091568592467,
+  "share_of_all": {
+   "U": 0.4700680479037287,
+   "C": 0.09708008717785778,
+   "E": 0.0,
+   "B": 0.0,
+   "collateral": 0.304434656129439,
+   "too_few_flows": 0.12841720878897442
+  },
+  "own_change": 0.5671481350815865,
+  "share_of_own": {
+   "same client, same host": 0.8288276357218517,
+   "new client, same host": 0.1711723642781483,
+   "same client, new host": 0.0,
+   "new client, new host": 0.0
+  }
+ }
+}
